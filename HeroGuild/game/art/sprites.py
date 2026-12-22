@@ -61,6 +61,23 @@ def blink(F):
                 if 0<=a<100 and 0<=b<100 and ((X,Y)==(x,y) or X>cx+7 and (X,Y) not in P): o.putpixel((a,b),c)
         out.append(o)
     return strip(run),strip(out)
+def pillar(F):
+    """three frames high, three frames low"""
+    out=[];P=[]
+    for f in F[3:5]:
+        q=f.load();pts=[(x,y,q[x,y]) for x in range(100) for y in range(100) if q[x,y][3] and min(q[x,y][:3])>140 and abs(q[x,y][0]-q[x,y][2])<14 and x>55];P.append(pts)
+    x0=min(x for x,_,_ in P[0]);x1=max(x for x,_,_ in P[0]);cx=(x0+x1)//2;base=max(y for _,y,_ in P[0])
+    for tall in(2.1,1.25):
+        for pts,k in((P[0],1),(P[0],.8),(P[1],1)):
+            o=Image.new("RGBA",(100,100));H=tall*k;col={}
+            for x,y,c in pts: col.setdefault(x,[]).append((base-y,c))
+            for x,L in col.items():
+                top=max(h for h,_ in L);T=round((top+1)*H)
+                for j in range(T):
+                    c=min(L,key=lambda a:abs(a[0]-j/H))[1];X=50+x-cx;Y=56-j
+                    if 0<=X<100 and 0<=Y<100: o.putpixel((X,Y),c)
+            out.append(o)
+    return strip(out)
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
@@ -71,6 +88,7 @@ def sheets(ROOT):
     O["bat_idle"]=O["bat_walk"]
     for a,f in(("whirl","Attack04"),("flash","Attack05"),("crescent","Attack06"),("counter","Attack07"),("jump","Jump")): O["sw_"+a]=n(f)
     O["sw_blink"],O["fx_cuts"]=blink(cut(O["sw_flash"]))
+    O["fx_pillar"]=pillar(cut(O["soldier_attack02"]))
     O["fx_crescent"]=Image.open(N+"Swordsman/Magic(projectile)/Swordsman_Attack06_Effect.png").convert("RGBA")
     O["fx_arrow"]=Image.open(ROOT+"/BaseAsset/Arrow(Projectile)/Arrow01(32x32).png").convert("RGBA")
     # the swordsman already has a low running pose inside the ultimate: blade swept back, body forward
