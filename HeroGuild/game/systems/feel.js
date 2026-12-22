@@ -8,8 +8,7 @@ const Feel={
   chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;begin(C,'combo');P.act.hit=new Set;P.vy=-70;P.push=null;P.step=0;Sound.fx('leap');return true},
   /** while he drops, whatever is under the blade is carried down with him */
   hero(){const a=P.act;if(!a||!a.def.slam)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);hurtFoe(e,12,{dir:P.dir,by:'combo',brk:8});if(!e.d.boss&&e.hp>0)e.vy=300}}},
-  slam(p){const S=p.act.def.slam;shake(6);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play('fxb_slam',p.x,p.y,1,46);this.light(p.x,p.y-10,'c',.3);puff(p.x-20,p.y,7,-1);puff(p.x+20,p.y,7,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',brk:8});
-    if(S.wave)for(const d of[-1,1])shoot({x:p.x+d*24,y:p.y,vx:d*230,kind:'wave',team:'hero',dmg:S.wave*powerUp(),life:.45,pierce:9,kb:150,by:'combo',brk:4})},
+  slam(p){const S=p.act.def.slam;shake(6);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play('fxb_slam',p.x,p.y,1,46);this.light(p.x,p.y-10,'c',.3);puff(p.x-20,p.y,7,-1);puff(p.x+20,p.y,7,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',brk:8});},
   // ---- what a blow does to the one it hits
   /** a shield held towards the blow stops it. Swap, the breaking cut and the chop from above split it; plain blows wear it down */
   block(e,dir,by,brk,dot){if(!e.d.shield||e.bare||dot||e.stun>0||e.freeze>0)return false;const a=e.act;if(a&&a.i>0&&a.i<5||dir===e.dir)return false;const last=P.act&&P.act.last;e.wear=(e.wear||0)+(by==='combo'?last?3:1:3);if(HASTE[by])P.swapCd=Math.max(0,P.swapCd-HASTE[by]);
@@ -39,8 +38,8 @@ const Feel={
   front(){if(!W.theme!=='keep')return;g.save();g.globalCompositeOperation='lighter';for(const[x,y]of DATA.rooms[W.room]?.glow||[])if(Math.abs(x-cam.x-160)<200)this.glow('g',x,y,.5+.14*Math.sin(W.t*2.2+x));for(const[x,y]of this.room())if(Math.abs(x-cam.x-160)<230)this.glow('w',x,y-3,.62+.1*Math.sin(W.t*9+x)+.05*Math.sin(W.t*23+x));for(const z of W.zones)if(z.glow)this.glow(z.glow,z.x,z.y,.6*(1-z.t/z.life));for(const s of W.shots)if(s.team==='hero')this.glow('c',s.x,s.y-8,.45);g.restore()},
   /** what stands between the lens and the fight moves past faster than the fight does */
   lens(){const im=IMG['fg_'+W.theme];if(!im)return;const x=Math.round(cam.x)-Math.round(cam.x*1.25),y=Math.round(cam.y),s=Math.max(0,Math.round((W.h-VH-cam.y)*1.25)),w=im.width;g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s)}};
-/** down + attack in the air: the swordsman's is quick, the soldier's heavier and rolls on along the ground */
-const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:46},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,100,80,60],land:2,slam:{dmg:30,r:52,wave:14},fx:[{at:2,type:'chop'}]}};
+/** down + attack in the air: the swordsman's is quick, the soldier's slower and heavier */
+const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:46},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,100,80,60],land:2,slam:{dmg:30,r:50},fx:[{at:2,type:'chop'}]}};
 FXS.chop=p=>Feel.slam(p);
 // ---- the garrison
 /** turns slowly behind his shield: get past him and he is open; open too while he swings */

@@ -4,7 +4,7 @@ const how=(p,e)=>{const a=p.act;return{by:a?a.kind:'skill',brk:e.brk||0,fire:!!(
 const FXS={
   hit(p,e,k){const B=boxOf(p,e.box);Studio.mark(B,'#7cf0a0');let n=0;for(const f of W.foes)if(f.hp>0&&overlap(B,boxOf(f,f.d.body))){hurtFoe(f,e.dmg*k,{kb:e.kb,dir:sign(f.x-p.x)||p.dir,...how(p,e)});if(e.mark)cutInto(f);n++}
     if(n){Game.stop=Math.max(Game.stop,e.dmg>25?.07:.035);if(e.shake)shake(e.shake)}else if(e.shake)shake(e.shake*.5);if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else Sound.fx('swing')},
-  shot(p,e,k){const n=e.n||1,s=()=>({x:p.x+p.dir*(e.kind==='crescent'?16:14),y:e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,shake:e.shake,mark:e.mark,stick:e.stick});
+  shot(p,e,k){const n=e.n||1,s=()=>({x:p.x+p.dir*(e.kind==='crescent'?16:14),y:e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});
     for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(e.down||0))*Math.PI/180;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},
   /** gone, and standing on the other side. Whoever was in between is cut a moment later, and every cut he already carried opens with it. The way back is the same step in reverse */
   blink(p,e){const h=e.home&&p.home,x0=p.x,y0=p.y,dir=h?sign(h.x-p.x):p.dir,x1=h?h.x:clamp(p.x+dir*e.dist,p.hw,W.w-p.hw),y1=h?h.y:Math.min(p.y,W.groundAt(x1));p.dir=dir;p.push=null;p.dash=null;p.inv=Math.max(p.inv,.35);p.blink={x0,y0,x1,y1,t:0,turn:!!h};p.on=null;
