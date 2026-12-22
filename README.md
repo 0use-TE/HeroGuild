@@ -1,12 +1,19 @@
 # 勇者协会
 
-老派西幻像素动作游戏的开场动画，约 88 秒。
+老派西幻像素动作游戏，在浏览器里直接玩。
 
-**在线观看：<https://0use.net/HeroGuild/>**
+**在线试玩：<https://0use.net/HeroGuild/game.html>**
+
+只看早期版本的开场动画：<https://0use.net/HeroGuild/>
 
 百年前，八位勇者用生命封印了魔王，灵魂化作八块英灵石。一百年后封印破裂，其中一块落到了刚来登记的 F 级见习剑士面前。
 
-## 操作
+## 游戏操作
+
+- WASD 走动，空格跳，Shift 冲刺，E 交谈
+- 开场时按任意键跳过；其余按键见主菜单的“操作说明”
+
+## 开场动画页面的操作
 
 - 空格：播放 / 暂停
 - 左右方向键：后退 / 前进 3 秒
@@ -14,7 +21,10 @@
 
 ## 目录
 
-- `HeroGuild/index.html`：打包好的开场动画，单个文件，双击就能看
+- `HeroGuild/game.html`：打包好的游戏，单个文件，双击就能玩
+- `HeroGuild/game/`：游戏源代码，用 Phaser 4 绘制。`art/` 画图，`systems/` 是玩法，`data/` 是数值和台词
+- `HeroGuild/music/`：合成音乐和音效的程序
+- `HeroGuild/index.html`：打包好的早期开场动画，单个文件，双击就能看
 - `HeroGuild/src/`：源代码。`sets.py` 画场景，`cast.py` 画人物，`scenes.js` 编排镜头，`sound.js` 合成音乐和音效
 - `NewAnimations/Townsfolk/`：为本项目绘制的镇民（老农、村姑、铁匠、商人）
 - `.github/workflows/pages.yml`：推送到 `main` 后自动发布到 GitHub Pages
@@ -22,6 +32,10 @@
 ## 重新打包
 
 需要 Python 3、Pillow、NumPy、Noto Serif CJK Bold 字体，以及下面的素材包（放在 `BaseAsset/`）。仓库里没有素材包和由它改出来的角色图，所以只克隆仓库无法重新打包，但可以直接观看成品。
+
+```bash
+python3 HeroGuild/game/build.py
+```
 
 ```bash
 python3 HeroGuild/src/build.py /tmp/heroguild

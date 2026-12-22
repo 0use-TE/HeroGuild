@@ -1,0 +1,38 @@
+// The current room: terrain, collision, shots, things to pick up, and drawing them.
+const GRAV=800;
+const W={room:null,w:0,h:0,ground:[],plats:[],foes:[],shots:[],things:[],zones:[],mirror:false,t:0,
+  load(id,mirror=false){const R=DATA.rooms[id];Object.assign(this,{room:id,w:R.w,h:R.h,theme:R.theme,mirror,foes:[],shots:[],things:[],zones:[],t:0});
+    this.ground=R.ground.map(([a,b,y])=>mirror?[R.w-b,R.w-a,y]:[a,b,y]).sort((a,b)=>a[0]-b[0]);this.plats=R.platforms.map(([x,y,w])=>({x:mirror?R.w-x-w:x,y,w}));parts=[];nums=[]},
+  groundAt(x){for(const s of this.ground)if(x<s[1])return s[2];return this.ground.at(-1)[2]}};
+const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+const boxOf=(o,b,dir=o.dir)=>dir>0?[o.x+b[0],o.y+b[1],o.x+b[2],o.y+b[3]]:[o.x-b[2],o.y+b[1],o.x-b[0],o.y+b[3]];
+/** move a body {x,y,vx,vy,hw} through the room; sets on ('ground' | platform | null) and wall */
+function moveBody(b,dt,grav=GRAV){b.wall=false;const dx=b.vx*dt;
+  if(dx){const nx=clamp(b.x+dx,b.hw,W.w-b.hw);if(nx!==b.x+dx)b.wall=true;if(W.groundAt(nx+sign(dx)*(b.hw-1))<b.y-3)b.wall=true;else b.x=nx}
+  b.vy=Math.min(b.vy+grav*dt,430);b.drop=Math.max(0,(b.drop||0)-dt);const py=b.y;let ny=py+b.vy*dt;const gy=Math.min(W.groundAt(b.x-b.hw+1),W.groundAt(b.x+b.hw-1)),was=b.on;b.on=null;
+  if(ny>=gy){ny=gy;b.on='ground'}else if(b.vy>=0&&!b.drop)for(const p of W.plats)if(b.x>p.x-3&&b.x<p.x+p.w+3&&py<=p.y+.6&&ny>=p.y){ny=p.y;b.on=p;break}
+  b.y=ny;if(b.on){b.fell=b.vy;b.vy=0}b.landed=!!b.on&&!was}
+// ---- shots
+const SHOT={crescent:[-9,-24,9,2],arrow:[-9,-3,9,3],moon:[-14,-16,14,16],wave:[-7,-16,7,0],ball:[-5,-5,5,5],drop:[-2,-8,2,2]};
+function shoot(o){W.shots.push({hit:new Set,vy:0,grav:0,t:0,pierce:1,life:1,...o})}
+function stepShots(dt){W.shots=W.shots.filter(s=>{s.t+=dt;s.life-=dt;s.vy+=s.grav*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const b=SHOT[s.kind],B=[s.x+b[0],s.y+b[1],s.x+b[2],s.y+b[3]];
+    if(s.team==='hero'){for(const e of W.foes)if(e.hp>0&&!s.hit.has(e)&&overlap(B,boxOf(e,e.d.body))){s.hit.add(e);hurtFoe(e,s.dmg,{kb:s.kb,dir:sign(s.vx||e.x-s.x),skill:s.skill});if(s.shake)shake(s.shake);if(--s.pierce<=0){spark(s.x,s.y,4,'#ffffff');return false}}}
+    else if(!s.hit.has(P)&&overlap(B,P.box())){s.hit.add(P);if(hurtHero(s.dmg,sign(s.vx||P.x-s.x),s))return s.kind==='wave'}
+    if(s.kind==='wave'){s.y=W.groundAt(clamp(s.x,1,W.w-1));if(W.t*60%3<1)puff(s.x,s.y,1)}
+    else if(s.kind!=='crescent'&&s.kind!=='moon'&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){if(s.kind==='ball'){spark(s.x,s.y-2,8,['#a0c537','#63ab3f'],70,.3,200,2);Sound.fx('puff')}else puff(s.x,s.y,2);return false}
+    return s.life>0&&s.x>-30&&s.x<W.w+30})}
+function drawShot(s){const d=sign(s.vx),fade=clamp(s.life*6,0,1);
+  if(s.kind==='crescent')sprite('fx_crescent',Math.min(5,s.t*16|0),s.x,s.y,{flip:d<0,alpha:fade});
+  else if(s.kind==='arrow'){g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-22,0,12,1);g.drawImage(IMG.fx_arrow,-16,-16);g.restore()}
+  else if(s.kind==='moon'){g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);for(const[c,r,o]of[['#54a5f4',15,0],['#add8ef',13,1],['#ffffff',11,2]]){g.fillStyle=c;for(let y=-r;y<=r;y++){const w=Math.round(Math.sqrt(r*r-y*y)*.42);g.fillRect(w-3+o,y,4,1)}}g.fillStyle='#ffffff';g.fillRect(-26,0,38,1);g.fillStyle='#add8ef';g.fillRect(-20,-1,24,1);g.fillRect(-20,1,24,1);g.restore()}
+  else if(s.kind==='wave'){const h=14+Math.sin(s.t*40)*3;for(let i=0;i<4;i++){const q=Math.round(h*(1-i*.24));g.fillStyle=s.team==='hero'?['#ffffff','#add8ef','#82acd2','#54a5f4'][i]:['#fff2b8','#f4c060','#d08038','#8a5a3c'][i];g.fillRect(Math.round(s.x-d*i*4)-2,Math.round(s.y)-q,4,q)}}
+  else if(s.kind==='ball'){const x=Math.round(s.x),y=Math.round(s.y);for(const[c,r]of[['#000000',5],['#63ab3f',4],['#a0c537',2]]){g.fillStyle=c;for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j));g.fillRect(x-w-(r===2?1:0),y+j-(r===2?1:0),w*2+1,1)}}}
+  else if(s.kind==='drop'){const x=Math.round(s.x),y=Math.round(s.y);g.fillStyle='rgba(173,216,239,.6)';g.fillRect(x,y-20,1,12);g.fillStyle='#8a5636';g.fillRect(x,y-8,1,8);g.fillStyle='#ffffff';g.fillRect(x-1,y-9,3,2);g.fillRect(x-1,y,3,1);g.fillRect(x,y+1,1,1)}}
+// ---- timed zones (arrow rain, warnings, light bolts)
+function stepZones(dt){W.zones=W.zones.filter(z=>{z.t+=dt;if(z.step)z.step(z,dt);return z.t<z.life})}
+const drawZones=()=>W.zones.forEach(z=>z.draw&&z.draw(z));
+// ---- backdrop
+const PAR=[0,.14,.34,.62];
+function drawRoom(){const cx=clamp(Math.round(P.x)-Math.round(P.x-cam.x),0,Math.max(0,W.w-VW)),cy=clamp(Math.round(P.y)-Math.round(P.y-cam.y),0,Math.max(0,W.h-VH));if(DATA.rooms[W.room].fine){const x=cam.x*2;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(IMG.st_sky,0,0);g.drawImage(IMG.st_far,Math.round(-120-x*.12),-30);g.drawImage(IMG.st_back,Math.round(-420-x*.4),-20);g.drawImage(IMG['room_'+W.room],-cx*2,0);g.restore();g.save();g.translate(-cx,-cy);return}if(W.theme!=='set')PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,i?y:0)});
+  g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room];if(W.mirror){g.save();g.translate(W.w,0);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,0,0);
+  if(W.room==='field2'){const x=W.mirror?W.w-286:286,y=148,a=W.t*.5;for(let k=0;k<4;k++){const t=a+k*Math.PI/2,c=Math.cos(t),s=Math.sin(t);for(let r=4;r<34;r++){const X=x+c*r,Y=y+s*r;if(r>9){g.fillStyle=(r%4)?'#efe4d0':'#8a6a4c';g.fillRect(Math.round(X-s*4),Math.round(Y+c*4),2,2);g.fillRect(Math.round(X-s*2),Math.round(Y+c*2),2,2)}g.fillStyle='#5a3a2c';g.fillRect(Math.round(X),Math.round(Y),2,2)}}g.fillStyle='#3a2620';g.fillRect(x-2,y-2,5,5)}}

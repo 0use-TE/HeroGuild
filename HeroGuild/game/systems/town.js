@@ -1,0 +1,32 @@
+// The town: doors between its places, the training yard, and what its people offer. Who stands where is in data/town.json.
+const NPCS=()=>DATA.town.npcs;
+const Town={offers:[],lesson:null,
+  place(id,x,y){Object.assign(W,{room:id,w:DATA.places[id].w,h:VH,theme:'set',mirror:false,foes:[],shots:[],things:[],zones:[],ground:[[0,9999,127]],plats:[]});parts=[];nums=[];Input.clear();Object.assign(P,{dead:false,push:null,stun:0,inv:0,dir:x>DATA.places[id].w*.6?-1:1});Hall.open(id,x,y);this.music()},
+  /** the bard has the hall to himself until he is asked to stop; everywhere else, and then here too, it is the town's own music */
+  music(){Sound.play(W.room==='hall'&&!Save.data.quiet?'tavern':'calm')},
+  hall(){this.place('hall')},
+  /** doors: `to` is a place, "street" (then `from` says whose door you come out of), "yard" or "out" of town */
+  go(to,from){if(to==='out')return Game.next('stone');Sound.fx('door');if(W.room==='yard')this.leaveYard();
+    if(to==='yard')this.yard();else if(to==='street'){const d=DATA.places.town.doors.find(d=>d.to===from);this.place('town',d.x,d.y+5)}else if(to==='hall')this.place('hall',31,122);else this.place(to);UI.fade()},
+  // ---- training yard: the real fight controls, nothing can go wrong
+  yard(){this.team=P.spirits.map(s=>({...s}));this.lesson=null;W.load('yard');Game.enter(40);for(const[id,x]of[['dummy',218],['dummy',312],['dummy2',364]]){const e=spawn(id,x,150,{home:x});e.born=1;e.max=e.hp=9999}parts=[];
+    const n=NPCS().find(n=>n.id==='trainer');W.things.push({x:20,y:150,r:14,draw(){arrowMark(20,104)},label:()=>['出口','回到街上'],use:()=>this.go('street','yard')},
+      {x:n.x,y:150,r:15,draw(){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(n.x-8,150,16,2);sprite('trainer_idle',(W.t*7|0)%6,n.x,151,{flip:P.x<n.x});bubble(n.x,118,'…',1)},label:()=>[n.name,'交谈、请教'],use:()=>UI.talk(n)},
+      {x:178,y:150,r:18,draw(){},label:()=>['兵器架','换英灵和品质练手'],use:()=>UI.trial()})},
+  leaveYard(){P.spirits=this.team;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},
+  teach(k){if(k==='parry'){let i=P.spirits.findIndex(s=>s.id==='sw');if(i<0){P.spirits[P.cur]={id:'sw',q:P.spirit().q};i=P.cur}P.cur=i}this.lesson={k,have:0,n:3};UI.close();UI.toast(k==='parry'?'站到挥棒的稻草人面前，它抡下来的一瞬间按 2 架剑':'站到挥棒的稻草人面前，它抡下来的一瞬间按 Shift 冲过去')},
+  learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast(k==='parry'?'教官：好！就是这个时机，记住它。':'教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
+  /** called when a new day starts at the guild: fresh notices on the board */
+  dawn(){this.offers=[...DATA.town.bounties].sort(()=>Math.random()-.5).slice(0,3);this.kitBought=false}};
+const ACTIONS={upgrade:n=>UI.guild(n.id),kit:n=>UI.kit(n),bounty:()=>UI.bounties(),potion:()=>UI.potions(),altar:()=>UI.altar(),parry:()=>Town.teach('parry'),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
+const POTION=id=>DATA.town.potions.find(p=>p.id===id);
+// ---- bounty progress
+const Bounty={
+  kill(e){const b=Game.run.bounty;if(!b||b.done||b.kill!==e.id)return;b.have++;if(b.have>=b.n)this.pay(b)},
+  win(){const b=Game.run.bounty;if(!b||b.done)return;if(b.time&&Game.run.time<=b.time||b.frugal&&!Game.run.bought)this.pay(b)},
+  pay(b){b.done=true;Game.run.merit+=b.merit;UI.toast(`委托完成：${b.name}，功勋 +${b.merit}`);Sound.fx('badge')},
+  text(b){return b.done?'已完成':b.n?`${b.have}/${b.n}`:b.time?`${Math.max(0,Math.ceil((b.time-Game.run.time)/60))} 分钟内`:Game.run.bought?'已失败':'进行中'}};
+// ---- little marks over people and doors
+/** ph: this mark's own bobbing phase; it must not depend on the screen position, or it jumps whenever the camera moves */
+function bubble(x,y,s,ph=x){y=Math.round(y+Math.sin(W.t*3+ph)*1.2);x=Math.round(x);g.fillStyle='#14101c';g.fillRect(x-6,y-9,13,9);g.fillRect(x-1,y,3,2);g.fillStyle='#fffaf0';g.fillRect(x-5,y-8,11,7);g.fillRect(x,y-1,1,2);g.fillStyle='#5a2a38';if(s==='!'){g.fillRect(x,y-7,1,3);g.fillRect(x,y-3,1,1)}else for(const a of[-3,0,3])g.fillRect(x+a,y-5,1,2)}
+function arrowMark(x,y){y+=Math.round(Math.sin(W.t*4)*2);for(const[c,o]of[['#14101c',1],['#ffd860',0]]){g.fillStyle=c;for(let i=0;i<5;i++)g.fillRect(x-4+i-o,y+i-o,9-i*2+o*2,1+o*2)}}

@@ -1,0 +1,34 @@
+// Recorded music and effects (made by HeroGuild/music, kept in game/audio). Effects answer to the same names as the opening's little synth did,
+// so FX.boom(when) still works everywhere; the music listens to the game: danger brings in a second layer, heavy blows push it down for a moment.
+const NEAR={swing:.07,hit:.06,slash:.05,jump:.05,land:.07,dash:.05,blip:.12,move:.06,splat:.07,coin:.04,bow:.05,puff:.08,goblin:.1,leap:.08,hurt:.05};   // how much the pitch may wander, so repeats never sound copied
+const DUCK={big:[.35,1.1],boom:[.6,.5],roar:[.5,1.2],parry:[.5,.5],hurt:[.6,.35],glass:[.65,.5],title:[.85,.5],die:[.0,5],win:[.3,3.2],clear:[.55,1.3],badge:[.5,1.4]};      // how far the music steps back, and for how long
+for(const n in AUDIO.at.sfx)FX[n]=(w,v=1)=>{const b=Sound.buf.sfx;if(!b||!bus)return;const[a,d]=AUDIO.at.sfx[n],s=ac.createBufferSource(),e=ac.createGain(),q=NEAR[n]||0;s.buffer=b;s.playbackRate.value=1+(Math.random()*2-1)*q;e.gain.value=v*(1-Math.random()*q*2);s.connect(e);e.connect(bus);s.start(w,a+Sound.late,d);const k=DUCK[n];if(k)Sound.duck(w,...k)};
+const LAYER={field:'field2',boss:'boss2'},ALIAS={calm:'town'},SOLO={field:1.7,title:1.35};   // SOLO: how loud the first layer is while it plays alone
+const Sound={song:null,buf:{},late:0,now:null,level:0,muff:0,
+  start(){audioOn();if(!ac)return;if(ac.state==='suspended')ac.resume();
+    if(!this.mus){const c=ac.createDynamicsCompressor();c.threshold.value=-5;c.knee.value=4;c.ratio.value=14;c.attack.value=.002;c.release.value=.16;master.disconnect();master.connect(c);c.connect(ac.destination);   // only a ceiling: an orchestra needs its quiet
+      this.mus=ac.createGain();this.lp=ac.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=20000;this.lp.Q.value=.3;this.push=ac.createGain();this.mus.gain.value=.8;this.mus.connect(this.lp);this.lp.connect(this.push);this.push.connect(master);
+      this.load('sfx').then(b=>{const x=b.getChannelData(0),n=Math.min(x.length,b.sampleRate*.45|0);let i=0;while(i<n&&Math.abs(x[i])<.4)i++;this.late=i<n?i/b.sampleRate-.1:0})}
+    if(!bus)freshBus();this.mute(Save.data.muted)},
+  load(n){this.wait=this.wait||{};return this.wait[n]=this.wait[n]||ac.decodeAudioData(Uint8Array.from(atob(AUDIO.mp3[n]),c=>c.charCodeAt(0)).buffer).then(b=>this.buf[n]=b).catch(e=>{console.error('audio '+n,e);throw e})},
+  fx(n){if(n==='win'&&Game.phase!=='won'&&!(Game.mode==='run'&&Game.node&&Game.node.type==='boss'))n='clear';if(ac&&ac.state==='running'&&bus&&FX[n]&&!Game.silent)FX[n](ac.currentTime+.003)},
+  mute(m){muted=m;if(master)master.gain.value=m?0:.9},
+  duck(w,to,len){if(!this.push)return;const p=this.push.gain;p.cancelScheduledValues(w);p.setTargetAtTime(to,w,.03);p.setTargetAtTime(1,w+len*.45,len*.35)},
+  // ---- music
+  drop(fade){const o=this.now;this.now=null;if(!o)return;const t=ac.currentTime;for(const[s,e]of o.src){e.gain.cancelScheduledValues(t);e.gain.setTargetAtTime(0,t,fade/3);s.stop(t+fade*2+.1)}},
+  /** name, or null for silence; `fade` in seconds */
+  play(n,fade=1.4,from=0){n=ALIAS[n]||n;if(this.song===n)return;this.song=n;if(!ac)return;this.drop(fade);if(n&&n!=='film')this.begin(n,fade,from)},
+  async begin(n,fade,from=0){const L=[n,LAYER[n]].filter(Boolean),old=this.now;try{await Promise.all(L.map(k=>this.load(k)))}catch(e){return}if(this.song!==n||this.now&&this.now!==old)return;
+    const w=ac.currentTime+.05,[a,z]=AUDIO.at[n];this.level=0;this.now={n,t0:w-from,src:L.map((k,i)=>{const s=ac.createBufferSource(),e=ac.createGain();s.buffer=this.buf[k];if(n!=='film'){s.loop=true;s.loopStart=a;s.loopEnd=z}e.gain.value=0;if(!i)e.gain.setTargetAtTime(SOLO[n]||1,w,fade/3);s.connect(e);e.connect(this.mus);s.start(w,a+from);return[s,e]})};
+    for(const k in this.buf)if(k!=='sfx'&&k!=='town'&&k!=='tavern'&&!L.includes(k)){delete this.buf[k];delete this.wait[k]}},                 // decoded music is large; keep what is playing, the town and the guild hall
+  /** the opening's score, held to the picture at second t */
+  film(t){if(!ac||ac.state!=='running'||Game.silent)return;if(this.song!=='film'){this.play('film',.3);this.busy=false}if(bus)bus.gain.value=.7;const o=this.now;if(o&&o.n==='film'&&Math.abs(ac.currentTime-o.t0-t)<.15)return;if(this.busy)return;this.busy=true;if(o)this.drop(.15);this.load('film').then(()=>{const f=Opening.mode==='film'?Opening.t:Opening.mode==='bridge'?FILM_CUT+Title.m+BRIDGE:-1;if(f>=0&&this.song==='film')return this.begin('film',.12,f+.05)}).finally(()=>this.busy=false)},
+  /** once a frame: how dangerous is it? */
+  step(){if(!ac||!this.mus||Game.silent)return;const t=ac.currentTime,run=Game.mode==='run',o=this.now;
+    if(this.song==='boss'&&Game.phase==='clear')this.play('field',3);
+    if(o&&o.src[1]){const B=Game.boss,hot=o.n==='boss'?!!(B&&B.hp>0&&B.hp<B.max*.55):run&&Game.phase==='fight'&&!P.dead;if(hot)this.hot=t;const v=hot||t-(this.hot||-9)<1.2?1:0;if(v!==this.level){this.level=v;if(SOLO[o.n])o.src[0][1].gain.setTargetAtTime(v?1:SOLO[o.n],t,.6);o.src[1][1].gain.setTargetAtTime(v,t,v?.35:1.1)}}
+    const f=UI.modal==='pause'?520:run&&P.hp>0&&P.hp<ST.maxHp*.3?1500:20000;if(f!==this.muff){this.muff=f;this.lp.frequency.setTargetAtTime(f,t,.18)}}};
+// moving through a menu clicks softly; opening one does not
+document.addEventListener('focusin',e=>{const b=e.target,a=e.relatedTarget;if(b.tagName==='BUTTON'&&a&&a.tagName==='BUTTON'&&a!==b)Sound.fx('move')});
+// the game stands still in a hidden tab, so the sound does too
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});

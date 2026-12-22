@@ -8,3 +8,8 @@
 /CharacterLineup/
 __pycache__/
 .claude/
+
+/HeroGuild/game-test.html
+/HeroGuild/game/.cache/
+# 换成 Phaser 之前的旧版备份，只留在本地
+/HeroGuild/old-canvas/
