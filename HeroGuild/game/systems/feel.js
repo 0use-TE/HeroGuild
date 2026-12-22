@@ -1,26 +1,22 @@
-// The new way of fighting, tried out in the studio first: big blades of light, foes thrown about, a chop from the air, shield bearers, archers, and light in the dark.
-// Nothing here runs unless Feel.on, so the rest of the game still plays as before.
-const Feel={on:false,
+// How a fight feels: foes thrown about, a chop from the air, shield bearers, archers, and light in the dark.
+const Feel={
   /** a picture that plays once at a place: the arcs, the stars, the burst out of the ground */
   play(k,x,y,dir,ms,o={}){W.zones.push({t:0,life:frames(k)*ms/1000,back:o.back,pic:k,x,draw(z){const n=z.t*1000/ms|0;if(o.on){x=o.on.x;y=o.on.y}sprite(k,n,x+(o.dx||0)*dir,y+(o.dy||0),{flip:dir<0})}})},
   light(x,y,k='c',t=.16){if(W.zones.some(z=>z.glow===k&&z.t<.09&&Math.abs(z.x-x)<60))return;W.zones.push({t:0,life:t,glow:k,x,y})},
   bones(x,y,n,dir,c=['#f4edea','#d5cac5','#9a8b85']){for(let i=0;i<n&&parts.length<500;i++)parts.push({x:x+rnd(-5,5),y:y-rnd(2,14),vx:dir*rnd(20,170)+rnd(-50,50),vy:rnd(-230,-60),t:rnd(.6,1.1),life:1,c:pick(c),grav:620,size:Math.random()<.4?3:2,floor:W.groundAt(clamp(x+dir*20,1,W.w-1))})},
   // ---- the hero's blows
-  /** the swordsman reaches further now that the light of the blade does */
-  box(p,b){return this.on&&p===P&&p.act&&p.act.kind==='combo'&&P.spirit().id==='sw'?[b[0]-6,b[1]-10,b[2]+16,b[3]+2]:b},
-  cut(p){if(!this.on||p!==P||!p.act||p.act.kind!=='combo'||P.spirit().id!=='sw'||p.act.def===CHOP)return;const i=SP('sw').combo.indexOf(p.act.def);this.play('fxb_cut'+(i+1),P.x,P.y,P.dir,i===2?42:36,{on:P,back:true});this.light(P.x+P.dir*30,P.y-14)},
-  chop(){if(!this.on||P.on||P.spirit().id!=='sw'||!Input.held('down'))return false;begin(CHOP,'combo');P.act.hit=new Set;P.vy=-70;P.push=null;P.step=0;Sound.fx('leap');return true},
+  chop(){if(P.on||P.spirit().id!=='sw'||!Input.held('down'))return false;begin(CHOP,'combo');P.act.hit=new Set;P.vy=-70;P.push=null;P.step=0;Sound.fx('leap');return true},
   /** while he drops, whatever is under the blade is carried down with him */
-  hero(){const a=P.act;if(!this.on||!a||a.def!==CHOP)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);hurtFoe(e,12,{dir:P.dir,by:'combo',brk:8});if(!e.d.boss&&e.hp>0)e.vy=300}}},
+  hero(){const a=P.act;if(!a||a.def!==CHOP)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);hurtFoe(e,12,{dir:P.dir,by:'combo',brk:8});if(!e.d.boss&&e.hp>0)e.vy=300}}},
   slam(p){shake(6);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play('fxb_slam',p.x,p.y,1,46);this.light(p.x,p.y-10,'c',.3);puff(p.x-20,p.y,7,-1);puff(p.x+20,p.y,7,1);const B=[p.x-46,p.y-26,p.x+46,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,20*Q('sw').attack,{kb:175,dir:sign(f.x-p.x),by:'combo',brk:8})},
   // ---- what a blow does to the one it hits
   /** a shield held towards the blow stops it. Swap, counter and the chop from above split it; plain blows wear it down */
-  block(e,dir,by,brk,dot){if(!this.on||!e.d.shield||e.bare||dot||e.stun>0||e.freeze>0)return false;const a=e.act;if(a&&a.i>0&&a.i<5||dir===e.dir)return false;const last=P.act&&P.act.last;e.wear=(e.wear||0)+(by==='combo'?last?3:1:3);if(HASTE[by])P.swapCd=Math.max(0,P.swapCd-HASTE[by]);
+  block(e,dir,by,brk,dot){if(!e.d.shield||e.bare||dot||e.stun>0||e.freeze>0)return false;const a=e.act;if(a&&a.i>0&&a.i<5||dir===e.dir)return false;const last=P.act&&P.act.last;e.wear=(e.wear||0)+(by==='combo'?last?3:1:3);if(HASTE[by])P.swapCd=Math.max(0,P.swapCd-HASTE[by]);
     if(brk||e.wear>=e.d.shield){this.unshield(e,dir);return true}
     e.held=.22;e.kick={vx:dir*(last?120:36),t:.1};if(by==='combo'&&P.on)P.push={vx:-P.dir*50,t:.06};const x=e.x+e.dir*9;spark(x,e.y-9,8,['#ffffff','#f4dc8c','#bccbd3'],130,.22);this.play('fxb_star',x,e.y-9,-dir,30);Game.stop=Math.max(Game.stop,.04);Sound.fx('parry');return true},
   unshield(e,dir){e.bare=true;e.act=null;e.stun=1.1;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.12);shake(5);Sound.fx('glass');Sound.fx('parry');this.play('fxb_burst',e.x+e.dir*8,e.y-9,dir,46);this.light(e.x,e.y-9,'c',.3);this.bones(e.x,e.y,16,dir,['#e6bf5c','#414f96','#bccbd3','#e8f1f4']);number(e.x,e.y-28,'!','#ffd860',2);e.kick={vx:dir*150,t:.16}},
-  struck(e,dir,kb,by){if(!this.on||e.d.dummy)return;const heavy=kb>=150,my=e.y+(e.d.body[1]+e.d.body[3])/2,big=heavy||e.hp<=0;// one big burst for a blow, however many it hits; the rest get the small star
-    this.play(big&&!W.zones.some(z=>z.pic==='fxb_burst'&&z.t<.1&&Math.abs(z.x-e.x)<70)?'fxb_burst':'fxb_star',e.x,my,dir,big?40:28);this.light(e.x,my,'c',big?.24:.1);if(e.d.boss)return;
+  struck(e,dir,kb,by){if(e.d.dummy)return;const heavy=kb>=150,my=e.d.boss&&by!=='left'?clamp(P.y-10,e.y+e.d.body[1]+6,e.y):e.y+(e.d.body[1]+e.d.body[3])/2,X=e.d.boss?clamp(P.x+dir*20,e.x+e.d.body[0]+6,e.x+e.d.body[2]-6):e.x,big=heavy||e.hp<=0;// one big burst for a blow, however many it hits; the rest get the small star
+    this.play(big&&!W.zones.some(z=>z.pic==='fxb_burst'&&z.t<.1&&Math.abs(z.x-X)<70)?'fxb_burst':'fxb_star',X,my,dir,big?40:28);this.light(X,my,'c',big?.24:.1);if(e.d.goo)spark(X,my,big?16:7,e.d.goo,big?170:110,.45,320,2);if(e.d.boss){if(heavy){Game.stop=Math.max(Game.stop,.09);shake(3)}return}
     if(by==='combo'&&!P.on&&P.act&&P.act.def!==CHOP)P.vy=Math.min(P.vy,-95);                              // striking in the air keeps both of them there
     if(e.hp<=0){Game.stop=Math.max(Game.stop,W.foes.some(f=>f.hp>0)?.07:.2);this.bones(e.x,e.y,e.d.bony?18:8,dir,e.d.bony?undefined:['#ffffff','#add8ef']);e.vx=dir*rnd(120,190);e.vy=-rnd(130,190);e.on=null;return}
     if(e.d.armor&&!(e.broken>0))return;
@@ -31,14 +27,14 @@ const Feel={on:false,
     if(Math.abs(a.vx)>70)for(const o of[...W.foes])if(o.hp>0&&!a.hit.has(o)&&!o.d.boss&&Math.abs(o.x-e.x)<13&&Math.abs(o.y-e.y)<16){a.hit.add(o);hurtFoe(o,6,{kb:90,dir:sign(a.vx),by:'left'})}
     if(e.landed||e.on){if(!a.n&&(e.fell||0)>110){a.n=1;e.vy=-e.fell*.38;e.on=null;a.vx*=.55;puff(e.x,e.y,5);Sound.fx('land')}else{e.air=null;e.stun=Math.max(.42,Math.min(e.stun,.5));e.down=e.stun-.12;puff(e.x,e.y,4)}}},
   // ---- a crowd: only two swing at a time, and nobody stands inside another
-  waits(){return this.on&&W.foes.filter(f=>f.hp>0&&f.act&&f.d.brain!=='archer').length>=2},
-  apart(dt){if(!this.on)return;const L=W.foes;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.x-a.x;if(a.hp>0&&b.hp>0&&!a.air&&!b.air&&!a.d.boss&&!b.d.boss&&Math.abs(d)<12&&Math.abs(a.y-b.y)<10){const s=(d<0?-1:1)*(12-Math.abs(d))*3*dt;for(const[o,v]of[[a,-s],[b,s]]){const x=clamp(o.x+v,o.hw,W.w-o.hw);if(W.groundAt(x)>=o.y-2)o.x=x}}}},
+  waits(){return W.foes.filter(f=>f.hp>0&&f.act&&f.d.brain!=='archer').length>=2},
+  apart(dt){const L=W.foes;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.x-a.x;if(a.hp>0&&b.hp>0&&!a.air&&!b.air&&!a.d.boss&&!b.d.boss&&Math.abs(d)<12&&Math.abs(a.y-b.y)<10){const s=(d<0?-1:1)*(12-Math.abs(d))*3*dt;for(const[o,v]of[[a,-s],[b,s]]){const x=clamp(o.x+v,o.hw,W.w-o.hw);if(W.groundAt(x)>=o.y-2)o.x=x}}}},
   // ---- light. Four hard steps, the same as the shading in the pictures, laid over the scene
   room(){const L=DATA.rooms[W.room].lights||[];return W.mirror?L.map(([x,y])=>[W.w-x,y]):L},
   glow(k,x,y,a){const im=IMG['fx_glow_'+k],r=im.width/2;g.globalAlpha=a;g.drawImage(im,Math.round(x-r),Math.round(y-r))},
   /** the flames, behind the fighters */
   back(){if(W.theme!=='keep')return;for(const[x,y]of this.room()){for(const[c,w,h,q]of[['#a83c28',7,9,0],['#f0803c',5,8,1],['#ffd070',3,5,2],['#fff8d8',1,3,3]])for(let i=0;i<w;i++){const u=1-Math.abs(i-(w-1)/2)/(w/2+.5),H=Math.max(1,Math.round(h*u+Math.sin(W.t*13+i*1.7+x+q)*1.6*u));g.fillStyle=c;g.fillRect(x-(w-1)/2+i,y+3-H,1,H)}if(Math.random()<.05)parts.push({x:x+rnd(-3,3),y:y-5,vx:rnd(-8,8),vy:rnd(-40,-18),t:rnd(.6,1.3),life:1.3,c:pick(['#ffd070','#f0803c']),grav:-8,size:1})}},
-  front(){if(!this.on&&W.theme!=='keep')return;g.save();g.globalCompositeOperation='lighter';if(W.theme==='keep')for(const[x,y]of this.room())if(Math.abs(x-cam.x-160)<230)this.glow('w',x,y-3,.62+.1*Math.sin(W.t*9+x)+.05*Math.sin(W.t*23+x));for(const z of W.zones)if(z.glow)this.glow(z.glow,z.x,z.y,.6*(1-z.t/z.life));for(const s of W.shots)if(s.team==='hero')this.glow('c',s.x,s.y-8,.45);g.restore()},
+  front(){if(!W.theme!=='keep')return;g.save();g.globalCompositeOperation='lighter';if(W.theme==='keep')for(const[x,y]of this.room())if(Math.abs(x-cam.x-160)<230)this.glow('w',x,y-3,.62+.1*Math.sin(W.t*9+x)+.05*Math.sin(W.t*23+x));for(const z of W.zones)if(z.glow)this.glow(z.glow,z.x,z.y,.6*(1-z.t/z.life));for(const s of W.shots)if(s.team==='hero')this.glow('c',s.x,s.y-8,.45);g.restore()},
   /** what stands between the lens and the fight moves past faster than the fight does */
   lens(){if(W.theme!=='keep')return;const im=IMG.fg_keep,x=Math.round(cam.x)-Math.round(cam.x*1.25),y=Math.round(cam.y),s=Math.max(0,Math.round((W.h-VH-cam.y)*1.25)),w=im.width;g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s)}};
 /** down + attack in the air */

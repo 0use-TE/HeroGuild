@@ -10,7 +10,7 @@ const refresh=()=>{const was=ST?ST.maxHp:0;ST=statsOf();if(was&&ST.maxHp>was)P.h
 function healHero(n){const b=P.hp;P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
 /** returns true if the blow landed */
 function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
-  if(P.act&&P.act.def.parry&&P.act.i<P.act.def.parry.until){P.act.mul=P.act.def.parry.mul;P.act.i=P.act.def.parry.until;P.act.t=0;P.act.fresh=true;P.inv=.7;Town.learn('parry');Game.stop=.12;shake(4);spark(P.x+P.dir*10,P.y-12,18,['#ffffff','#add8ef','#54a5f4'],150,.35);number(P.x,P.y-30,'!','#ffffff',2);Sound.fx('parry');return false}
+  if(P.act&&P.act.def.parry&&P.act.i<P.act.def.parry.until){P.act.mul=P.act.def.parry.mul;P.act.i=P.act.def.parry.until;P.act.t=0;P.act.fresh=true;P.inv=.7;{const c=P.cds[P.cur],i=SP(P.spirit().id).skills.indexOf(P.act.def);if(c&&i>=0)c[i]*=.35}Town.learn('parry');Game.stop=.12;shake(4);spark(P.x+P.dir*10,P.y-12,18,['#ffffff','#add8ef','#54a5f4'],150,.35);number(P.x,P.y-30,'!','#ffffff',2);Sound.fx('parry');return false}
   if(ST.has('guard')&&P.shield<=0){P.shield=12;P.inv=.6;spark(P.x,P.y-10,14,['#eef2f6','#9aa8b8'],110);Sound.fx('parry');return false}
   n=Math.max(1,Math.round(n*Game.mercy()));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=.9;P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
   if(P.hp<=0&&Game.run.potion==='revive'){Game.run.potion=null;P.hp=Math.round(ST.maxHp*.5);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('复生灵药生效了');return true}
@@ -24,25 +24,25 @@ function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id),up=P.bu
   if(a.fresh){a.fresh=false;const k=q.attack*(1+up)*a.mul;for(const e of a.def.fx)if(e.at===a.i)FXS[e.type](P,e,k)}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
   a.t+=dt;const ms=msOf(a.def)[a.i]/1000;if(a.t>=ms){a.t-=ms;if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
-/** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour and both skills ready */
-function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0];P.swapCd=SWAP;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
+/** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour and all skills ready */
+function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0,0];P.swapCd=SWAP;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
   const c=Q(P.spirit().id).color,x=P.x,y=P.y-9,ice=ST.has('frostring'),r1=ice?64:34;spark(x,y,26,[c,'#ffffff','#9cd4ff'],140,.45);W.zones.push({t:0,life:.28,draw(z){const r=z.t/.28*r1;g.globalAlpha=1-z.t/.28;g.fillStyle=ice?'#7cc4f0':c;for(let i=0;i<28;i++){const a=i/28*6.283;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),2,2)}g.globalAlpha=1}});
   if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=e.d.boss?1.2:1.8;spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}Sound.fx('swap');return true}
-function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0]);if(c[i]>0)return false;c[i]=s.cd;begin(s,'skill');
+function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;c[i]=s.cd;begin(s,'skill');
   if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,20,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}return true}
 /** the burning trail behind a dash */
 function fireTrail(){const D=[],hit=new Map;W.zones.push({t:0,life:1.5,back:true,step(z){if(z.t<.24&&P.dash&&(!D.length||Math.abs(D.at(-1)[0]-P.x)>7))D.push([P.x,under(P.x,P.y)]);for(const f of W.foes)if(f.hp>0&&z.t-(hit.get(f)??-9)>.4&&D.some(([x,y])=>Math.abs(f.x-x)<f.d.body[2]+4&&f.y>y-22&&f.y<y+6)){hit.set(f,z.t);hurtFoe(f,6,{by:'left',fire:true})}},
   draw(z){const k=clamp((1.5-z.t)*2,0,1);D.forEach(([x,y],i)=>{const h=Math.round((7+Math.sin(z.t*22+i*2)*3)*k);for(const[c,w,q]of[['#a83c28',6,1],['#f0803c',4,.75],['#ffd070',2,.45]]){g.fillStyle=c;g.fillRect(Math.round(x-w/2),Math.round(y-h*q),w,Math.max(1,Math.round(h*q)))}})}})}
 function drinkPotion(){const R=Game.run,p=R.potion&&POTION(R.potion);if(!p)return;if(p.auto)return UI.toast('这瓶会在倒下时自动生效');if(p.heal&&P.hp>=ST.maxHp)return UI.no('生命已满');R.potion=null;Sound.fx('pick');if(p.heal)healHero(p.heal);if(p.add){P.buffs.push({stat:'attack',add:p.add,t:p.t});spark(P.x,P.y-10,24,['#ffc850','#ff8040'],110,.5);Sound.fx('roar')}UI.toast('喝下'+p.name)}
 function stepHero(dt){if(P.dead){P.anim+=dt;P.vx=0;moveBody(P,dt);return}
-  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.banner=(P.banner||0)-dt;P.comboT-=dt;P.stun=(P.stun||0)-dt;P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<2;i++)c[i]=Math.max(0,c[i]-dt);
-  if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<2;i++)c[i]=Math.max(0,c[i]-dt*2)}
+  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.banner=(P.banner||0)-dt;P.comboT-=dt;P.stun=(P.stun||0)-dt;P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
+  if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt*2)}
   if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge>.85){P.recharge=0;P.charges++}}else P.charges=ST.dashes;
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
   if(free&&!locked){
     if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};P.charges--;P.recharge=0;P.inv=Math.max(P.inv,.24);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail()}
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if(Game.mode==='run'&&Input.hit('potion'))drinkPotion();
-    for(let i=0;i<2;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1))){if(mv)P.dir=mv;useSkill(i)}}
+    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1))){if(mv)P.dir=mv;useSkill(i)}}
   P.coyote=P.on?.09:P.coyote-dt;if(P.on)P.air=1;
   if(free&&(!P.act||P.act.kind==='combo')&&Input.hit('jump')){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
     else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second){P.air--;puff(P.x,P.y,4)}else puff(P.x,P.y,3);endAct();P.dash=null;P.vy=second?-240:-268;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}

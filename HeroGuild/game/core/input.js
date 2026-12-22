@@ -1,7 +1,7 @@
 // Actions, not keys: the rest of the game only asks for "jump", "dash"... Rebinding means editing KEYS.
 const KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],down:['KeyS','ArrowDown'],jump:['Space','KeyW','ArrowUp'],dash:['ShiftLeft','ShiftRight','KeyK','Mouse2'],attack:['KeyJ','Mouse0'],
-  skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],swap:['KeyQ'],use:['KeyE','KeyF'],alt:['KeyR'],potion:['KeyG','Digit3'],pause:['Escape','KeyP']};
-const PAD={jump:[0],attack:[2],dash:[7,5],skill1:[3],skill2:[1],swap:[4],use:[12],alt:[8],potion:[10],pause:[9],left:[14],right:[15],down:[13]};
+  skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],skill3:['Digit3','KeyO'],swap:['KeyQ'],use:['KeyE','KeyF'],alt:['KeyR'],potion:['KeyG'],pause:['Escape','KeyP']};
+const PAD={jump:[0],attack:[2],dash:[7,5],skill1:[3],skill2:[1],skill3:[6],swap:[4],use:[12],alt:[8],potion:[10],pause:[9],left:[14],right:[15],down:[13]};
 const down=new Set,edge={},held={},padWas={};
 const Input={
   held:a=>!!held[a],

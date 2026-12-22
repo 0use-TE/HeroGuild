@@ -1,12 +1,18 @@
 // What a skill can do. Data picks from these by name: {"at": frame, "type": "hit", ...}. Add a new kind here, use it anywhere.
 /** how a blow was struck: by = combo | skill | swap | left (what a spirit left behind); brk = how hard it is on armour */
-const how=(p,e)=>{const a=p.act;return{by:a?a.kind:'skill',brk:e.brk||(a&&a.mul>1?a.def.parry.brk:0),fire:!!(a&&a.last&&ST.has('ember'))}};
+const how=(p,e)=>{const a=p.act;return{by:a?a.kind:'skill',brk:a&&a.mul>1?a.def.parry.brk:e.brk||0,fire:!!(a&&a.last&&ST.has('ember'))}};
 const FXS={
-  hit(p,e,k){const B=boxOf(p,Feel.box(p,e.box));Feel.cut(p);Studio.mark(B,'#7cf0a0');let n=0;for(const f of W.foes)if(f.hp>0&&overlap(B,boxOf(f,f.d.body))){hurtFoe(f,e.dmg*k,{kb:e.kb,dir:sign(f.x-p.x)||p.dir,...how(p,e)});n++}
+  hit(p,e,k){const B=boxOf(p,e.box);Studio.mark(B,'#7cf0a0');let n=0;for(const f of W.foes)if(f.hp>0&&overlap(B,boxOf(f,f.d.body))){hurtFoe(f,e.dmg*k,{kb:e.kb,dir:sign(f.x-p.x)||p.dir,...how(p,e)});n++}
     if(n){Game.stop=Math.max(Game.stop,e.dmg>25?.07:.035);if(e.shake)shake(e.shake)}else if(e.shake)shake(e.shake*.5);if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else Sound.fx('swing')},
   shot(p,e,k){const n=e.n||1,s=()=>({x:p.x+p.dir*(e.kind==='crescent'?16:14),y:e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,shake:e.shake});
     for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(e.down||0))*Math.PI/180;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},
+  /** through the line and out the other side; nobody he passed can move until the cuts open */
+  rush(p,e){const a=p.act;a.from=p.x;p.inv=Math.max(p.inv,.7);p.push={vx:e.vx*p.dir,t:e.t};p.vy=Math.min(p.vy,0);Sound.fx('dash');Sound.fx('slash')},
+  cleave(p,e,k){const a=p.act,to=p.x+p.dir*34,B=[Math.min(a.from,to)-12,p.y-34,Math.max(a.from,to)+12,p.y+6];Studio.mark(B,'#7cf0a0');let n=0;for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body))){if(!f.d.boss)f.stun=Math.max(f.stun,.3);hurtFoe(f,e.dmg*k,{kb:e.kb,dir:p.dir,...how(p,e)});n++}
+    if(n)Game.stop=Math.max(Game.stop,e.last?.12:.03);if(e.last){shake(5);Feel.light(p.x,p.y-12,'c',.3);Sound.fx('big')}else Sound.fx('slash')},
   push(p,e){p.push={vx:e.vx*p.dir,t:e.t};if(e.vy){p.vy=e.vy;p.on=null}}};
+/** the spirits that can be met so far; the others wait for their part of the story */
+const OPEN=()=>Object.keys(DATA.spirits.spirits).filter(k=>!DATA.spirits.spirits[k].later);
 const Q=id=>DATA.spirits.qualities[SP(id).q],SP=id=>DATA.spirits.spirits[id];
 // ---- what a spirit leaves behind when it steps back. One entry per "kind" in data/spirits.json; every one works with whoever comes next
 const inkRect=(x,y,w,h,c)=>{g.fillStyle='#14101c';g.fillRect(x-1,y-1,w+2,h+2);g.fillStyle=c;g.fillRect(x,y,w,h)};

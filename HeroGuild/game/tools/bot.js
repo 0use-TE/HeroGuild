@@ -7,7 +7,7 @@ window.bot=(runs,skill=.6,opt={})=>{const G=guildGame,{P,W,Game,Input}=G,out=[];
    const F=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x)),f=F[0];let L=0,R=0;hold('attack',false);
    if(f){const d=f.x-P.x,ad=Math.abs(d),rng=P.spirit().id==='archer'?90:24+(f.d.boss?12:0),danger=F.some(e=>e.warn>.05&&e.warn<.2&&Math.abs(e.x-P.x)<70)||W.shots.some(s=>s.team==='foe'&&Math.abs(s.x-P.x)<26&&Math.abs(s.y-P.y)<30);
      if(danger&&!react){react=30;if(Math.random()<skill){Input.press(Math.random()<.35&&P.spirit().id==='sw'&&P.cds[P.cur]&&!P.cds[P.cur][1]?'skill2':'dash');L=d>0;R=d<0}}react=Math.max(0,react-1);
-     if(!react||react<18){if(ad>rng){R=d>0;L=d<0}else{if(d*P.dir<0){R=d>0;L=d<0}else hold('attack',true);if(n%50===0)Input.press('skill'+(1+Math.floor(Math.random()*2)));if(P.swapCd<=0&&n%20===0){Input.press('swap')}}}
+     if(!react||react<18){if(ad>rng){R=d>0;L=d<0}else{if(d*P.dir<0){R=d>0;L=d<0}else hold('attack',true);if(n%50===0)Input.press('skill'+(1+Math.floor(Math.random()*3)));if(P.swapCd<=0&&n%20===0){Input.press('swap')}}}
      if(P.on&&f.y<P.y-20&&ad<60&&n%40===0){Input.press('jump')}if(!P.on&&P.vy>-20&&f.y<P.y-14&&n%14===0)Input.press('jump');if(P.on&&P.on!=='ground'&&f.y>P.y+16){hold('down',true);Input.press('jump')}else hold('down',false)}
    else if(Game.mode==='camp'){if(W.room==='hall')Town.place('town',130,140);else if(P.x<78)Game.next('stone');else L=true}
    else if(['clear','idle'].includes(Game.phase)){const t=W.things.find(t=>!t.door&&t.r&&!t.seen&&(t.spirit||Game.phase==='clear'||(t.x<175&&Game.run.gold>=80)))||W.things.find(t=>t.door);

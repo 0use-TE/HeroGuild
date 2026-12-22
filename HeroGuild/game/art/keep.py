@@ -107,29 +107,6 @@ def bones(ROOT):
     F=cut(O["skel_idle"]);O["sksh_block"]=strip([shield(F[0],51,43),shield(F[0],52,43)])
     O["sksh_death"]=O["skel_death"];O["sksh_attack01"]=strip([shield(f,50 if i<3 else 44,43) if i in(0,5) else f for i,f in enumerate(cut(O["skel_attack01"]))]);return O
 BLUE=("ffffff","d4ecfa","add8ef","54a5f4")
-def swing(rx,ry,tilt,a0,a1,T,cx=80,cy=86,w=160):
-    """a sword's path as a fat crescent, five frames: cut, full, thinning, slivers"""
-    F=[];Y,X=np.mgrid[0:w,0:w].astype(float);c,s=np.cos(tilt),np.sin(tilt);u=((X-cx)*c+(Y-cy)*s)/rx;v=(-(X-cx)*s+(Y-cy)*c)/ry;R=np.hypot(u,v);th=np.arctan2(v,u);lo,hi=min(a0,a1),max(a0,a1);th=lo+np.mod(th-lo,2*np.pi);t=(th-lo)/(hi-lo)
-    if a1<a0: t=1-t
-    for k,(h,q,m) in enumerate(((.72,0,.8),(1,.06,1),(1,.3,.66),(1,.52,.34),(1,.7,.16))):
-        z=np.clip((t-q)/(h-q),0,1);W=T/rx*m*np.sin(np.pi*z**1.5)**.7;on=(t>=q)&(t<=h)&(R<=1)&(R>1-W);d=(1-R)/np.maximum(W,1e-6);o=np.zeros((w,w,4),np.uint8)
-        for n,l in((3,on),(2,on&(d<.86)),(1,on&(d<.7)),(0,on&(d<.56)&(z>.16))): o[l]=hx(BLUE[n])+(255,)
-        F.append(Image.fromarray(o))
-    return strip(F)
-def lance():
-    F=[]
-    for k,(a,b,h) in enumerate(((6,50,5),(8,76,7),(26,80,5),(48,82,3),(64,84,1))):
-        o=np.zeros((160,160,4),np.uint8)
-        for x in range(a,b):
-            t=(x-a)/(b-a);H=h*(t/.62 if t<.62 else (1-t)/.38)**.8
-            for n,q in((3,1),(2,.8),(0,.56)):
-                r=int(round(H*q))
-                if n==0 or r>0: o[87-r:88+r,80+x-10]=hx(BLUE[n])+(255,)
-        if k in(1,2):                                                                         # the ring the point tears open
-            for i in range(64):
-                g=i/64*6.283;r=(13,18)[k-1];o[int(87+np.sin(g)*r),int(80+44+np.cos(g)*r*.34)]=hx(BLUE[k])+(255,)
-        F.append(Image.fromarray(o))
-    return strip(F)
 def star(big):
     """where steel meets bone: a hard white star, then its splinters"""
     F=[];q=np.random.default_rng(5+big);A=[(q.uniform(0,6.283),q.uniform(.55,1)) for _ in range(9 if big else 6)];L=44 if big else 17
@@ -158,7 +135,7 @@ def glow(c,r):
     for q,a in((1,16),(.78,34),(.55,56),(.32,84)): o[d<q,3]=a
     return Image.fromarray(o)
 def effects():
-    return dict(fxb_cut1=swing(56,30,-.32,2.7,-.75,17,84,84),fxb_cut2=swing(46,44,.1,-2.3,1.15,17,84,80),fxb_cut3=lance(),fxb_star=star(0),fxb_burst=star(1),fxb_slam=slam(),fx_glow_w=glow("ff9a4c",60),fx_glow_c=glow("6cb4ff",52))
+    return dict(fxb_star=star(0),fxb_burst=star(1),fxb_slam=slam(),fx_glow_w=glow("ff9a4c",60),fx_glow_c=glow("6cb4ff",52))
 def everything(ROOT):
     R=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"))["keep"]
     return dict(bg_keep_0=sky(),bg_keep_1=far(),bg_keep_2=mid(),bg_keep_3=near(),room_keep=room(R),fg_keep=front(),**effects(),**bones(ROOT))

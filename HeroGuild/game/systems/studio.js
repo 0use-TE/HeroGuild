@@ -1,6 +1,6 @@
 // The studio: open game.html#studio to go straight into any fight. It drives the real game (same rooms, waves, bosses, rules) and never touches the save.
 const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:false,god:false,half:false,again:true,marks:[],log:[],over:0,fps:60,
-  team:['sw','soldier'],gear:[],scene:{k:'new'},room:'',set:0,
+  team:['sw','soldier'],gear:[],scene:{k:'boss',i:2},room:'',set:0,
   // ---- what the rest of the game asks for
   /** the space left for the picture: the panel goes beside it on a wide window, under it on a tall one */
   area(){if(!this.on)return[innerWidth,innerHeight];const wide=innerWidth>innerHeight*1.25,s=$('studio');s.className=wide?'side':'under';if(wide){s.style.width='320px';s.style.height='';return[innerWidth-320,innerHeight]}const h=Math.min(Math.round(innerWidth*9/16),Math.round(innerHeight*.55));s.style.width='';s.style.height=innerHeight-h+'px';return[innerWidth,h]},
@@ -9,15 +9,15 @@ const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:
   // ---- a fight
   open(){Save.write=()=>{};Object.assign(Save.data,{seen:Object.keys(DATA.spirits.spirits),runs:0,wins:0,rank:0});this.speed=1;$('studio').hidden=false;UI.fit();this.start();this.panel()},
   nodes(){return STAGE().path.map((n,i)=>({n,i}))},
-  start(){const S=this.scene,path=STAGE().path;Feel.on=S.k==='new'||S.k==='foe'&&!!FOE(S.id).bony;if((S.k==='new'||S.k==='old')&&this.team[0]!=='sw')this.team=['sw',this.team[0]];UI.close();Save.data.team=[...this.team];Game.mode='run';Game.fresh();Game.god=this.god;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});Game.run.gear=this.gear.slice(0,DATA.items.slots);refresh();P.hp=ST.maxHp;this.over=0;this.marks=[];
+  start(){const S=this.scene,path=STAGE().path;UI.close();Save.data.team=[...this.team];Game.mode='run';Game.fresh();Game.god=this.god;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});Game.run.gear=this.gear.slice(0,DATA.items.slots);refresh();P.hp=ST.maxHp;this.over=0;this.marks=[];
     if(S.k==='whole'){Game.run.idx=-1;Game.next('stone')}
-    else if(S.k==='new'||S.k==='old'){Game.run.idx=4;Game.begin({type:'fight',rooms:['keep'],waves:[SAMPLE[S.k]]},{room:S.k==='new'?'keep':'field3',waves:SAMPLE[S.k],mirror:false})}
+    else if(S.k==='keep'){Game.run.idx=4;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{room:'keep',waves:KEEP,mirror:false})}
     else if(S.k==='foe'){Game.run.idx=0;Game.begin({type:'fight',rooms:['field1'],waves:[[[S.id]]]},{room:this.room||(FOE(S.id).bony?'keep':'field1'),mirror:false})}
     else{Game.run.idx=S.i;const N=path[S.i];Game.begin(N,N.type==='fight'?{room:this.room||undefined,waves:N.waves[this.set]}:{});if(this.half&&Game.boss){Game.boss.hp=Math.round(Game.boss.max*.5)}}
     this.say()},
   /** true: the studio has taken note, the game need not go on to doors, rewards or the summary */
   end(win){if(!this.on)return false;const whole=this.scene.k==='whole';if(whole&&win&&Game.run.idx<STAGE().path.length-1)return false;if(this.over)return true;Game.phase=win?'done':'dead';this.over=1.6;const R=Game.run,s=Game.stat;this.log.unshift({win,name:this.name(),t:R.time.toFixed(1),hurt:s.hurt||0,swaps:s.swaps||0,breaks:s.breaks||0});this.log.length=Math.min(5,this.log.length);UI.toast(win?'打赢了':'倒下了');if(win)Sound.fx('win');this.say();return true},
-  name(){const S=this.scene;return S.k==='whole'?'整关':S.k==='new'?'样板新版':S.k==='old'?'样板旧版':S.k==='foe'?FOE(S.id).name:S.k==='boss'?FOE(STAGE().path[S.i].boss).name:`第 ${this.nodes().filter(o=>o.n.type==='fight').findIndex(o=>o.i===S.i)+1} 战`},
+  name(){const S=this.scene;return S.k==='whole'?'整关':S.k==='keep'?'残堡混战':S.k==='foe'?FOE(S.id).name:S.k==='boss'?FOE(STAGE().path[S.i].boss).name:`第 ${this.nodes().filter(o=>o.n.type==='fight').findIndex(o=>o.i===S.i)+1} 战`},
   step(dt){if(!this.on)return;this.marks=this.marks.filter(m=>(m.t-=dt)>0);if(this.free){P.swapCd=0;P.cds=[]}if(this.over>0&&(this.over-=dt)<=0){this.over=0;if(this.again)this.start();else this.over=1e9}if((this.tick=(this.tick||0)+dt)>.2){this.tick=0;this.say()}},
   draw(){if(!this.on||!this.boxes)return;const box=(b,c)=>{const[x,y,X,Y]=b.map(Math.round);g.fillStyle=c;g.fillRect(x,y,X-x,1);g.fillRect(x,Y,X-x,1);g.fillRect(x,y,1,Y-y);g.fillRect(X,y,1,Y-y+1)};box(P.box(),'#60a8ff');for(const e of W.foes)if(e.hp>0)box(boxOf(e,e.d.body),'#ffd860');for(const s of W.shots){const b=SHOT[s.kind];box([s.x+b[0],s.y+b[1],s.x+b[2],s.y+b[3]],s.team==='hero'?'#7cf0a0':'#ff6060')}for(const m of this.marks)box(m.b,m.c)},
   // ---- the panel
@@ -25,16 +25,16 @@ const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:
   panel(){const S=this.scene,path=this.nodes(),fights=path.filter(o=>o.n.type==='fight'),bosses=path.filter(o=>o.n.type==='boss'),D=DATA.spirits.spirits,acts={};let n=0;
     const b=(label,on,fn,cls='')=>{const id='st_'+n++;acts[id]=fn;return`<button type="button" id="${id}" class="${on?'on ':''}${cls}">${label}</button>`},row=(h,...x)=>`<section><h3>${h}</h3>${x.join('')}</section>`,go=s=>()=>{this.scene=s;this.room='';this.set=0;this.start()},flip=(k,after)=>()=>{this[k]=!this[k];if(after)after()};
     const fight=S.k==='fight'&&path[S.i].n;
-    $('studio').innerHTML='<section><div class="num" id="st_num"></div></section>'+row('样板',b('新版',S.k==='new',go({k:'new'})),b('旧版',S.k==='old',go({k:'old'})),'<p>新版：空中按住 ↓ 再攻击是下劈。盾兵正面挡刀，绕到背后、下劈、换人或反击都能破盾。弓手的红线变实就要射了。</p>')+row('首领',...bosses.map(o=>b(FOE(o.n.boss).name,S.k==='boss'&&S.i===o.i,go({k:'boss',i:o.i}))),b('从半血开始',this.half,flip('half',()=>S.k==='boss'&&this.start())))
-      +row('关卡',...fights.map((o,i)=>b(`第 ${i+1} 战`,S.k==='fight'&&S.i===o.i,go({k:'fight',i:o.i}))),b('整关连打',S.k==='whole',go({k:'whole'})))
+    $('studio').innerHTML='<section><div class="num" id="st_num"></div></section>'+row('首领',...bosses.map(o=>b(FOE(o.n.boss).name,S.k==='boss'&&S.i===o.i,go({k:'boss',i:o.i}))),b('从半血开始',this.half,flip('half',()=>S.k==='boss'&&this.start())))
+      +row('关卡',...fights.map((o,i)=>b(`第 ${i+1} 战`,S.k==='fight'&&S.i===o.i,go({k:'fight',i:o.i}))),b('残堡混战',S.k==='keep',go({k:'keep'})),b('整关连打',S.k==='whole',go({k:'whole'})))
       +(fight?row('地图',b('随机',!this.room,()=>{this.room='';this.start()}),...['field1','field2','field3','field4'].map((r,i)=>b(['农田','风车','废墟','营地'][i],this.room===r,()=>{this.room=r;this.start()})),...fight.waves.map((_,i)=>b('敌人 '+'甲乙丙丁'[i],this.set===i,()=>{this.set=i;this.start()}))):'')
       +row('单挑',...['slime','goblin','heavy','bat','skel','sksh','skar'].map(id=>b(FOE(id).name,S.k==='foe'&&S.id===id,go({k:'foe',id}))),b('再来一个',false,()=>{const id=S.k==='foe'?S.id:'goblin',x=clamp(P.x+P.dir*90,20,W.w-20);if(!this.over)spawn(id,x,W.groundAt(x)-(id==='bat'?60:0))}))
-      +row('先出战',...Object.keys(D).map(id=>b(D[id].name,this.team[0]===id,()=>{this.team=[id,this.team[1]===id?this.team[0]:this.team[1]];this.start()})),'<h3>　替补</h3>',...Object.keys(D).map(id=>b(D[id].name,this.team[1]===id,()=>{this.team=[this.team[0]===id?this.team[1]:this.team[0],id];this.start()})))
+      +row('先出战',...OPEN().map(id=>b(D[id].name,this.team[0]===id,()=>{this.team=[id,this.team[1]===id?this.team[0]:this.team[1]];this.start()})),'<h3>　替补</h3>',...OPEN().map(id=>b(D[id].name,this.team[1]===id,()=>{this.team=[this.team[0]===id?this.team[1]:this.team[0],id];this.start()})))
       +row('遗物',...DATA.items.items.map(it=>`${b(`${art(`ic_${it.icon}_${it.tag}`)} ${it.name}`,this.gear.includes(it.id),()=>{const G=this.gear;if(G.includes(it.id))this.gear=G.filter(i=>i!==it.id);else if(G.length>=DATA.items.slots)return UI.no(`最多带 ${DATA.items.slots} 件`);else{G.push(it.id);UI.toast(it.name+'：'+it.desc)}Game.run.gear=[...this.gear];refresh()},'r')}`))
       +row('辅助',b('无敌',this.god,flip('god',()=>Game.god=this.god)),b('敌人不动',this.still,flip('still')),b('技能无冷却',this.free,flip('free')),b('显示判定框',this.boxes,flip('boxes')),b('打完自动重来',this.again,flip('again',()=>{if(this.again&&this.over>10)this.start()})))
       +row('速度',...[[1,'正常'],[.5,'一半'],[.25,'四分之一']].map(([v,l])=>b(l,this.speed===v,()=>this.speed=v)),b('回满血',false,()=>{if(!P.dead)P.hp=ST.maxHp}),b('重来（T）',false,()=>this.start(),'go'))
       +'<section><div class="log" id="st_log"></div></section>';
     for(const id in acts){const e=$(id);e.onpointerdown=v=>v.preventDefault();e.tabIndex=-1;e.onclick=()=>{Sound.start();const top=$('studio').scrollTop;acts[id]();this.panel();$('studio').scrollTop=top}}this.say()}};
-// the same fight told twice: a crowd of weak ones with clear jobs, and the waves of stage four as they are now
-const SAMPLE={new:[['skel','skel','skel','skel','skar'],['sksh','skel','skel','skel','skel','skar'],['sksh','sksh','skel','skel','skel','skel','skar','skar']],old:[['goblin','goblin','bat'],['heavy','goblin','slime'],['goblin','goblin','goblin','bat']]};
+// a crowd of weak ones with clear jobs, until the chapter has its keep
+const KEEP=[['skel','skel','skel','skel','skar'],['sksh','skel','skel','skel','skel','skar'],['sksh','sksh','skel','skel','skel','skel','skar','skar']];
 addEventListener('hashchange',()=>{if((location.hash==='#studio')!==Studio.on)location.reload()});
