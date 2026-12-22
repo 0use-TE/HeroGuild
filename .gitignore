@@ -1,0 +1,10 @@
+# Zerie 的素材包禁止重新分发（改过的也不行），所以原素材和由它改出来的角色图只留在本地
+/BaseAsset/
+/NewAnimations/*
+!/NewAnimations/Townsfolk/
+/NewAnimations/Townsfolk/before_after.png
+# 这两个页面是素材陈列，不属于游戏本体
+/SwordsmanShowcase/
+/CharacterLineup/
+__pycache__/
+.claude/
