@@ -10,7 +10,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   camp(){this.mode='camp';this.phase='idle';this.fresh();Town.dawn();Town.hall();UI.banner('冒险家协会',`冒险者等级 ${DATA.stages.ranks[Save.data.rank]}`)},
   /** a new outing: empty pockets, full life, the two chosen spirits */
   fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[]};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.banner=0;P.shield=0;P.charges=2},
-  enter(x=24){Object.assign(P,{x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.y=clamp(P.y-118,0,W.h-VH);Input.clear()},
+  enter(x=24){Object.assign(P,{blink:null,home:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.y=clamp(P.y-118,0,W.h-VH);Input.clear()},
   // ---- moving on
   next(reward){if(this.mode==='camp'){this.mode='run';this.stat.dmg=0;P.charges=2;Save.data.runs++;Save.write()}const R=this.run;R.idx++;R.reward=reward;this.begin(STAGE().path[R.idx])},
   /** walk into a room of the path. o: room, waves, mirror to have them chosen instead of drawn */

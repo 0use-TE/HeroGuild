@@ -45,6 +45,22 @@ def dash(walk,crouch,run=None):
     """7 frames: gather, launch, full stretch x3, brake, recover"""
     R=run or [lean(walk[1],.34,1),lean(walk[5],.42,2),lean(walk[1],.42,2)]
     return [crouch.copy(),dust(speed(R[0],14,1),30,3,-1),speed(R[1],28,2,2),speed(R[2],32,3,2),speed(R[1],24,4,1),dust(lean(crouch,-.1),62,4),crouch.copy()]
+def blink(F):
+    """the flash step out of its own sheet: the runner brought back to the middle of every frame, and the star of cuts without him"""
+    skin=hx('f2dad2');mid=lambda f:(lambda x:round(sum(x)/len(x)))([i%100 for i,p in enumerate(f.getdata()) if p==skin]);m0=mid(F[0]);run=[]
+    for f in F[:7]: o=Image.new("RGBA",(100,100));o.paste(f,(m0-mid(f),0));run.append(o)
+    still=F[6].load();stars=[]
+    for f in F[8:13]:
+        q=f.load();P={(x,y):q[x,y] for x in range(100) for y in range(100) if q[x,y][3] and q[x,y]!=still[x,y]};stars.append(P)
+    B=[p for p in stars[2] if p[0]<70 and stars[2][p]==(255,255,255,255)];cx=round(sum(x for x,_ in B)/len(B));cy=round(sum(y for _,y in B)/len(B));out=[]
+    for P in stars:
+        o=Image.new("RGBA",(100,100))
+        for (x,y),c in P.items():
+            for X,Y in((x,y),(2*cx-x,2*cy-y)):                                                # his body hides part of the right side: there, and only there, it is the left side turned about
+                a,b=X-cx+50,Y-cy+56
+                if 0<=a<100 and 0<=b<100 and ((X,Y)==(x,y) or X>cx+7 and (X,Y) not in P): o.putpixel((a,b),c)
+        out.append(o)
+    return strip(run),strip(out)
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
@@ -54,6 +70,7 @@ def sheets(ROOT):
     for a in("Hurt","Death","Attack01"): O["bat_"+a.lower()]=b("Bat",a)
     O["bat_idle"]=O["bat_walk"]
     for a,f in(("whirl","Attack04"),("flash","Attack05"),("crescent","Attack06"),("counter","Attack07"),("jump","Jump")): O["sw_"+a]=n(f)
+    O["sw_blink"],O["fx_cuts"]=blink(cut(O["sw_flash"]))
     O["fx_crescent"]=Image.open(N+"Swordsman/Magic(projectile)/Swordsman_Attack06_Effect.png").convert("RGBA")
     O["fx_arrow"]=Image.open(ROOT+"/BaseAsset/Arrow(Projectile)/Arrow01(32x32).png").convert("RGBA")
     # the swordsman already has a low running pose inside the ultimate: blade swept back, body forward
