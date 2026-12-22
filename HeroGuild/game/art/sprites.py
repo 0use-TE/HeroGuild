@@ -61,6 +61,27 @@ def blink(F):
                 if 0<=a<100 and 0<=b<100 and ((X,Y)==(x,y) or X>cx+7 and (X,Y) not in P): o.putpixel((a,b),c)
         out.append(o)
     return strip(run),strip(out)
+def falling(im):
+    """the pack's arrow turned to point down and leaned over by whole pixels, so it stays as crisp as it was; and the great one, drawn at the same pixel size in the same colours"""
+    v=im.rotate(-90);lean=lambda s,w:(lambda o:([o.paste(s.crop((0,y,s.width,y+1)),((y-s.height)//3+w,y)) for y in range(s.height)],o)[1])(Image.new("RGBA",(s.width+w,s.height)))
+    b=v.getbbox();small=lean(v.crop(b),(b[3]-b[1])//3+1)
+    W,H=25,92;o=Image.new("RGBA",(W+2,H+2));p=o.load();C=W//2+1
+    def row(y,a,b,cols):
+        for x in range(a,b+1): p[C+x,y+1]=cols[min(len(cols)-1,(x-a)*len(cols)//(b-a+1))]
+    ST=[hx('eef4f8'),hx('b8c8d8'),hx('7c8ea4')];WD=[hx('c08850'),hx('8c5a34'),hx('5c3a28')];FE=[hx('d85048'),hx('a83038'),hx('6c1c2c')]
+    for y in range(H):
+        if y>=66: w=round((H-1-y)*11/(H-67)); row(y,-w,w,ST)
+        elif y>=62: row(y,-3,3,[hx('f0c860'),hx('b07830')])
+        else:
+            row(y,-1,2,WD)
+            if y<24:
+                k=min(9,3+y//2) if y<14 else 9-(y-14)
+                if k>1 and y%5!=4: row(y,-1-k,-2,FE[:2]);row(y,3,2+k,FE[1:])
+    q=o.copy();a=q.load();ink=hx('14101c')
+    for x in range(W+2):
+        for y in range(H+2):
+            if not a[x,y][3] and any(0<=x+i<W+2 and 0<=y+j<H+2 and a[x+i,y+j][3] for i,j in((1,0),(-1,0),(0,1),(0,-1))): p[x,y]=ink
+    return small,lean(o,32)
 def pillar(F):
     """three frames high, three frames low"""
     out=[];P=[]
@@ -91,6 +112,7 @@ def sheets(ROOT):
     O["fx_pillar"]=pillar(cut(O["soldier_attack02"]))
     O["fx_crescent"]=Image.open(N+"Swordsman/Magic(projectile)/Swordsman_Attack06_Effect.png").convert("RGBA")
     O["fx_arrow"]=Image.open(ROOT+"/BaseAsset/Arrow(Projectile)/Arrow01(32x32).png").convert("RGBA")
+    O["fx_rain"],O["fx_giant"]=falling(O["fx_arrow"])
     # the swordsman already has a low running pose inside the ultimate: blade swept back, body forward
     u=Image.open(N+"Swordsman/Swordsman/Swordsman_Ultimate.png").convert("RGBA")
     def pose(k):
