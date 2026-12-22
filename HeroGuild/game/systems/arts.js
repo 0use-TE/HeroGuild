@@ -36,7 +36,22 @@ const QUIVER={keep:7,ground:26,foe:8,
       W.zones.push({t:0,life:1.6,step(q){if(q.t<s.at){s.x+=s.vx/60;s.y+=s.vy/60;s.vy+=520/60;return}if(!s.to||s.to.hp<=0){s.to=W.foes.filter(f=>f.hp>0&&Math.abs(f.x-s.x)<r).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(!s.to){q.t=9;puff(s.x,s.y,1);return}s.o=[rnd(-1,1)*s.to.d.body[2]*.5,rnd(-6,6)];Sound.fx('swing')}
         const[hx,hy]=heart(s.to),tx=hx+s.o[0],ty=hy+s.o[1],d=Math.hypot(tx-s.x,ty-s.y),v=460/60;s.a=Math.atan2(ty-s.y,tx-s.x);if(d<=v+2){q.t=9;hurtFoe(s.to,e.fly*k,{kb:30,dir:sign(Math.cos(s.a)),by:MARK,brk:1});return}s.x+=Math.cos(s.a)*v;s.y+=Math.sin(s.a)*v},
         draw(q){const fast=q.t>=s.at,c=Math.cos(s.a),n=Math.sin(s.a);for(let j=0;j<(fast?26:13);j++){g.fillStyle=j<3?'#ffffff':j<11?j>8?'#d85048':'#c08850':j<18?'#add8ef':'#54a5f4';const w=j===2||j>8&&j<11?2:1;g.fillRect(Math.round(s.x-c*j),Math.round(s.y-n*j),w,w)}}})});if(L.length)Sound.fx('bow');return L.length}};
+/** one quick cut across somebody, at any angle */
+function gash(x,y,L,a,h=2){const c=Math.cos(a),n=Math.sin(a);W.zones.push({t:0,life:.15,draw(z){const u=z.t/.15,l=L*(.55+u*.6),w=h*(1-u);for(const[k,q]of[['#54a5f4',1],['#ffffff',.5]]){g.fillStyle=k;for(let i=-l;i<=l;i++){const e=Math.max(0,Math.round(w*q*(1-Math.abs(i)/l)*2));g.fillRect(Math.round(x+c*i),Math.round(y+n*i-e/2),1,e+1)}}}})}
 Object.assign(FXS,{
+  /** swordsman: gone, and standing behind them, already turned round. Then the cuts come, one after another, more of them for every cut an enemy carried, and a last one that throws. A kill makes the step ready again at once.
+   *  Pressed a second time it is the same step back to where he was */
+  blink(p,e){const h=e.home&&p.home,x0=p.x,y0=p.y,dir=h?sign(h.x-p.x):p.dir,line=W.foes.filter(f=>f.hp>0&&(f.x-x0)*dir>-12&&(f.x-x0)*dir<e.reach&&f.y>y0-44&&f.y+f.d.body[1]<y0+30),far=Math.max(0,...line.map(f=>(f.x-x0)*dir+f.d.body[2]+22)),x1=h?h.x:clamp(x0+dir*(far||e.dist),p.hw,W.w-p.hw),y1=h?h.y:Math.min(y0,W.groundAt(x1));
+    const slot=p.cur,cd=p.cds[slot],k=Q(p.spirit().id).attack*powerUp(),B=[Math.min(x0,x1)-10,Math.min(y0,y1)-34,Math.max(x0,x1)+10,Math.max(y0,y1)+4],hit=caught(B),turn=!!h||hit.length>0;
+    Object.assign(p,{dir,push:null,dash:null,on:null,inv:Math.max(p.inv,.45),blink:{x0,y0,x1,y1,t:0,turn},home:h?null:{x:x0,y:y0,t:SP(p.spirit().id).skills[1].again.for,slot}});Studio.mark(B,'#7cf0a0');Sound.fx('dash');Sound.fx('slash');puff(x0,y0,5,-dir);
+    W.zones.push({t:0,life:.32,back:true,draw(z){const u=z.t/.32;for(let i=0;i<4;i++){const q=(i+.5)/4,a=.6*(1-u)-(1-q)*.2;if(a>0)sprite('sw_blink',4,lerp(x0,x1,q),lerp(y0,y1,q)+1,{flip:dir<0,flash:1,color:'#54a5f4',alpha:a})}streak(x0,(y0+y1)/2-9,Math.abs(x1-x0),3*(1-u),dir,1-u)}});
+    let won=false;const cut=(f,dmg,kb,by)=>{hurtFoe(f,dmg*k,{kb,dir:turn&&!h?-dir:dir,by,brk:e.brk});if(f.hp<=0&&!won&&cd){won=true;cd[1]=0;p.home=null;Sound.fx('shine');spark(p.x,p.y-10,10,['#ffffff','#7cc4f0'],110,.3)}};
+    if(!hit.length)return;Game.stop=Math.max(Game.stop,.05);let most=0;
+    for(const f of hit){cut(f,e.dmg,0,MARK);const n=openCuts(f),N=e.cuts+n*2;most=Math.max(most,n);
+      W.zones.push({t:0,life:2,i:0,step(z){if(f.hp<=0){z.t=9;return}if(!f.d.boss)f.stun=Math.max(f.stun,.2);const[x,y]=heart(f);
+        while(z.i<N&&z.t>=.11+z.i*.042){z.i++;const s=f.d.boss?1.7:1;gash(x+rnd(-7,7)*s,y+rnd(-6,6)*s,rnd(20,30)*s,rnd(-.9,.9)+(z.i%2?0:1.57),2*s);cut(f,e.each,0,MARK);shake(1.5);if(z.i%2)Sound.fx('swing');if(f.hp<=0)return}
+        if(z.i>=N&&z.t>=.17+N*.042){z.t=9;W.zones.push({t:0,life:.27,draw(q){sprite('fx_cuts',q.t/.054|0,x,y)}});if(n)Feel.play('fxb_burst',x,y,dir,38);Feel.light(x,y,'c',.28);cut(f,e.last+n*e.per,e.kb,'skill');Game.stop=Math.max(Game.stop,.1+n*.03);shake(4+n*1.5);Sound.fx('big')}}})}
+    if(most===CUTS.max)hush(.8,.4)},
   /** swordsman: a wall of thrusts. Small foes are drawn onto the point and held there */
   flurry(p,e,k){p.inv=Math.max(p.inv,.16);const B=reach(p,[-2,-36,e.reach,6]),dir=p.dir,x=p.x,y=p.y;Studio.mark(B,'#7cf0a0');for(let i=0;i<3;i++){const s={x:x+dir*rnd(10,e.reach-46),y:y-rnd(2,30),L:rnd(34,52),h:rnd(1.4,3)};W.zones.push({t:0,life:.11,draw(z){streak(s.x+dir*z.t*160,s.y,s.L*(1-z.t*3),s.h*(1-z.t*5),dir)}})}
     const L=caught(B);for(const f of L){hurtFoe(f,e.dmg*k,{kb:0,dir,by:MARK,brk:e.brk});if(f.hp>0&&!f.d.boss&&!f.d.dummy){f.stun=Math.max(f.stun,.3);f.kick={vx:clamp((x+dir*46-f.x)*7,-170,170),t:.05};if(!f.on)f.vy=-60}}
