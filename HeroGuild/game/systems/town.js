@@ -12,13 +12,13 @@ const Town={offers:[],lesson:null,
   yard(){this.team=P.spirits.map(s=>({...s}));this.lesson=null;W.load('yard');Game.enter(40);for(const[id,x]of[['dummy',218],['dummy',312],['dummy2',364]]){const e=spawn(id,x,150,{home:x});e.born=1;e.max=e.hp=9999}parts=[];
     const n=NPCS().find(n=>n.id==='trainer');W.things.push({x:20,y:150,r:14,draw(){arrowMark(20,104)},label:()=>['出口','回到街上'],use:()=>this.go('street','yard')},
       {x:n.x,y:150,r:15,draw(){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(n.x-8,150,16,2);sprite('trainer_idle',(W.t*7|0)%6,n.x,151,{flip:P.x<n.x});bubble(n.x,118,'…',1)},label:()=>[n.name,'交谈、请教'],use:()=>UI.talk(n)},
-      {x:178,y:150,r:18,draw(){},label:()=>['兵器架','换英灵和品质练手'],use:()=>UI.trial()})},
+      {x:178,y:150,r:18,draw(){},label:()=>['兵器架','换英灵练手'],use:()=>UI.trial()})},
   leaveYard(){P.spirits=this.team;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},
-  teach(k){if(k==='parry'){let i=P.spirits.findIndex(s=>s.id==='sw');if(i<0){P.spirits[P.cur]={id:'sw',q:P.spirit().q};i=P.cur}P.cur=i}this.lesson={k,have:0,n:3};UI.close();UI.toast(k==='parry'?'站到挥棒的稻草人面前，它抡下来的一瞬间按 2 架剑':'站到挥棒的稻草人面前，它抡下来的一瞬间按 Shift 冲过去')},
+  teach(k){if(k==='parry'){let i=P.spirits.findIndex(s=>s.id==='sw');if(i<0){P.spirits[P.cur]={id:'sw'};i=P.cur}P.cur=i}this.lesson={k,have:0,n:3};UI.close();UI.toast(k==='parry'?'站到挥棒的稻草人面前，它抡下来的一瞬间按 2 架剑':'站到挥棒的稻草人面前，它抡下来的一瞬间按 Shift 冲过去')},
   learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast(k==='parry'?'教官：好！就是这个时机，记住它。':'教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
   /** called when a new day starts at the guild: fresh notices on the board */
-  dawn(){this.offers=[...DATA.town.bounties].sort(()=>Math.random()-.5).slice(0,3);this.kitBought=false}};
-const ACTIONS={upgrade:n=>UI.guild(n.id),kit:n=>UI.kit(n),bounty:()=>UI.bounties(),potion:()=>UI.potions(),altar:()=>UI.altar(),parry:()=>Town.teach('parry'),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
+  dawn(){this.offers=[...DATA.town.bounties].sort(()=>Math.random()-.5).slice(0,3)}};
+const ACTIONS={forge:()=>UI.forge(),bounty:()=>UI.bounties(),potion:()=>UI.potions(),altar:()=>UI.altar(),parry:()=>Town.teach('parry'),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
 const POTION=id=>DATA.town.potions.find(p=>p.id===id);
 // ---- bounty progress
 const Bounty={

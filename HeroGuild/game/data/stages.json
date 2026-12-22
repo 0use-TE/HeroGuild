@@ -1,5 +1,5 @@
 {"_说明": "关卡流程。path 依次走；fight 从 rooms 里随机抽，waves 是可选的出怪组合（每组依次是各波敌人）。",
- "rewards": {"stone": "英灵石", "gear": "装备", "gold": "金币", "shard": "英灵碎片"},
+ "rewards": {"stone": "英灵石", "gear": "遗物", "gold": "金币"},
  "stages": [{"id": "plains", "name": "绿叶平原", "rank": 1, "path": [
    {"type": "fight", "rooms": ["field1","field2"], "waves": [[["slime","slime","slime"],["slime","goblin","goblin"],["slime","slime","goblin","bat"]], [["slime","goblin","slime"],["bat","bat","slime"],["goblin","goblin","slime"]]]},
    {"type": "fight", "rooms": ["field1","field2","field3"], "waves": [[["goblin","slime","bat","slime"],["goblin","goblin","slime"],["goblin","goblin","bat","bat"]], [["bat","bat","slime","slime"],["goblin","goblin","bat"],["heavy","slime"]]]},
@@ -8,11 +8,4 @@
    {"type": "fight", "rooms": ["field3","field4"], "waves": [[["goblin","goblin","bat"],["heavy","goblin","slime"],["goblin","goblin","goblin","bat"]], [["slime","slime","goblin","bat"],["heavy","bat","bat"],["heavy","goblin","goblin"]]]},
    {"type": "fight", "rooms": ["field3","field4"], "waves": [[["heavy","goblin","bat"],["goblin","goblin","bat","bat"],["heavy","heavy","slime"]], [["goblin","goblin","goblin","slime"],["heavy","bat","bat"],["heavy","goblin","goblin"]]]},
    {"type": "boss", "rooms": ["goblin"], "boss": "gking", "title": "抢来王冠的大王"}]}],
- "ranks": ["F","E","D","C","B","A","S"],
- "guild": [
-  {"id": "body", "at": "recep", "name": "体魄训练", "desc": "生命上限 +10", "cost": [20,35,55,80,110], "stats": {"hp": 10}},
-  {"id": "blade", "at": "smith", "name": "磨刀石", "desc": "攻击 +5%", "cost": [25,40,60,85,120], "stats": {"attack": 0.05}},
-  {"id": "plate", "at": "smith", "name": "加固护甲", "desc": "受到的伤害 -3%", "cost": [25,45,70], "stats": {"def": 0.03}},
-  {"id": "mind", "at": "recep", "name": "冥想室", "desc": "技能冷却 -4%", "cost": [30,55,90], "stats": {"cdr": 0.04}},
-  {"id": "purse", "at": "recep", "name": "预支酬金", "desc": "出发时多带 30 金币", "cost": [15,30,50], "start": {"gold": 30}},
-  {"id": "stone", "at": "smith", "name": "英灵镶座", "desc": "出发时英灵升为稀有", "cost": [120], "start": {"quality": 1}}]}
+ "ranks": ["F","E","D","C","B","A","S"]}

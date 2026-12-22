@@ -385,7 +385,7 @@ def everything(O,stills):
     J=[(k,guests if k=='hall_wall' else stills) for k in("st_wall","st_floor","hall_wall","hall_floor","in_smithy","in_alchemy","in_shrine","room_yard","in_smithy_f","in_alchemy_f","in_shrine_f","st_back","st_mid","tt_valley","tt_crag","tt_cloud0","tt_cloud1")]
     with Ex(3) as ex: R=dict(zip([k for k,_ in J],ex.map(one,J)))
     R.update(st_sky=sky(),st_far=far(),st_vista=vista(),tt_sky=tsky(),f_horse0=critters.horse(0),f_horse1=critters.horse(1));R.update({f"st_cloud{i}":c for i,c in enumerate(clouds())});R.update({"f_"+k:P_(*v) for k,v in PROPS.items()})
-    im=Image.new("RGBA",(88,90));im.paste(R["f_fountain"].crop((0,0,88,66)),(0,24));s=critters.statue();im.alpha_composite(s,(31,46-s.height));R["f_fountain"]=im
+    im=Image.new("RGBA",(88,90));im.paste(R["f_fountain"].crop((0,0,88,66)),(0,24));s=critters.statue();im.alpha_composite(s,(34,46-s.height));R["f_fountain"]=im
     L,pts=lamp();everything.lamp=pts;R.update(f_armour=critters.armour(),f_table0=table(0),f_table1=table(1),f_table2=table(2),f_counter=counter(111,25,5,'blue'),f_acounter=counter(67,24,3,'violet',True),f_stall0=stall(0),f_stall1=stall(1),f_stall0b=stall(0,True),f_stall1b=stall(1,True),f_pigeon=critters.pigeon(),f_cat=cat(),f_fire=fire(),f_lamp=L,f_lens=lens(),f_fore=fore())
     R={k:up(v) for k,v in R.items()};R["f_halo"]=halo();return R
 if __name__=="__main__":

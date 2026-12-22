@@ -2,17 +2,17 @@
 const DT=1/60;let acc=0,last=0;
 function step(){Input.step(DT);if(wipe>0)wipe-=DT*2.6;if(Game.mode==='title'){Title.step(DT);if(Title.busy)Input.clear();else UI.pad();return}if(UI.modal){UI.pad();if(Game.mode==='camp')W.t+=DT;return}
   if(Input.hit('pause')){UI.pause();return}if(Game.stop>0){Game.stop-=DT;return}
-  W.t+=DT;if(Hall.on()){Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2)UI.act();return}stepHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);stepFx(DT);UI.act();
+  W.t+=DT;if(Hall.on()){Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2)UI.act();return}stepHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);Studio.step(DT);stepFx(DT);UI.act();
   const tx=clamp(P.x+actShift()+P.dir*18-VW/2,0,Math.max(0,W.w-VW)),ty=clamp(P.y-112,0,W.h-VH);cam.x=lerp(cam.x,tx,.11);cam.y=lerp(cam.y,ty,.09)}
 function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return}if(Hall.on()){Hall.draw();drawWipe();UI.hud();return}const x=cam.x,y=cam.y;if(cam.shake>.2){cam.x=clamp(x+rnd(-1,1)*cam.shake*.6,0,W.w-VW);cam.y=clamp(y+rnd(-1,1)*cam.shake*.5,0,W.h-VH)}drawRoom();
-  for(const t of W.things)t.draw();for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx();drawNums();g.restore();cam.x=x;cam.y=y;drawWipe();UI.hud()}
+  drawZones(true);for(const t of W.things)t.draw();for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx();Studio.draw();drawNums();g.restore();cam.x=x;cam.y=y;drawWipe();UI.hud()}
 const draw=()=>{g.begin();g.setTransform(2,0,0,2,0,0);paint();g.end()};
-function loop(now){const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film')return}acc+=d;while(acc>=DT){step();acc-=DT}draw();Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
+function loop(now){const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film')return}acc+=d*Studio.speed;while(acc>=DT){step();acc-=DT}draw();Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
 // ---- Phaser runs the clock and the picture. Sound, keys and text have their own modules, so its own are left off
-class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Opening.play()}update(){loop(performance.now())}}
+class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Studio.on?Studio.open():Opening.play()}update(){loop(performance.now())}}
 const CONFIG={type:document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl')?Phaser.WEBGL:Phaser.CANVAS,canvas:cv,width:VW,height:VH,pixelArt:true,backgroundColor:'#0b0912',banner:false,audio:{noAudio:true},input:{keyboard:false,mouse:false,touch:false,gamepad:false},render:{preserveDrawingBuffer:true},scale:{mode:Phaser.Scale.NONE},scene:Play};
 Save.load();UI.fit();addEventListener('resize',()=>{UI.fit();Opening.fit()});
 // browsers keep a page silent until it is touched
 for(const n of['pointerdown','keydown'])addEventListener(n,()=>Sound.start(),{once:true,capture:true});
-Promise.all([loadAll(),document.fonts.load('12px HG','勇'),document.fonts.load('16px HGB','勇')]).then(()=>{UI.setup();$('load').hidden=true;P.spirits=Save.data.team.map(id=>({id,q:0}));ST=statsOf();new Phaser.Game(CONFIG)}).catch(e=>{$('load').textContent='素材没有载入成功，请刷新页面。';console.error(e)});
-window.guildGame={Opening,Title,Hall,Town,Q,P,W,Game,Save,UI,Input,step,draw,cam,spawn,refresh};
+Promise.all([loadAll(),document.fonts.load('12px HG','勇'),document.fonts.load('16px HGB','勇')]).then(()=>{UI.setup();$('load').hidden=true;P.spirits=Save.data.team.map(id=>({id}));ST=statsOf();new Phaser.Game(CONFIG)}).catch(e=>{$('load').textContent='素材没有载入成功，请刷新页面。';console.error(e)});
+window.guildGame={Opening,Studio,Title,Hall,Town,P,W,Game,Save,UI,Input,step,draw,cam,spawn,refresh};

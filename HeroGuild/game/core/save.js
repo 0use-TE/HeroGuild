@@ -1,7 +1,9 @@
 // The only place that touches storage. Swap these two functions to move saves to a server or a desktop file.
 const SAVE_KEY='heroguild.save',SAVE_VERSION=1;
-const freshSave=()=>({v:SAVE_VERSION,merit:0,rank:0,guild:{},seen:['sw','soldier'],team:['sw','soldier'],slain:[],runs:0,wins:0,best:0,muted:false,quiet:false});
+const freshSave=()=>({v:SAVE_VERSION,merit:0,rank:0,relics:[],seen:['sw','soldier'],team:['sw','soldier'],slain:[],runs:0,wins:0,best:0,muted:false,quiet:false});
 const Save={data:freshSave(),ok:true,
-  load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&s.v===SAVE_VERSION)this.data={...freshSave(),...s}}catch(e){this.ok=false}return this.data},
+  load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&s.v===SAVE_VERSION){this.data={...freshSave(),...s};this.refund(s)}}catch(e){this.ok=false}return this.data},
+  /** the old +5% upgrades are gone: what was paid for them comes back as merit */
+  refund(s){const C={body:[20,35,55,80,110],blade:[25,40,60,85,120],plate:[25,45,70],mind:[30,55,90],purse:[15,30,50],stone:[120]};for(const k in s.guild||{})for(let i=0;i<s.guild[k];i++)this.data.merit+=(C[k]||[])[i]||0;if(s.guild){delete this.data.guild;this.write()}},
   write(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.data));this.ok=true}catch(e){this.ok=false}},
   reset(){this.data=freshSave();this.write()}};

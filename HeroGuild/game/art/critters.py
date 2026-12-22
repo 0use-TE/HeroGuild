@@ -156,6 +156,8 @@ def armour():
         for x in range(x0,25-x0):
             if R[y][x]==".": d=min(x,24-x);R[y][x]="G" if y==40 else "r" if d in(3,5) or x>20 and d==2 else "R"
     return plot(["".join(r) for r in R],dict(W="eaf2f4",L="bccad2",M="98a9b4",D="74889a",E="506274",k="0c0a12",N="1c1f2c",G="d8a848",H="f8e098",B="4a64b0",R="b04038",r="862c30",P="dc7458",Q="c05044",p="94343a",S="a89ca0",T="7f777f"))
+# rows and columns of the big figure that say the same as their neighbour: without them he is three quarters the size and the same shape
+SLIM=((2, 6, 11, 12, 16, 22, 28, 31, 32, 37),(4, 8, 9, 15, 16, 20, 27, 31))
 def statue():
     """the same knight in stone for the fountain: hands on the sword, plume and long cloak in the wind"""
     dark=dict(W="L",L="M",M="D",D="E");W,H=36,43;R=[["."]*W for _ in range(H)]
@@ -168,8 +170,9 @@ def statue():
     for y,r in enumerate(ARMOUR[:41]):
         for x,c in enumerate(list(r)+[dark.get(c,c) for c in r[-2::-1]]):
             if c!=".": R[y][x]=c
-    for y,r in enumerate(("LLLLLLL","LWWLMML","LWWLMML","kLWLMLk",".kLLLk.","..kLk..")):         # a plain shield on the chest
+    for y,r in enumerate(("LLLLLLL","LWWLMML","LWWLMML","DWWLMMD",".DWLMD.","..DLD..")):         # a plain shield on the chest
         for x,c in enumerate(r):
             if c!=".": R[16+y][9+x]=c
     for x in range(3,22): R[41][x]="L" if x<19 else "M";R[42][x]="D"
+    R=[[c for x,c in enumerate(r) if x not in SLIM[1]] for y,r in enumerate(R) if y not in SLIM[0]]
     return plot(["".join(r) for r in R],dict(W="f6f1e6",L="d6d0ca",M="b0a9ac",D="8a848e",E="68636f",F="504c5a",k="211f2a",N="2a2833",G="c4bcb8",H="f6f1e6",B="68636f"))
