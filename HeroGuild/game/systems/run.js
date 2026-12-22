@@ -1,36 +1,40 @@
 // One expedition: rooms, waves, doors, rewards, shop, dying, winning. Everything it hands out comes from data/.
 const STAGE=()=>DATA.stages.stages[0];
-/** relics that can turn up: the ones that were always there and the ones the smith has mended */
+/** trinkets that can turn up: the ones that were always there and the ones the smith has mended */
 const RELICS=()=>DATA.items.items.filter(i=>!i.cost||Studio.on||Save.data.relics.includes(i.id));
 const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:false,wave:0,waves:[],t:0,
   playing(){return(this.mode==='camp'||this.mode==='run')&&!UI.modal&&!P.dead},
-  scale(){return 1+(this.run?this.run.idx:0)*.05},
+  /** enemies grow along the path: hp, and how hard they hit. The first rooms are for warming up, the second half of the chapter asks for a real build */
+  scale(){return .95+(this.run?this.run.idx:0)*.075},
+  bite(){return this.mode==='run'?.85+this.run.idx*.07:1},
   mercy(){return 1-Math.min(.2,(Save.data.runs-Save.data.wins)*.02)},
   // ---- camp in front of the guild
   camp(){this.mode='camp';this.phase='idle';this.fresh();Town.dawn();Town.hall();UI.banner('冒险家协会',`冒险者等级 ${DATA.stages.ranks[Save.data.rank]}`)},
   /** a new outing: empty pockets, full life, the two chosen spirits */
-  fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[]};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.banner=0;P.shield=0;P.charges=2},
+  fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'flask',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.banner=0;P.shield=0;P.charges=2},
   enter(x=24){Object.assign(P,{blink:null,home:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.y=clamp(P.y-118,0,W.h-VH);Input.clear()},
   // ---- moving on
-  next(reward){if(this.mode==='camp'){this.mode='run';this.stat.dmg=0;P.charges=2;Save.data.runs++;Save.write()}const R=this.run;R.idx++;R.reward=reward;this.begin(STAGE().path[R.idx])},
+  next(reward){if(this.mode==='camp'){this.mode='run';P.hp=ST.maxHp;this.stat.dmg=0;P.charges=2;Save.data.runs++;Save.write()}const R=this.run;R.idx++;R.reward=reward;this.begin(STAGE().path[R.idx])},
   /** walk into a room of the path. o: room, waves, mirror to have them chosen instead of drawn */
   begin(N,o={}){const R=this.run;this.node=N;let r=o.room||pick(N.rooms);if(!o.room&&N.rooms.length>1)while(r===R.lastRoom)r=pick(N.rooms);R.lastRoom=r;W.load(r,o.mirror??(N.type==='fight'&&Math.random()<.5));this.boss=null;this.enter();UI.fade();
-    if(N.type==='fight'){this.waves=(o.waves||pick(N.waves)).map(w=>[...w]);this.wave=0;this.phase='fight';this.pause=.7;Sound.play('field');if(!Studio.on){const hail=()=>UI.banner(N.name||STAGE().name,N.sub||'');if(N.tale&&!this.silent&&!Save.data.told.includes(N.name)){Save.data.told.push(N.name);Save.write();UI.tale(N.tale,hail)}else hail()}}
-    else if(N.type==='boss'){this.phase='boss';const e=spawn(N.boss,W.w*.68,W.groundAt(W.w*.68));e.dir=-1;this.boss=e;Sound.play('boss');UI.banner(e.d.name,N.title,true)}
-    else{this.phase='idle';this.shop();this.exits();Sound.play('calm');UI.banner('路边集市','修整一下再走')}},
+    if(N.type==='fight'){this.waves=(o.waves||pick(N.waves)).map(w=>[...w]);this.wave=0;this.phase='fight';this.pause=.7;Sound.play('field');if(!Studio.on)UI.banner(N.name||STAGE().name,N.sub||'')}
+    else if(N.type==='boss'){this.phase='boss';const e=spawn(N.boss,W.w*.68,W.groundAt(W.w*.68));e.dir=-1;this.boss=e;Sound.play('boss');const hail=()=>UI.banner(e.d.name,N.title,true);if(N.before&&this.tells('before '+N.boss))UI.tale(N.before,hail,'开战');else hail()}
+    else{this.phase='idle';this.shop();this.exits();Sound.play('calm');UI.banner(N.name,N.sub)}},
+  /** a scene is told once; the studio and the automatic player never stop for one */
+  tells(k){if(Studio.on||this.silent||Save.data.told.includes(k))return false;Save.data.told.push(k);Save.write();return true},
   step(dt){const R=this.run;this.t+=dt;if(this.mode==='run'&&!P.dead&&this.phase!=='won')R.time+=dt;if(this.phase==='fight'&&!P.dead){if(this.pause>0){if((this.pause-=dt)<=0)this.spawnWave()}else if(!W.foes.some(e=>e.hp>0)){if(this.wave<this.waves.length)this.pause=.6;else this.cleared()}}},
   /** in a wide room the first wave is waiting along the way, the later ones come to where you are */
-  spawnWave(){const L=this.waves[this.wave++],wide=W.w>640,first=this.wave===1;for(const[i,id]of L.entries()){let x,y,n=0;do{x=!wide?rnd(20,W.w-20):first?130+(i+rnd(.15,.85))*(W.w-160)/L.length:clamp(P.x+pick([-1,1])*rnd(90,230),20,W.w-20);n++}while(Math.abs(x-P.x)<80&&n<30);y=W.groundAt(x);const stand=FOE(id).brain==='slinger'&&perch(x);if(id==='bat')y-=60;else if(stand){x=stand.x+stand.w/2+rnd(-8,8);y=stand.y}else{const p=W.plats.filter(p=>Math.abs(p.x+p.w/2-P.x)>70&&(!wide||Math.abs(p.x+p.w/2-x)<120));if(p.length&&Math.random()<.35){const q=pick(p);x=q.x+rnd(10,q.w-10);y=q.y}}spawn(id,x,y)}},
-  killed(e){const R=this.run;if(!R)return;R.kills++;Bounty.kill(e);const n=Math.round(e.d.gold*rnd(.8,1.2));R.gold+=n;number(e.x,e.y-26,'+'+n,'#ffd860');R.merit+=e.d.boss?0:1;
-    if(e.d.boss){if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}this.stop=.25;shake(8);Sound.fx('big');spark(e.x,e.y-24,60,['#fff2b8','#ffc850','#ffffff'],200,.8,120,2);const last=R.idx===STAGE().path.length-1;R.merit+=last?40:15;if(P.dead)return;this.phase='wait';W.zones.push({t:0,life:1.6,step:z=>{if(z.t>1.5&&!z.d&&!P.dead){z.d=1;last?this.won():this.cleared()}}})}},
-  cleared(){if(Studio.end(true))return;this.phase='clear';Sound.fx('win');const R=this.run,x=clamp(W.w>640?P.x+40:W.w*.55,40,W.w-150);if(this.node.type==='boss'){this.drop('gear',x);this.stone(x-70)}else this.drop(R.reward,x);healHero(8);this.exits()},
+  spawnWave(){const L=this.waves[this.wave++],wide=W.w>640,first=this.wave===1;for(const[i,id]of L.entries()){let x,y,n=0;do{x=!wide?rnd(20,W.w-20):first?130+(i+rnd(.15,.85))*(W.w-160)/L.length:clamp(P.x+pick([-1,1])*rnd(90,230),20,W.w-20);n++}while(Math.abs(x-P.x)<80&&n<30);y=W.groundAt(x);const stand=['slinger','archer'].includes(FOE(id).brain)&&perch(x);if(id==='bat')y-=60;else if(stand){x=stand.x+stand.w/2+rnd(-8,8);y=stand.y}else{const p=W.plats.filter(p=>Math.abs(p.x+p.w/2-P.x)>70&&(!wide||Math.abs(p.x+p.w/2-x)<120));if(p.length&&Math.random()<.35){const q=pick(p);x=q.x+rnd(10,q.w-10);y=q.y}}spawn(id,x,y)}},
+  killed(e){const R=this.run;if(!R)return;R.kills++;Bounty.kill(e);if(ST.has('fang'))healHero(2);const n=Math.round(e.d.gold*rnd(.8,1.2)*(1+ST.gold));R.gold+=n;number(e.x,e.y-26,'+'+n,'#ffd860');R.merit+=e.d.boss?0:1;
+    if(e.d.boss){if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}this.stop=.25;shake(8);Sound.fx('big');spark(e.x,e.y-24,60,['#fff2b8','#ffc850','#ffffff'],200,.8,120,2);const last=R.idx===STAGE().path.length-1;R.merit+=last?40:15;if(P.dead)return;this.phase='wait';W.zones.push({t:0,life:1.6,step:z=>{if(z.t>1.5&&!z.d&&!P.dead){z.d=1;const N=this.node,go=()=>last?this.won():this.cleared();if(N.after&&this.tells('after '+N.boss))UI.tale(N.after,go,'继续');else go()}}})}},
+  cleared(){if(Studio.end(true))return;this.phase='clear';Sound.fx('win');const R=this.run,x=clamp(W.w>640?P.x+40:W.w*.55,40,W.w-150);if(this.node.type==='boss'){this.drop('gear',x);this.stone(x-70)}else this.drop(R.reward,x);healHero((this.node.type==='boss'?35:8)+ST.clear);this.exits()},
   // ---- what comes next: two doors before a fight, one before a boss or the market
-  exits(){const R=this.run,N=STAGE().path[R.idx+1];if(!N)return;if(N.type==='fight'){const a=['stone','gear','gold'].filter(k=>k!=='stone'||OPEN().some(i=>!P.spirits.some(s=>s.id===i))).sort(()=>Math.random()-.5).slice(0,2);a.forEach((k,i)=>this.door(W.w-66+i*36,0,{icon:k,label:'下一战：'+DATA.stages.rewards[k]},()=>this.next(k)))}
-    else{const boss=N.type==='boss';this.door(W.w-34,0,{icon:boss?'boss':'shop',label:boss?'首领：'+FOE(N.boss).name:'路边集市'},()=>this.next(null))}},
+  exits(){const R=this.run,N=STAGE().path[R.idx+1];if(!N)return;if(N.type==='fight'){const a=['stone','gear','gear','gold','tool'].filter(k=>k!=='stone'||OPEN().some(i=>!P.spirits.some(s=>s.id===i))).sort(()=>Math.random()-.5).filter((k,i,L)=>L.indexOf(k)===i).slice(0,2);a.forEach((k,i)=>this.door(W.w-66+i*36,0,{icon:k,label:'下一战：'+DATA.stages.rewards[k]},()=>this.next(k)))}
+    else{const boss=N.type==='boss';this.door(W.w-34,0,{icon:boss?'boss':'shop',label:boss?'首领：'+FOE(N.boss).name:N.name},()=>this.next(null))}},
   door(x,y,o,go){y=y||W.groundAt(x);W.things.unshift({x,y,r:14,door:true,t:0,draw(){this.t+=1/60;stamp('door_open',x-12,y-32);const b=Math.round(Math.sin(W.t*3)*1.5);stamp('rw_'+o.icon,x-6,y-48+b)},label:()=>[o.label,'进门'],use:go})},
   // ---- rewards
-  drop(kind,x){const R=this.run,G=x=>W.groundAt(x);if(kind==='stone')this.stone(x);else if(kind==='gear')this.gearSet(x,3,0);
-    else{const n=Math.round(rnd(45,65));W.things.push({x,y:G(x),r:18,draw(){stamp('rw_'+kind,x-6,G(x)-16+Math.sin(W.t*3)*2)},label:()=>[DATA.stages.rewards[kind]+' +'+n,'拾取'],use(){R[kind]+=n;Sound.fx('coin');spark(x,G(x)-8,14,['#ffd860','#ffffff'],80);Game.take(this)}})}},
+  drop(kind,x){const R=this.run,G=x=>W.groundAt(x);if(kind==='stone')this.stone(x);else if(kind==='tool')Tools.put(Tools.any(),x);else if(kind==='gear')this.gearSet(x,3,0);
+    else{const n=Math.round(rnd(55,75)*(1+ST.gold));W.things.push({x,y:G(x),r:18,draw(){stamp('rw_'+kind,x-6,G(x)-16+Math.sin(W.t*3)*2)},label:()=>[DATA.stages.rewards[kind]+' +'+n,'拾取'],use(){R[kind]+=n;Sound.fx('coin');spark(x,G(x)-8,14,['#ffd860','#ffffff'],80);Game.take(this)}})}},
   take(t){W.things=W.things.filter(x=>x!==t)},
   /** which spirit lies here: one you are not carrying; the better ones turn up less often */
   stone(x,price=0){const have=P.spirits.map(s=>s.id),L=OPEN().filter(i=>!have.includes(i));if(!L.length)return price||this.drop('gold',x);let r=Math.random()*L.reduce((a,i)=>a+Q(i).odds,0);this.put({id:L.find(i=>(r-=Q(i).odds)<0)||L[0]},x,price)},
@@ -40,10 +44,10 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
         const slot=same>=0?same:P.spirits.length<2?P.spirits.length:P.cur,old=P.spirits[slot];P.spirits[slot]=s;P.cds[slot]=[0,0,0];P.step=0;if(old)Game.put(old,x);Sound.fx('swap');spark(x,y-12,22,[c,'#ffffff'],110,.5);UI.toast(`获得英灵：${Q(s.id).name}·${SP(s.id).name}`)},
       alt:price?null:function(){Game.take(this);R.gold+=Q(s.id).shatter;Sound.fx('glass');spark(x,y-14,24,[c,'#ffffff','#9cd4ff'],130,.5,200);UI.toast(`打碎英灵石，金币 +${Q(s.id).shatter}`)}})},
   gearSet(x,n,price){const R=this.run,pool=RELICS().filter(i=>!R.gear.includes(i.id)).sort(()=>Math.random()-.5).slice(0,n),group=[];pool.forEach((it,i)=>{const X=Math.round(x+(i-(pool.length-1)/2)*26),y=W.groundAt(X),cost=price?Math.round(price*rnd(.85,1.2)):0;const t={x:X,y,r:12,draw(){g.fillStyle='#5a5060';g.fillRect(X-7,y-5,14,5);g.fillStyle='#9a9098';g.fillRect(X-8,y-6,16,2);stamp(`ic_${it.icon}_${it.tag}`,X-6,y-21+Math.sin(W.t*2.4+i)*1.5)},label:()=>UI.gearCard(it,cost),
-      use(){if(R.gold<cost)return UI.no('金币不够');const got=()=>{R.gold-=cost;if(cost)R.bought=true;R.gear.push(it.id);refresh();Sound.fx('pick');spark(X,y-14,16,DATA.items.tags[it.tag].color,90);UI.toast('获得遗物：'+it.name);if(cost)Game.take(t);else group.forEach(k=>Game.take(k))};if(R.gear.length>=DATA.items.slots)UI.replaceGear(it,got);else got()}};group.push(t);W.things.push(t)})},
+      use(){if(R.gold<cost)return UI.no('金币不够');const got=()=>{R.gold-=cost;if(cost)R.bought=true;R.gear.push(it.id);refresh();if(!Save.data.found.includes(it.id)){Save.data.found.push(it.id);Save.write()}Sound.fx('pick');spark(X,y-14,16,DATA.items.tags[it.tag].color,90);UI.toast('获得饰品：'+it.name);if(cost)Game.take(t);else group.forEach(k=>Game.take(k))};if(R.gear.length>=DATA.items.slots)UI.replaceGear(it,got);else got()}};group.push(t);W.things.push(t)})},
   shop(){const y=150,R=this.run;W.things.push({x:78,y,r:0,draw(){sprite('npc_merchant',(W.t*6|0)%6,78,y)}});this.gearSet(135,3,60);
     const potion=40;W.things.push({x:188,y,r:14,draw(){stamp('rw_heart',182,y-20+Math.sin(W.t*3)*1.5)},label:()=>['热汤和绷带',`恢复 40 点生命`,potion],use(){if(R.gold<potion)return UI.no('金币不够');if(P.hp>=ST.maxHp)return UI.no('生命已满');R.gold-=potion;R.bought=true;healHero(40);Sound.fx('pick');Game.take(this)}});
-    this.stone(322,75)},
+    Tools.put(Tools.any(),238,45);this.stone(322,75)},
   bank(){Save.data.merit+=this.run.merit;Save.data.best=Math.max(Save.data.best,this.run.idx+1);Save.write()},
   died(){if(Studio.end(false))return;this.phase='dead';this.bank();W.zones.push({t:0,life:1.7,step:z=>{if(z.t>1.6&&!z.d){z.d=1;UI.summary(false)}}});Sound.play(null)},
-  won(){if(Studio.end(true))return;this.phase='won';this.run.merit+=20;const up=Save.data.rank<STAGE().rank;if(up)Save.data.rank=STAGE().rank;Save.data.wins++;Bounty.win();this.bank();Sound.play('calm');Sound.fx('win');UI.summary(true,up)}};
+  won(){if(Studio.end(true))return;this.phase='won';this.run.merit+=20;const up=Save.data.rank<STAGE().rank;if(up)Save.data.rank=STAGE().rank;Save.data.wins++;Bounty.win();this.bank();const tell=()=>{Sound.play('calm');Sound.fx('win');UI.summary(true,up)};if(this.silent)tell();else Finale.play(tell)}};

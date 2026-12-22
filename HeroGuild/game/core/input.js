@@ -1,7 +1,7 @@
 // Actions, not keys: the rest of the game only asks for "jump", "dash"... Rebinding means editing KEYS.
 const KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],down:['KeyS','ArrowDown'],jump:['Space','KeyW','ArrowUp'],dash:['ShiftLeft','ShiftRight','KeyK','Mouse2'],attack:['KeyJ','Mouse0'],
-  skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],skill3:['Digit3','KeyO'],swap:['KeyQ'],use:['KeyE','KeyF'],alt:['KeyR'],potion:['KeyG'],pause:['Escape','KeyP']};
-const PAD={jump:[0],attack:[2],dash:[7,5],skill1:[3],skill2:[1],skill3:[6],swap:[4],use:[12],alt:[8],potion:[10],pause:[9],left:[14],right:[15],down:[13]};
+  skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],skill3:['Digit3','KeyO'],swap:['KeyQ'],use:['KeyE'],alt:['KeyR'],tool:['KeyF','KeyG'],pause:['Escape','KeyP']};
+const PAD={jump:[0],attack:[2],dash:[7,5],skill1:[3],skill2:[1],skill3:[6],swap:[4],use:[12],alt:[8],tool:[10,11],pause:[9],left:[14],right:[15],down:[13]};
 const down=new Set,edge={},held={},padWas={};
 const Input={
   held:a=>!!held[a],
@@ -13,6 +13,6 @@ const Input={
     if(on&&!padWas[a]){this.press(a);Game.padUsed=true}else if(!on&&padWas[a])this.release(a);padWas[a]=on}}};
 const actionOf=c=>Object.keys(KEYS).find(a=>KEYS[a].includes(c));
 const keyDown=c=>{const a=actionOf(c);if(!a)return false;if(!down.has(c)){down.add(c);Input.press(a)}return true},keyUp=c=>{down.delete(c);const a=actionOf(c);if(a&&!KEYS[a].some(k=>down.has(k)))Input.release(a)};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(Studio.key(e)||Opening.key(e)){e.preventDefault();return}if(UI.key(e)){e.preventDefault();return}if(UI.modal)return;if(keyDown(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(Finale.key(e)||Studio.key(e)||Opening.key(e)){e.preventDefault();return}if(UI.key(e)){e.preventDefault();return}if(UI.modal)return;if(keyDown(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keyUp(e.code));addEventListener('blur',()=>{Input.clear();if(Game.playing())UI.pause()});
 cv.addEventListener('mousedown',e=>{if(!UI.modal)keyDown('Mouse'+e.button)});addEventListener('mouseup',e=>keyUp('Mouse'+e.button));cv.addEventListener('contextmenu',e=>e.preventDefault());

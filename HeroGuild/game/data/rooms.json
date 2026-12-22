@@ -1,4 +1,4 @@
-{"_说明": "房间地形。ground: [起点x, 终点x, 地面y]，platforms: [x, y, 宽]（可以从下面跳上去）。画面和碰撞都读这份数据。有 pieces 的房间是拼出来的：每次进门抽 take 段（must 里的一定有），顺序随机，每段可左右翻转；每段宽 piece，两头地面必须一样高。画面在 art/plains.py。",
+{"_说明": "房间地形。ground: [起点x, 终点x, 地面y]，platforms: [x, y, 宽]（可以从下面跳上去）。画面和碰撞都读这份数据。有 pieces 的房间是拼出来的：每次进门抽 take 段（must 里的一定有），顺序随机，每段可左右翻转；每段宽 piece，两头地面必须一样高。画面在 art/plains.py 和 art/ruins.py。lights 是火把 [x, y]，第三个数表示篝火。",
  "yard":   {"w": 400, "h": 180, "theme": "set",  "fine": true, "ground": [[0, 400, 150]], "platforms": [[243, 136, 42], [253, 122, 21]], "props": "画面在 art/inside.py"},
  "farm": {"w": 660, "h": 200, "theme": "farm", "piece": 220, "take": 3, "must": ["ring"], "pieces": {
    "house": {"ground": [[0, 220, 170]], "traps": [["snap", 176]], "platforms": [[104, 128, 56]]},
@@ -18,9 +18,26 @@
    "trench": {"ground": [[0, 72, 170], [72, 148, 186], [148, 220, 170]], "traps": [["spike", 94], ["spike", 128]], "platforms": [[82, 144, 56]]},
    "wall":   {"ground": [[0, 220, 170]], "traps": [["spike", 110]], "platforms": [[14, 116, 52], [84, 134, 52]]},
    "camp":   {"ground": [[0, 220, 170]], "traps": [["spike", 92], ["spike", 176]], "platforms": [[92, 128, 62]]}}},
- "field3": {"w": 540, "h": 210, "theme": "dusk", "ground": [[0, 150, 162], [150, 390, 180], [390, 540, 162]], "platforms": [[176, 138, 52], [250, 104, 48], [320, 138, 52]], "props": "ruin"},
- "field4": {"w": 580, "h": 200, "theme": "dusk", "ground": [[0, 220, 170], [220, 400, 156], [400, 580, 142]], "platforms": [[40, 128, 60], [130, 96, 60], [270, 112, 70], [440, 100, 60]], "props": "camp2"},
+ "rampart": {"w": 880, "h": 200, "theme": "rampart", "piece": 220, "take": 4, "must": ["gate"], "pieces": {
+   "gate":   {"ground": [[0, 220, 170]], "traps": [["spike", 110]], "platforms": [[82, 122, 56]], "lights": [[30, 146], [192, 146]]},
+   "wall":   {"ground": [[0, 220, 170]], "traps": [["spike", 62]], "platforms": [[22, 128, 58], [130, 98, 60]], "lights": [[108, 146]]},
+   "breach": {"ground": [[0, 62, 170], [62, 158, 154], [158, 220, 170]], "traps": [["snap", 34], ["spike", 188]], "platforms": [[82, 114, 56]], "lights": [[176, 146]]},
+   "tower":  {"ground": [[0, 220, 170]], "traps": [["spike", 40]], "platforms": [[14, 130, 50], [82, 98, 56]], "lights": [[70, 146], [150, 146]]},
+   "grave":  {"ground": [[0, 220, 170]], "traps": [["snap", 26], ["snap", 196]], "platforms": [], "lights": [[18, 146]]}}},
+ "feast": {"w": 880, "h": 200, "theme": "keep", "piece": 220, "take": 4, "must": ["roll"], "pieces": {
+   "arch":  {"ground": [[0, 220, 170]], "traps": [["spike", 112]], "platforms": [[78, 122, 64]], "lights": [[62, 142], [160, 142]]},
+   "feast": {"ground": [[0, 220, 170]], "traps": [["spike", 36]], "platforms": [[20, 126, 56], [92, 94, 60]], "lights": [[180, 142]]},
+   "stair": {"ground": [[0, 60, 170], [60, 160, 152], [160, 220, 170]], "traps": [["spike", 194]], "platforms": [[80, 108, 60]], "lights": [[66, 124], [154, 124]]},
+   "rack":  {"ground": [[0, 220, 170]], "traps": [["spike", 60], ["spike", 156]], "platforms": [[30, 124, 58], [132, 124, 58]], "lights": [[110, 142]]},
+   "roll":  {"ground": [[0, 220, 170]], "platforms": [], "lights": [[36, 142], [184, 142]]}}},
+ "den": {"w": 880, "h": 200, "theme": "den", "piece": 220, "take": 4, "must": ["loot", "fire"], "pieces": {
+   "tents": {"ground": [[0, 220, 170]], "traps": [["snap", 112]], "platforms": [[84, 126, 54]], "lights": [[108, 146]]},
+   "loot":  {"ground": [[0, 220, 170]], "traps": [["sack", 194]], "platforms": [[76, 108, 60]], "lights": [[56, 146]]},
+   "fire":  {"ground": [[0, 220, 170]], "platforms": [[14, 126, 50], [156, 126, 50]], "lights": [[110, 164, 2]]},
+   "watch": {"ground": [[0, 220, 170]], "traps": [["snap", 62], ["sack", 200]], "platforms": [[80, 132, 58], [80, 92, 58]], "lights": [[148, 146]]},
+   "cage":  {"ground": [[0, 220, 170]], "traps": [["snap", 28]], "platforms": [[130, 126, 56]], "lights": [[118, 146]]}}},
  "keep":   {"w": 620, "h": 220, "theme": "keep", "ground": [[0, 230, 190], [230, 400, 174], [400, 620, 190]], "platforms": [[62, 144, 72], [268, 124, 92], [474, 144, 72]], "lights": [[150, 158], [262, 142], [392, 142], [520, 158]], "props": "画面在 art/keep.py"},
- "shop":   {"w": 400, "h": 180, "theme": "day",  "ground": [[0, 400, 150]], "platforms": [], "props": "shop"},
+ "shop":   {"w": 400, "h": 180, "theme": "field", "ground": [[0, 400, 150]], "platforms": [], "lights": [[126, 98], [240, 98], [322, 144, 1]], "props": "画面在 art/ruins.py"},
+ "rest":   {"w": 400, "h": 180, "theme": "rampart", "ground": [[0, 400, 150]], "platforms": [], "lights": [[126, 98], [240, 98], [322, 144, 1]], "props": "画面在 art/ruins.py"},
  "slime":  {"w": 420, "h": 190, "theme": "field", "ground": [[0, 420, 160]], "platforms": [[50, 116, 54], [316, 116, 54]], "glow": [[128, 158], [296, 158]], "props": "画面在 art/field.py"},
- "goblin": {"w": 460, "h": 200, "theme": "fire", "ground": [[0, 460, 168]], "platforms": [[56, 124, 56], [202, 100, 56], [348, 124, 56]], "props": "warcamp"}}
+ "goblin": {"w": 460, "h": 200, "theme": "den", "ground": [[0, 460, 168]], "platforms": [[52, 122, 58], [350, 122, 58]], "lights": [[140, 162, 2], [320, 162, 2]], "props": "画面在 art/ruins.py"}}

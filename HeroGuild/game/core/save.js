@@ -1,6 +1,6 @@
 // The only place that touches storage. Swap these two functions to move saves to a server or a desktop file.
 const SAVE_KEY='heroguild.save',SAVE_VERSION=1;
-const freshSave=()=>({v:SAVE_VERSION,merit:0,rank:0,relics:[],seen:['sw','soldier'],team:['sw','soldier'],slain:[],told:[],runs:0,wins:0,best:0,muted:false,quiet:false});
+const freshSave=()=>({v:SAVE_VERSION,merit:0,rank:0,relics:[],seen:['sw','soldier'],team:['sw','soldier'],slain:[],told:[],runs:0,wins:0,best:0,muted:false,quiet:false,brew:{},tools:[],tool:'flask',found:[]});
 const Save={data:freshSave(),ok:true,
   load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&s.v===SAVE_VERSION){this.data={...freshSave(),...s};this.refund(s);if(this.data.team.some(i=>!OPEN().includes(i)))this.data.team=['sw','soldier']}}catch(e){this.ok=false}return this.data},
   /** the old +5% upgrades are gone: what was paid for them comes back as merit */

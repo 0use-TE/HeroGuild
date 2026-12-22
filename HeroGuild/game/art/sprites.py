@@ -99,6 +99,17 @@ def pillar(F):
                     if 0<=X<100 and 0<=Y<100: o.putpixel((X,Y),c)
             out.append(o)
     return strip(out)
+def cursed(im):
+    """the goblin king once the crown has him: gold, cloak and axe-light turn violet, the skin stays his own"""
+    import colorsys
+    o=im.convert("RGBA");q=o.load();R=[(26,10,48),(60,20,104),(108,44,168),(156,84,220),(204,148,255),(240,216,255)]
+    for y in range(o.height):
+        for x in range(o.width):
+            r,g,b,a=q[x,y]
+            if not a or r+g+b<60: continue
+            h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
+            if s>.2 and (h<.15 or h>.8): q[x,y]=R[min(5,int((.3*r+.59*g+.11*b)/255*6.2))]+(a,)
+    return o
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
@@ -151,4 +162,5 @@ def sheets(ROOT):
                     for i in range(-w,2): cloak.putpixel((x0+i+2,y0+j),hx('000000') if i==-w or j==10 or y0+j==56 else hx('6c2450' if (i+j//4)%4==0 else '9c3870' if i>-w+2 else 'c45a90'))
             cloak.alpha_composite(f);F.append(epx(cloak))
         O["gking_"+a.lower()]=strip(F)
+        O["gking2_"+a.lower()]=cursed(O["gking_"+a.lower()])
     return O

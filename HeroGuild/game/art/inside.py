@@ -197,7 +197,7 @@ def tent():
     p.r(c-1,2,3,12,'gold',.7);p.put(p.ell(c,5,5,5)&~p.ell(c+3,4,4,4),'gold',.9);return out(p)
 def pots():
     O={}
-    for k,(a,b,cc) in dict(heal=('e8485a','ff9a90','ffe0d0'),power=('f09a30','ffd060','fff4b0'),revive=('4a9cf0','90dcff','f0ffff')).items():
+    for k,(a,b,cc) in dict(heal=('e8485a','ff9a90','ffe0d0'),power=('f09a30','ffd060','fff4b0'),revive=('4a9cf0','90dcff','f0ffff'),haste=('4cb870','a0f0a0','f0ffe0')).items():
         p=Paint(26,26,350);X,Y=p.X,p.Y;q=p.ell(12.5,16,8.6,8);p.put(q,'iron',.55);p.glow(p.ell(12.5,16.5,7,6.4)&(Y>12),a);p.glow(p.ell(11,16.5,4.4,4.6)&(Y>12),b);p.glow(p.ell(9.5,14.8,1.7,1.7),cc);p.r(10,4,6,7,'iron',.75);p.r(9,3,8,2,'iron',.9);p.r(10,0,6,4,'leath',.66)
         if k=='revive': [p.r(x,y,1,1,'paper',.98) for x,y in((14,17),(13,19),(16,15))]
         O["pot_"+k]=done(p,1.,.3)

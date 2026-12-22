@@ -6,9 +6,9 @@ INK='0e0a14';GOLD=('fff2b8','f0c860','c8923c','7a4c24','3e2414');IRON=('8c86a4',
 STEEL=('ffffff','d4e0ea','94a8bc','56687e','2e3a4c');WOOD=('c8925c','9c643c','74462c','4c2c20','301a16');BLUE=('ffffff','c4e8ff','6cb4f4','3070c0','183c78');RED=('ffc8b8','f07060','c83c44','8a2438','4c1428');GREEN=('e8ffc0','a4d85c','5c9c44','34683c','1c3c2c');FIRE=('fff8c8','ffd060','f08c38','b84428','601c1c');VIO=('f4e0ff','c89cf4','8c5cd0','54348c','2c1c50')
 class Ic:
     """icon painter: parts are drawn big, snapped to pixels, then lit from the upper left"""
-    def __init__(s,n,h=None): s.n=n;s.h=h or n;s.im=Image.new("RGBA",(n,s.h));s.all=set()
+    def __init__(s,n,h=None,k=1): s.n=n;s.h=h or n;s.k=k;s.im=Image.new("RGBA",(n,s.h));s.all=set()
     def part(s,fn,ramp,out=True,flat=False):
-        z=8;m=Image.new("L",(s.n*z,s.h*z));fn(ImageDraw.Draw(m),z);m=m.resize((s.n,s.h),Image.BOX);M={(x,y) for x in range(s.n) for y in range(s.h) if m.getpixel((x,y))>118};q=s.im.load()
+        z=8;m=Image.new("L",(s.n*z,s.h*z));fn(ImageDraw.Draw(m),z*s.k);m=m.resize((s.n,s.h),Image.BOX);M={(x,y) for x in range(s.n) for y in range(s.h) if m.getpixel((x,y))>118};q=s.im.load()
         if not M: return s
         if out:
             for x,y in M:
@@ -95,6 +95,27 @@ def items(tags):
         mk("book",lambda I:(I.part(poly((3,3),(18,2),(20,19),(5,21)),R),I.part(poly((5,19),(20,17.4),(20.6,20.4),(6,22.4)),('ffffff','f4ecd8','dccfb4','b8a888','8a7a60')),I.part(poly((11,6),(14.4,10.6),(11.6,15.4),(8,11)),GOLD)))
         mk("feather",lambda I:(I.part(poly((21,1),(22,8),(15,17),(8,19),(6,17),(8,9),(15,3)),R),I.part(line([(19,4),(3,22)],1.2),WOOD,False)))
         mk("staff",lambda I:(I.part(line([(4,22),(14,10)],2.6),WOOD),I.part(disc(16,7.4,5.8),R),I.part(arc(16,7.4,6.8,60,220,1.6),GOLD)))
+        def both(k,fn): mk(k,fn);I=Ic(12,k=.5);fn(I);O[f"ic_{k}_{t}"]=I.im            # the small one for the world comes from the same drawing
+        both("cup",lambda I:(I.part(poly((4,3),(20,3),(18,11),(14,14),(10,14),(6,11)),GOLD),I.part(poly((10.6,13),(13.4,13),(13.4,19),(10.6,19)),GOLD),I.part(poly((6,19),(18,19),(19,22),(5,22)),GOLD),I.part(poly((8.5,6),(15.5,6),(14.4,10),(9.6,10)),R)))
+        both("coin",lambda I:(I.part(disc(12,12,9.6),GOLD),I.part(disc(12,12,6),R),I.part(poly((10.8,8),(13.2,8),(13.2,16),(10.8,16)),GOLD)))
+        both("fang",lambda I:(I.part(arc(12,4,8,5,175,1.8),WOOD),I.part(poly((8,9),(16,9),(15.4,16),(11,23),(9,17)),R)))
+        both("mask",lambda I:(I.part(poly((2,6),(12,3),(22,6),(21,14),(16,20),(12,17),(8,20),(3,14)),R),I.part(poly((5.6,9),(10,11),(9,13.6),(6,12.4)),('0e0a14',)*5,False),I.part(poly((18.4,9),(14,11),(15,13.6),(18,12.4)),('0e0a14',)*5,False)))
+        both("hammer",lambda I:(I.part(line([(4,22),(14,10)],2.8),WOOD),I.part(poly((8,3),(12,1),(22,11),(19,16),(15,14)),R)))
+        both("glove",lambda I:(I.part(poly((5,15),(17,15),(18,22.4),(4,22.4)),GOLD),I.part(poly((5,6),(8,3),(17,3),(19,7),(21,10),(19,13),(17,15),(5,15)),R),I.part(line([(9,4),(9,9)],1),GOLD,False),I.part(line([(13,4),(13,9)],1),GOLD,False)))
+        both("clock",lambda I:(I.part(poly((10,1),(14,1),(14,5),(10,5)),GOLD),I.part(disc(12,13.6,9),GOLD),I.part(disc(12,13.6,6.4),R),I.part(line([(12,14),(12,9.6)],1.4),('0e0a14',)*5,False),I.part(line([(12,14),(15.4,15)],1.4),('0e0a14',)*5,False)))
+    return O
+def tools():
+    """what hangs on his belt: a big one for the panel (tb_), a small one for the world (tl_)"""
+    O={}
+    def mk(k,fn): I=Ic(24);fn(I);O["tb_"+k]=I.im;I=Ic(12,k=.5);fn(I);O["tl_"+k]=I.im
+    mk("flask",lambda I:(I.part(poly((10,1),(14,1),(14,6),(10,6)),WOOD),I.part(poly((8,6),(16,6),(21,12),(20,20),(15,23),(9,23),(4,20),(3,12)),RED),I.part(poly((4,13),(20,13),(20,16),(4,16)),GOLD)))
+    mk("bomb",lambda I:(I.part(disc(11,14,8.6),IRON),I.part(poly((13,3),(18,6),(16,9),(11,6)),STEEL),I.part(line([(16,5),(20,2)],1.8),WOOD),I.part(disc(21,2.4,2.4),FIRE,False)))
+    axe=lambda I:(I.part(line([(5,22),(16,6)],2.8),WOOD),I.part(poly((11,2),(20,3),(23,12),(18,13),(15,9),(10,8)),STEEL))
+    mk("axe",axe);O["tl_axe2"]=O["tl_axe"].transpose(Image.ROTATE_90)
+    mk("scroll",lambda I:(I.part(poly((5,4),(19,4),(19,20),(5,20)),('fffaf0','f4e4c0','dcc090','a88858','5c4028')),I.part(poly((3,2),(21,2),(21,6),(3,6)),GOLD),I.part(poly((3,18),(21,18),(21,22),(3,22)),GOLD),I.part(poly((12,7),(15.6,12),(14,17),(10,17),(8.4,12)),FIRE,False)))
+    mk("frost",lambda I:(I.part(poly((10,1),(14,1),(14,6),(10,6)),WOOD),I.part(poly((9,6),(15,6),(21,20),(19,23),(5,23),(3,20)),BLUE),I.part(line([(12,11),(12,21)],1.2),('ffffff',)*5,False),I.part(line([(8,16),(16,16)],1.2),('ffffff',)*5,False)))
+    mk("drum",lambda I:(I.part(poly((3,8),(21,8),(19,21),(5,21)),RED),I.part(disc(12,8,9.4,0,3.6),('fffaf0','f4e4c0','dcc090','a88858','5c4028')),I.part(line([(5,19.6),(19,19.6)],2),GOLD),I.part(line([(15,8),(22,1)],1.8),WOOD)))
+    mk("clock",lambda I:(I.part(poly((6,4),(18,4),(13,12),(18,20),(6,20),(11,12)),BLUE),I.part(poly((8.4,17),(12,14),(15.6,17),(16,19.6),(8,19.6)),FIRE,False),I.part(poly((4,1.4),(20,1.4),(20,4.8),(4,4.8)),GOLD),I.part(poly((4,19.4),(20,19.4),(20,22.8),(4,22.8)),GOLD)))
     return O
 def small():
     O={}
@@ -197,4 +218,4 @@ def logo():
         t=(y-y0)/(y1-y0);tl=(x,y-1) not in M or (x-1,y) not in M;br=(x,y+1) not in M;d=((x+y)%2)*.05;q[x,y]=hx('ffffff' if tl and t<.75 else '8a5424' if br else 'fff0b0' if t+d<.3 else 'f4cc64' if t+d<.55 else 'd89c40' if t+d<.8 else 'b06c30')
     return im
 def everything(here):
-    O={};O.update(skills());O.update(items(json.load(open(here+"/../data/items.json",encoding="utf8"))["tags"]));O.update(small());O["ui_logo"]=logo();return O
+    O={};O.update(skills());O.update(items(json.load(open(here+"/../data/items.json",encoding="utf8"))["tags"]));O.update(small());O.update(tools());O["ui_logo"]=logo();return O

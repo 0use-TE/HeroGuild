@@ -9,7 +9,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
   open(id,x,y){const H=this.H=DATA.places[id];this.w=H.w;x=x||H.start[0];y=y||H.start[1];this.props=H.props.filter(met).map(p=>({...p}));this.block=H.block.concat(this.props.filter(p=>p.hw).map(p=>[p.x,p.y-(p.hd||3),p.hw,(p.hd||3)+1,p]));
     this.folk=NPCS().filter(n=>n.room===id&&met(n)).map(n=>({...n,ph:Math.random()*6,k:n.k0||0,home:n.x}));this.motes=id==='town'?[]:Array.from({length:34},()=>({x:Math.random()*640,y:Math.random()*300,v:rnd(3,9),p:Math.random()*6}));
     W.things=this.folk.map(n=>({x:n.stand?n.stand[0]:n.x,y:n.stand?n.stand[1]:n.y,n,r:n.r||16,rd:n.rd||13,at:()=>[this.sx(n.x,n.y)/2,n.y-(n.tall||26)],label:()=>[n.name,n.menu?'交谈、办事':'交谈'],use(){if(!n.still)n.flip=P.x<n.x;UI.talk(n)}}));
-    for(const d of H.doors)W.things.push({x:d.x,y:d.y,r:d.r||15,rd:9,at:()=>[this.sx(d.x,112)/2,d.mark?d.mark+8:78],label:()=>[d.name,d.say],use:()=>d.to?Town.go(d.to,d.at):UI.toast(`${d.name}${d.say}，过些日子再来吧。`)});
+    for(const d of H.doors)W.things.push({x:d.x,y:d.y,r:d.r||15,rd:9,at:()=>[this.sx(d.x,112)/2,d.mark?d.mark+8:78],label:()=>[d.name,d.say],use:()=>d.to?Town.go(d.to,d.at):d.menu?ACTIONS[d.menu]():UI.toast(d.shut)});
     if(id==='hall')W.things.push({board:1,x:293,y:118,r:34,rd:12,at:()=>[this.sx(293,112)/2,76],label:()=>['委托板',Game.run.bounty?`已接：${Game.run.bounty.name}`:'看看今天的委托'],use:()=>UI.bounties()},
       {x:122,y:122,r:14,rd:9,at:()=>[this.sx(128,122)/2,106],label:()=>['橘猫','摸一摸'],use:()=>{Sound.fx('blip');UI.toast(pick(['它翻了个身，继续睡。','它蹭了蹭你的手。','呼噜，呼噜。']))}});
     if(id==='shrine')W.things.push({x:198,y:150,r:30,rd:11,at:()=>[this.sx(198,141)/2,68],label:()=>['英灵祭坛','选两位英灵同行'],use:()=>UI.altar()});
@@ -90,4 +90,4 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,Math.round(320+(x*2-C)*1.5)-130,310);
     if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,Math.round(320+(x*2-C)*1.6)-60,0);
     g.setTransform(2,0,0,2,0,0);if(!UI.modal){for(const n of this.folk)if(n.menu&&!(UI.target&&UI.target.n===n))bubble(this.sx(n.x,n.y)/2,n.y-(n.tall||22)-1,'…',n.ph);if(id0==='hall'&&!Game.run.bounty&&!(UI.target&&UI.target.board))bubble(this.sx(293,112)/2,64,'!',0)}
-    for(const d of this.H.doors)if(d.to)arrowMark(this.sx(d.x,112)/2,d.mark);g.restore()}};
+    for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.restore()}};

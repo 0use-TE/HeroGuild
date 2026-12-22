@@ -6,7 +6,7 @@ const Town={offers:[],lesson:null,
   music(){Sound.play(W.room==='hall'&&!Save.data.quiet?'tavern':'calm')},
   hall(){this.place('hall')},
   /** doors: `to` is a place, "street" (then `from` says whose door you come out of), "yard" or "out" of town */
-  go(to,from){if(to==='out')return Game.next('stone');Sound.fx('door');if(W.room==='yard')this.leaveYard();
+  go(to,from){if(to==='out')return Game.next('gear');Sound.fx('door');if(W.room==='yard')this.leaveYard();
     if(to==='yard')this.yard();else if(to==='street'){const d=DATA.places.town.doors.find(d=>d.to===from);this.place('town',d.x,d.y+5)}else if(to==='hall')this.place('hall',31,122);else this.place(to);UI.fade()},
   // ---- training yard: the real fight controls, nothing can go wrong
   yard(){this.team=P.spirits.map(s=>({...s}));this.lesson=null;W.load('yard');Game.enter(40);for(const[id,x]of[['dummy',218],['dummy',312],['dummy2',364]]){const e=spawn(id,x,150,{home:x});e.born=1;e.max=e.hp=9999}parts=[];
@@ -16,10 +16,11 @@ const Town={offers:[],lesson:null,
   leaveYard(){P.spirits=this.team;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},
   teach(k){this.lesson={k,have:0,n:3};UI.close();UI.toast('站到挥棒的稻草人面前，它抡下来的一瞬间按 Shift 冲过去')},
   learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast('教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
+  /** a warm loaf before setting out */
+  eat(n){const M=DATA.town.meal,R=Game.run;if(R.meal)return UI.talk(n,'再吃你就跑不动了。先去把那群哥布林赶走！');if(Save.data.merit<M.cost)return UI.talk(n,`先赊着？不行不行，上次那位勇者也这么说。${M.cost} 点功勋，少一点都不卖。`);Save.data.merit-=M.cost;Save.write();R.meal=true;refresh();Sound.fx('pick');UI.talk(n,`趁热吃！这一趟你的生命上限多 ${M.hp} 点。`)},
   /** called when a new day starts at the guild: fresh notices on the board */
   dawn(){this.offers=[...DATA.town.bounties].sort(()=>Math.random()-.5).slice(0,3)}};
-const ACTIONS={forge:()=>UI.forge(),bounty:()=>UI.bounties(),potion:()=>UI.potions(),altar:()=>UI.altar(),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
-const POTION=id=>DATA.town.potions.find(p=>p.id===id);
+const ACTIONS={forge:()=>UI.forge(),bounty:()=>UI.bounties(),brew:()=>UI.brews(),tools:()=>UI.tools(),fortune:()=>UI.fortune(),codex:()=>UI.codex(),meal:(n)=>Town.eat(n),altar:()=>UI.altar(),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
 // ---- bounty progress
 const Bounty={
   kill(e){const b=Game.run.bounty;if(!b||b.done||b.kill!==(e.d.kin||e.id))return;b.have++;if(b.have>=b.n)this.pay(b)},

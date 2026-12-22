@@ -1,19 +1,29 @@
 // The hero: movement, combo, dash, skills, swapping spirits.
 const P={x:40,y:100,vx:0,vy:0,hw:5,dir:1,on:null,hp:100,act:null,push:null,buffs:[],inv:0,dash:null,charges:2,recharge:0,air:1,coyote:0,step:0,comboT:0,cds:[],swapCd:0,flash:0,shield:0,anim:0,spirits:[],cur:0,dead:false,
   spirit(){return this.spirits[this.cur]},box(){return[this.x-5,this.y-17,this.x+5,this.y]}};
-/** all that a run can change about the hero: which relics he carries. The guild's rank adds a little life, nothing else grows between runs */
-function statsOf(){const R=Game.run?Game.run.gear:[];return{has:id=>R.includes(id),maxHp:100+Save.data.rank*10,dashes:R.includes('snowboot')?3:2}}
+/** everything that adds to the hero, in one place: what he has drunk at the alchemist's for good, and for this outing his card, his meal and what he wears.
+ *  atk, crit, critd (crit damage), def, speed, cd, gold and heal are shares; hp, swap (seconds), clear (life after a room) and brk are amounts */
+function statsOf(){const R=Game.run,G=R?R.gear:[],S={atk:0,hp:0,crit:.05,critd:0,def:0,speed:0,cd:0,swap:0,gold:0,heal:0,clear:0,brk:0,revive:0},n={},add=(o,k=1)=>{for(const i in o||{})S[i]+=o[i]*k};
+  for(const b of DATA.town.brews){const l=Save.data.brew[b.id]||0;add(b.each,l);if(l>=DATA.town.brewCost.length)add(b.top)}
+  if(R){add(R.card&&R.card.stat);if(R.meal)S.hp+=DATA.town.meal.hp}
+  for(const id of G){const i=ITEM(id);add(i.stat);n[i.tag]=(n[i.tag]||0)+1}for(const t in n)for(const s of DATA.items.tags[t].set)if(n[t]>=s.n)add(s.stat);
+  return{...S,def:Math.min(.6,S.def),cd:Math.min(.5,S.cd),has:id=>G.includes(id),set:(t,k)=>(n[t]||0)>=k,tags:n,maxHp:Math.max(20,100+Save.data.rank*10+S.hp),dashes:G.includes('snowboot')?3:2}}
+/** what one blow is multiplied by, and whether it was a lucky one */
+function hitPower(e){let k=1+ST.atk,c=Math.random()<ST.crit;if(e.d.boss&&ST.has('hunter'))k+=.2;if(P.hp<ST.maxHp*.4&&ST.has('mask'))k+=.35;if(e.burn>0&&ST.set('fire',4))k+=.25;if(e.freeze>0&&ST.set('ice',2))k+=.25;return[c?k*(1.5+ST.critd):k,c]}
+/** what the things he wears do to somebody he has just hit */
+function onHit(e,by){if(e.hp<=0||e.d.dummy)return;const sk=by==='skill'||by===MARK;if(sk&&ST.has('tinder'))e.burn=3;if(ST.has('frostcore')&&!(P.core>W.t)&&by){P.core=W.t+6;chill(e,1.4)}else if(by==='skill'&&ST.set('ice',4)&&Math.random()<.25)chill(e,1)}
 /** changing over takes SWAP seconds; every blow that lands takes some off, so attacking is what brings the partner back */
 const SWAP=8,HASTE={combo:.4,skill:.8};
 const ITEM=id=>DATA.items.items.find(i=>i.id===id);let ST=null;
 const refresh=()=>{const was=ST?ST.maxHp:0;ST=statsOf();if(was&&ST.maxHp>was)P.hp+=ST.maxHp-was;P.hp=Math.min(P.hp,ST.maxHp)};
-function healHero(n){const b=P.hp;P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
+function healHero(n){const b=P.hp;n*=1+ST.heal;P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
 /** returns true if the blow landed */
 function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
   if(ST.has('guard')&&P.shield<=0){P.shield=12;P.inv=.6;spark(P.x,P.y-10,14,['#eef2f6','#9aa8b8'],110);Sound.fx('parry');return false}
-  n=Math.max(1,Math.round(n*Game.mercy()));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=.9;P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
-  if(P.hp<=0&&Game.run.potion==='revive'){Game.run.potion=null;P.hp=Math.round(ST.maxHp*.5);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('复生灵药生效了');return true}
+  n=Math.max(1,Math.round(n*Game.mercy()*Game.bite()*(1-ST.def)*(P.hp<ST.maxHp/3&&ST.set('holy',4)?.7:1)));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=.9;P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
+  if(P.hp<=0&&ST.revive&&!Game.run.risen){Game.run.risen=true;P.hp=Math.round(ST.maxHp*.4);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('星尘盐让你又站了起来');return true}
   if(P.hp<=0){P.hp=0;endAct(true);P.dead=true;P.anim=0;P.vx=0;Sound.fx('die');Game.died();return true}
+  if(ST.has('thorn')){blast(P.x,P.y-9,42,24,{kb:130});dotRing(P.x,P.y-9,40,'#9aa8b8',30,.8);spark(P.x,P.y-9,16,['#eef2f6','#9aa8b8'],170,.3)}if(ST.has('frostmail'))for(const f of W.foes)if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<52+f.d.body[2])chill(f,1.5);
   if(!P.act||P.act.kind==='combo'){endAct(true);P.push={vx:dir*130,t:.12};P.stun=.18}return true}
 const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.frames[P.act.i]]*P.dir:0;
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
@@ -26,36 +36,35 @@ function charging(a,dt){const C=a.def.charge;if(!C||a.slot===undefined||a.i!==C.
 /** what potions and a flag add to every blow */
 const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.banner>0?P.bannerAdd:0);
 function stepAct(dt){const a=P.act;if(!a||charging(a,dt))return;const q=Q(P.spirit().id);
-  if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i)FXS[e.type](P,e,k)}
+  if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:12*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
   a.t+=dt;const ms=msOf(a.def)[a.i]/1000;if(a.t>=ms){a.t-=ms;if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
 /** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour and all skills ready */
-function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0,0];P.swapCd=SWAP;P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
+function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0,0];P.swapCd=SWAP-ST.swap;P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
   const c=Q(P.spirit().id).color,x=P.x,y=P.y-9,ice=ST.has('frostring'),r1=ice?64:34;spark(x,y,26,[c,'#ffffff','#9cd4ff'],140,.45);W.zones.push({t:0,life:.28,draw(z){const r=z.t/.28*r1;g.globalAlpha=1-z.t/.28;g.fillStyle=ice?'#7cc4f0':c;for(let i=0;i<28;i++){const a=i/28*6.283;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),2,2)}g.globalAlpha=1}});
   if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=e.d.boss?1.2:1.8;spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}Sound.fx('swap');return true}
 /** may this skill be pressed a second time, although it is cooling down? */
 const canReturn=i=>{const s=SP(P.spirit().id).skills[i];return !!(s&&s.again&&P.home&&P.home.slot===P.cur)};
-function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;if(canReturn(i)){begin(s.again,'skill');return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;c[i]=s.cd;begin(s,'skill');P.act.slot=i;
+function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;if(canReturn(i)){begin(s.again,'skill');return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;c[i]=s.cd*(1-ST.cd);begin(s,'skill');P.act.slot=i;
   if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,20,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}return true}
 /** the burning trail behind a dash */
 function fireTrail(){const D=[],hit=new Map;W.zones.push({t:0,life:1.5,back:true,step(z){if(z.t<.24&&P.dash&&(!D.length||Math.abs(D.at(-1)[0]-P.x)>7))D.push([P.x,under(P.x,P.y)]);for(const f of W.foes)if(f.hp>0&&z.t-(hit.get(f)??-9)>.4&&D.some(([x,y])=>Math.abs(f.x-x)<f.d.body[2]+4&&f.y>y-22&&f.y<y+6)){hit.set(f,z.t);hurtFoe(f,6,{by:'left',fire:true})}},
   draw(z){const k=clamp((1.5-z.t)*2,0,1);D.forEach(([x,y],i)=>{const h=Math.round((7+Math.sin(z.t*22+i*2)*3)*k);for(const[c,w,q]of[['#a83c28',6,1],['#f0803c',4,.75],['#ffd070',2,.45]]){g.fillStyle=c;g.fillRect(Math.round(x-w/2),Math.round(y-h*q),w,Math.max(1,Math.round(h*q)))}})}})}
-function drinkPotion(){const R=Game.run,p=R.potion&&POTION(R.potion);if(!p)return;if(p.auto)return UI.toast('这瓶会在倒下时自动生效');if(p.heal&&P.hp>=ST.maxHp)return UI.no('生命已满');R.potion=null;Sound.fx('pick');if(p.heal)healHero(p.heal);if(p.add){P.buffs.push({stat:'attack',add:p.add,t:p.t});spark(P.x,P.y-10,24,['#ffc850','#ff8040'],110,.5);Sound.fx('roar')}UI.toast('喝下'+p.name)}
 function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=null;P.anim+=dt;P.vx=0;moveBody(P,dt);return}
-  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.banner=(P.banner||0)-dt;P.comboT-=dt;P.stun=(P.stun||0)-dt;P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
+  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.banner=(P.banner||0)-dt;P.comboT-=dt;P.stun=(P.stun||0)-dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
   if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt*2)}
   if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge>.85){P.recharge=0;P.charges++}}else P.charges=ST.dashes;
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
   if(free&&!locked){
     if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};P.charges--;P.recharge=0;P.inv=Math.max(P.inv,.24);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail()}
-    if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if(Game.mode==='run'&&Input.hit('potion'))drinkPotion();
+    if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
     for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1))){if(mv)P.dir=mv;useSkill(i)}}
   P.coyote=P.on?.09:P.coyote-dt;if(P.on)P.air=1;
   if(free&&(!P.act||P.act.kind==='combo')&&Input.hit('jump')){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
     else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second){P.air--;puff(P.x,P.y,4)}else puff(P.x,P.y,3);endAct();P.dash=null;P.vy=second?-240:-268;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}
   if(P.vy<-90&&!Input.held('jump')&&!P.act&&!P.push)P.vy+=900*dt;
   if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;if(!Feel.chop()){begin(C[P.step%C.length],'combo');P.act.last=P.step%C.length===C.length-1;P.step=(P.step+1)%C.length;P.comboT=.75}}
-  Feel.hero();stepAct(dt);const sp=SP(P.spirit().id).speed;
+  Feel.hero();stepAct(dt);const sp=SP(P.spirit().id).speed*(1+ST.speed);
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*285;P.vy=Math.min(P.vy,0)*0;if(P.dash.t>.2){P.dash=null;P.vx=P.dir*sp}}
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
   else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.on?.22:.75);
