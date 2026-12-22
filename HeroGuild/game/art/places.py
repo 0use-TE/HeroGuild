@@ -21,7 +21,7 @@ def paper(p,cx,y): p.put(p.box(cx-6,y,13,7),'plast',6.4,True);p.put(p.box(cx-4,y
 def street():
     p=Flat(926,112,21);X,Y=p.X,p.Y;L=[]
     # stable and town wall
-    battlement(p,0,50,48);roof(p,-6,74,56,16,'earth',.3,4.4);p.put(p.box(0,76,48,36),'dark',.8,True);p.planks(p.box(0,98,48,14),'wood',3.4,6);p.edge(p.box(0,98,48,14));p.slab(0,97,48,3,'wood',4.6);[p.post(a,75,3,37,'wood',4) for a in(1,22,44)]
+    battlement(p,0,50,48);roof(p,-6,74,56,16,'earth',.3,4.4);p.put(p.box(0,76,48,36),'dark',.8,True);p.planks(p.box(0,103,48,9),'wood',3.4,6);p.edge(p.box(0,103,48,9));p.slab(0,102,48,3,'wood',4.6);[p.post(a,75,3,37,'wood',4) for a in(1,22,44)]
     # the gate: the arch stays open, the lands beyond slide past behind it
     k=p.box(66,38,50,74);p.edge(k);p.bricks(k,'stone',4);[p.slab(a,32,5,6,'stone',4.8) for a in range(69,112,9)];p.slab(66,38,50,2,'stone',5.2)
     p.put(p.arch(91,22,53,F),'stone',5.4,True);p.add(p.arch(91,22,53,F)&(X>108),-1);hole(p,p.arch(91,19,56,F))
@@ -385,8 +385,8 @@ def everything(O,stills):
     J=[(k,guests if k=='hall_wall' else stills) for k in("st_wall","st_floor","hall_wall","hall_floor","in_smithy","in_alchemy","in_shrine","room_yard","in_smithy_f","in_alchemy_f","in_shrine_f","st_back","st_mid","tt_valley","tt_crag","tt_cloud0","tt_cloud1")]
     with Ex(3) as ex: R=dict(zip([k for k,_ in J],ex.map(one,J)))
     R.update(st_sky=sky(),st_far=far(),st_vista=vista(),tt_sky=tsky(),f_horse0=critters.horse(0),f_horse1=critters.horse(1));R.update({f"st_cloud{i}":c for i,c in enumerate(clouds())});R.update({"f_"+k:P_(*v) for k,v in PROPS.items()})
-    im=Image.new("RGBA",(88,72));im.paste(R["f_fountain"].crop((0,0,88,66)),(0,6));s=critters.statue();im.alpha_composite(s,(44-s.width//2,28-s.height));R["f_fountain"]=im
-    L,pts=lamp();everything.lamp=pts;R.update(f_table0=table(0),f_table1=table(1),f_table2=table(2),f_counter=counter(111,25,5,'blue'),f_acounter=counter(67,24,3,'violet',True),f_stall0=stall(0),f_stall1=stall(1),f_stall0b=stall(0,True),f_stall1b=stall(1,True),f_pigeon=critters.pigeon(),f_cat=cat(),f_fire=fire(),f_lamp=L,f_lens=lens(),f_fore=fore())
+    im=Image.new("RGBA",(88,90));im.paste(R["f_fountain"].crop((0,0,88,66)),(0,24));s=critters.statue();im.alpha_composite(s,(31,46-s.height));R["f_fountain"]=im
+    L,pts=lamp();everything.lamp=pts;R.update(f_armour=critters.armour(),f_table0=table(0),f_table1=table(1),f_table2=table(2),f_counter=counter(111,25,5,'blue'),f_acounter=counter(67,24,3,'violet',True),f_stall0=stall(0),f_stall1=stall(1),f_stall0b=stall(0,True),f_stall1b=stall(1,True),f_pigeon=critters.pigeon(),f_cat=cat(),f_fire=fire(),f_lamp=L,f_lens=lens(),f_fore=fore())
     R={k:up(v) for k,v in R.items()};R["f_halo"]=halo();return R
 if __name__=="__main__":
     import sys,json,base64,io,time;out_=sys.argv[1];P=json.load(open("../.cache/art.json"))["pics"];O={k:Image.open(io.BytesIO(base64.b64decode(v.split(",")[1]))).convert("RGBA") for k,v in P.items()}

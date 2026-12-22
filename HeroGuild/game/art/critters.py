@@ -97,29 +97,79 @@ def pigeon():
     P=dict(h="6e7ca0",g="a6b0c4",G="76829c",v="58a088",u="8c6cb4",c="d8dee8",t="4a546e",w="fff0c0",y="f0b850",Y="c88838",r="d8604c",W="dfe6f0");o=Image.new("RGBA",(56,11))
     for f,s in enumerate(DOVE): o.paste(plot(s.strip("\n").split("\n"),P,w=14,h=11,bare="r"),(f*14,0))
     return o
-STATUE="""
-.......wa.......
-......wwab......
-.....wwaabb.....
-....wwaaabbc....
-....waaaabbc....
-....wakkkkkc....
-....waakabbc....
-....waakabbc....
-.....waabbc.....
-..wwwkaabbkbbc..
-.wwaackkkkcbbcc.
-.waackwaabckbcc.
-.wabkaawwabckbc.
-.wackggggggggbc.
-.wwakkaSkbkkabc.
-..wwaagSkgbabc..
-...kkkgSkgkkk...
-...wackSkkabc...
-...wackSkkabc...
-..wwackSkkabcc..
-..waackSkkabbc..
+# left half and the middle column; the right half is its mirror, one shade darker
+ARMOUR="""
+.............
+.............
+.............
+.............
+.........LLLL
+........WLMMM
+.......LWLMMM
+.......LWLMMM
+.......LWMMMM
+.......LNNNNN
+.......LMMMMN
+.......MMMMMN
+.......kDMMMN
+........kDMMN
+...WWL..kkDDD
+..WLLLMkEDDDD
+.WLLLMMkLMGGG
+.LLLMMDkWLGWW
+.EkkkkkkWLGBW
+..WLMDkWLMGBW
+..LLMDkWLMkGB
+..kkkkkLLMMkG
+..WLMDkLMMMMk
+..LLMDkGGGGGG
+..kLLMDkMMDkH
+...kLLMDkkkkG
+....kLLMMWLkG
+.....kkLLLLMG
+.......kkDDEG
+.......kHGGGG
+......WLkkkkW
+......WLMMDkW
+......WLMMDkW
+......LLMMDkW
+.....WWLLMMkW
+.....kLLMMkkW
+......kkkkkkW
+......LLMMDkW
+......LMMDDkL
+.....kkkkkkkk
+....WLLLMMDkk
+.kkkkkkkkkkkk
+.SSSSSSSkGGGG
+.SSSSSSSkGGGG
+.TTTTTTTTTTTT
 """.strip("\n").split("\n")
+def armour():
+    """the suit in the guild hall: arms that reach the hilt, knees and pointed boots, a cloak with folds. Same build, plume, cloak and base as ever"""
+    dark=dict(W="L",L="M",M="D",D="E");R=[list(r)+[dark.get(c,c) for c in r[-2::-1]] for r in ARMOUR]
+    for y,(a,b) in enumerate(((12,16),(10,18),(9,20),(9,21),(10,22),(17,22),(18,23),(19,23),(20,23),(21,22))):
+        for x in range(a,b+1):
+            if R[y][x]==".": R[y][x]="P" if y<2 or x<b-4 and y<3 else "p" if x>b-2 or y>6 else "Q"
+    for y in range(22,41):
+        x0=2 if y<30 else 1 if y<41 else 0
+        for x in range(x0,25-x0):
+            if R[y][x]==".": d=min(x,24-x);R[y][x]="G" if y==40 else "r" if d in(3,5) or x>20 and d==2 else "R"
+    return plot(["".join(r) for r in R],dict(W="eaf2f4",L="bccad2",M="98a9b4",D="74889a",E="506274",k="0c0a12",N="1c1f2c",G="d8a848",H="f8e098",B="4a64b0",R="b04038",r="862c30",P="dc7458",Q="c05044",p="94343a",S="a89ca0",T="7f777f"))
 def statue():
-    """a knight in stone, both hands on a sword that points down"""
-    return plot(STATUE,dict(w="dcd6d0",a="aaa2a4",b="807a83",c="57525f",k="1e1c26",S="f8f4ec",g="35323e"))
+    """the same knight in stone for the fountain: hands on the sword, plume and long cloak in the wind"""
+    dark=dict(W="L",L="M",M="D",D="E");W,H=36,43;R=[["."]*W for _ in range(H)]
+    for x in range(3,33):                                                  # the cloak, behind him, drifting to the right
+        u=max(0,(x-17)/15);top=15+7.5*u**1.3+.8*np.sin(u*7);low=39-9*u**1.7+1.2*np.sin(x*.95)*(u>0)
+        if x<5: top,low=24,36+x-3
+        for y in range(round(top),round(low)+1): f=np.sin((x-(y-15)*.42*(u>0))*1.05);R[y][x]="M" if y==round(top) and u else "D" if f>.35 else "E" if f>-.55 else "F"
+    for y,(a,b) in enumerate(((13,17),(11,20),(10,22),(10,24),(11,25),(17,26),(19,26),(20,27),(22,28),(23,26),(24,25))):   # the plume, falling behind the helm
+        for x in range(a,b+1): R[y][x]="W" if y<2 and x<17 else "L" if x<a+(5 if y<4 else 2) else "D" if x>b-2 or (x+y)%5==0 and y>2 else "M"
+    for y,r in enumerate(ARMOUR[:41]):
+        for x,c in enumerate(list(r)+[dark.get(c,c) for c in r[-2::-1]]):
+            if c!=".": R[y][x]=c
+    for y,r in enumerate(("LLLLLLL","LWWLMML","LWWLMML","kLWLMLk",".kLLLk.","..kLk..")):         # a plain shield on the chest
+        for x,c in enumerate(r):
+            if c!=".": R[16+y][9+x]=c
+    for x in range(3,22): R[41][x]="L" if x<19 else "M";R[42][x]="D"
+    return plot(["".join(r) for r in R],dict(W="f6f1e6",L="d6d0ca",M="b0a9ac",D="8a848e",E="68636f",F="504c5a",k="211f2a",N="2a2833",G="c4bcb8",H="f6f1e6",B="68636f"))

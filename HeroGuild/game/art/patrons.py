@@ -1,6 +1,6 @@
 """People of the hall at 640x360. Built from the packs' own faces and bodies (new hair, clothes and gear, so none of them
 is one of the eight), then given drinking arms, seats and instruments. Frames are 80x72, feet at (40,64)."""
-import colorsys,numpy as np
+import colorsys,math,numpy as np
 from PIL import Image,ImageDraw
 import hires
 FW,FH,CX,CY=80,72,40,64;INK=(24,16,30,255);c=lambda s:tuple(int(s[i:i+2],16) for i in(0,2,4))+(255,)
@@ -72,6 +72,20 @@ def burly(im,rows,cols,drop=(),top=None,arm=None):
     R=[r for r in range(100) for _ in range(1+rows.count(r))][len(rows):len(rows)+100];X=[x for x in range(100) if x not in drop for _ in range(1+cols.count(x))][len(cols)//2:];X=(X+[99]*100)[:100];b=a[R]
     if arm: b=np.concatenate([b[:,:arm],np.roll(a,-legs,0)[:,arm:]],1)
     return Image.fromarray(b[:,X])
+def greaves(im,hip,keep=99,step=None,near=52,far=48,rag=1):
+    """plate from the hem down: two legs of the same steel, a bright knee, a pointed boot. hip: first row of leg; from column `keep` on nothing is touched; step 0..7 is the place in the walk"""
+    a=np.array(im);a[hip:57,47:keep]=0;a[hip+rag:57,40:47]=0;K=("d2dce0","a4b4bc","788a96","50626f","384854");s=0 if step is None else math.cos((step-3)*math.pi/4)
+    for c,k,m,up in((far,1,-1,step==5),(near,0,1,step==1)):
+        x=(near+far)//2+round(2.4*s*m) if step is not None else c;low=56-up;L={}
+        for y in range(hip,low+1):
+            if y==low: L.update({(x-1,y):2+k,(x,y):1+k,(x+1,y):0+k,(x+2,y):1+k})
+            else: L.update({(x-1,y):(0 if y==hip+1 else 1)+k,(x,y):(0 if y==hip+1 else 2)+k,(x+1,y):(1 if y==hip+1 else 3)+k})
+        for x0,y in L:
+            for q in((x0-1,y),(x0+1,y)):
+                if q not in L and q[0]<keep and (q[0]>46 or y>hip): a[q[1],q[0]]=(0,0,0,255)
+        for (x0,y),t in L.items():
+            if x0<keep: a[y,x0]=(*bytes.fromhex(K[t]),255)
+    return Image.fromarray(a)
 def breathe(im,n=6,neck=46):
     b=big(im);o=Image.new("RGBA",(FW*n,FH));[o.paste(shiftrows(b,neck,2 if n//3<=f<n-1 else 0),(f*FW,0)) for f in range(n)];return o
 def bard(im):
@@ -96,7 +110,7 @@ def everything(root):
     tr=dye(dye(mer,(40,34,60,46),(240,330),150,.9,.9,.1),(40,46,60,58),(150,220),18,1.0,1.1,.1);O["p_traveller"]=drinker(tr,'8a5a44',(45,51),(43,46))
     O["p_miller"]=breathe(dye(fa,(40,34,60,45),(-20,40),44,.5,1.3,.3))                       # on his feet, in a flour-pale cap
     O["p_veteran"]=drinker(keep(C.cast("Veteran"),38,60),'8a7a68',(46,50),(47,46));O["p_bard"]=bard(dye(dye(mer,(40,34,60,46),(240,330),350,1.2,1.2,.1),(40,46,60,58),(150,220),340,1.0,1.15,.1))
-    O["p_maid"]=maid(C);O["p_templar"]=breathe(burly(dye(C.pack("Knight Templar"),(36,30,72,60),(-25,20),215,.95,1.0,.45),[43,50,'legs','legs'],[47,50],(58,61)),neck=40);O["p_axeman"]=breathe(dye(C.pack("Armored Axeman"),(36,30,72,60),(150,260),32,1.5,1.05,.05))
+    O["p_maid"]=maid(C);O["p_templar"]=breathe(greaves(burly(dye(C.pack("Knight Templar"),(36,30,72,60),(-25,20),215,.95,1.0,.45),[43,50,'legs','legs'],[47,50],(58,61)),54,near=51,far=47,rag=0),neck=40);O["p_axeman"]=breathe(dye(C.pack("Armored Axeman"),(36,30,72,60),(150,260),32,1.5,1.05,.05))
     O["p_mage"]=breathe(dye(keep(C.pack("Wizard"),42,55),(38,34,60,58),(205,275),165,.8,.85,.2));O["p_elf"]=breathe(C.cast("Elf Ranger"));O["p_witch"]=breathe(C.cast("Witch"));O["p_recep"]=breathe(C.cast("Receptionist"))
     return O
 def walker(C,get,n=8):
@@ -109,7 +123,7 @@ def townsfolk(root):
     O["p_smith"]=sm;O["p_oldfarmer"]=breathe(V());O["p_merchant"]=breathe(C.folk("Merchant"));O["p_woman"]=breathe(W())
     O["p_woman_w"]=walker(C,lambda f:W("Walk",f))
     bk=lambda im:dye(dye(im,(40,30,60,46),(-20,60),30,.55,1.25,.2),(40,46,60,58),(60,360),36,.5,1.2,.08);O["p_baker"]=breathe(bk(W()));O["p_florist"]=breathe(dye(dye(W(),(40,30,60,42),(-25,9),128,.9,1.0,.3),(40,46,60,58),(70,180),325,.9,1.2,.1))
-    gd=lambda im:dye(im,(36,30,72,60),(-30,20),214,1.0,1.0,.4);gb=lambda im:burly(gd(im),[46,50,'legs','legs'],[46,48],top=39,arm=55);O["p_guard"]=breathe(gb(C.pack("Knight")),neck=40);O["p_guard_w"]=walker(C,lambda f:gb(C.pack("Knight","Walk",f)))
+    gd=lambda im:dye(im,(36,30,72,60),(-30,20),214,1.0,1.0,.4);gb=lambda im,f=None:greaves(burly(gd(im),[46,50,'legs','legs'],[46,48],top=39,arm=55),53+im.getbbox()[1]-39,56,f);O["p_guard"]=breathe(gb(C.pack("Knight")),neck=40);O["p_guard_w"]=walker(C,lambda f:gb(C.pack("Knight","Walk",f),f))
     O["p_alch"]=breathe(dye(dye(C.pack("Priest"),(36,30,72,60),(0,70),285,1.1,.85,.42),(36,30,72,60),(180,260),130,.9,.9,.15));O["p_keeper"]=breathe(dye(C.pack("Wizard"),(36,30,72,60),(200,280),212,.45,1.5,.2))
     t=head(dye(C.pack("Knight"),(36,46,72,60),(-30,20),8,.9,.85,.3),C.cast("Veteran"),47);o=Image.new("RGBA",(600,100));[o.paste(t if f not in(2,3,4) else shift1(t),(f*100,0)) for f in range(6)];O["trainer_idle"]=o;O["p_trainer"]=breathe(t)
     return O
