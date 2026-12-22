@@ -13,7 +13,7 @@ const Town={offers:[],lesson:null,
     const n=NPCS().find(n=>n.id==='trainer');W.things.push({x:20,y:150,r:14,draw(){arrowMark(20,104)},label:()=>['出口','回到街上'],use:()=>this.go('street','yard')},
       {x:n.x,y:150,r:15,draw(){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(n.x-8,150,16,2);sprite('trainer_idle',(W.t*7|0)%6,n.x,151,{flip:P.x<n.x});bubble(n.x,118,'…',1)},label:()=>[n.name,'交谈、请教'],use:()=>UI.talk(n)},
       {x:178,y:150,r:18,draw(){},label:()=>['兵器架','换英灵练手'],use:()=>UI.trial()})},
-  leaveYard(){P.spirits=this.team;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},
+  leaveYard(){P.spirits=this.team;if(Game.run.tool)Game.run.tool.cd=0;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},
   teach(k){this.lesson={k,have:0,n:3};UI.close();UI.toast('站到挥棒的稻草人面前，它抡下来的一瞬间按 Shift 冲过去')},
   learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast('教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
   /** a warm loaf before setting out */

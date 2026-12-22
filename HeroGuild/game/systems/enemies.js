@@ -59,7 +59,7 @@ const Crown={
   /** the first time he goes down: his people run, he begs, it answers. Nothing touches him until he is on his feet again */
   fall(e){e.hp=1;e.raged=true;Object.assign(e,{act:null,vx:0,broken:0,guard:0,burn:0,freeze:0,warn:0,st:null,cuts:0,fall:{t:0}});e.kick=null;P.home=null;W.shots=W.shots.filter(s=>s.team==='hero');Game.stop=.25;shake(7);Sound.fx('big');spark(e.x,e.y-20,40,['#fff2b8','#ffc850','#ffffff'],180,.6,160,2);for(const f of W.foes)if(f!==e&&f.hp>0){f.act=null;f.flee=true}},
   step(e,dt){const Z=e.fall,N=Game.node||{};Z.t+=dt;e.vx=0;P.inv=Math.max(P.inv,.2);if(Z.t<1.1){e.pose=Z.t<.16?['gking_hurt',1]:['gking_death',Math.min(3,Z.t*5|0)];return}
-    if(!Z.told){Z.told=true;if(N.turn&&Game.tells('turn '+e.id)){UI.tale(N.turn,()=>{},'……');return}}
+    if(!Z.told){Z.told=true;if(N.turn&&!P.dead&&Game.tells('turn '+e.id)){UI.tale(N.turn,()=>{},'……');return}}
     if(!Z.up){Z.up=true;Sound.fx('roar');Sound.fx('rise');hush(1.7,.55)}
     const u=clamp((Z.t-1.1)/1.5,0,1);e.pose=u>.6?['gking2_idle',(W.t*9|0)%6]:[(W.t*20|0)%2?'gking_death':'gking2_death',3-Math.min(3,u*6|0)];e.hp=Math.max(1,Math.round(e.max*.72*u));if((W.t*60|0)%3===0)spark(e.x,e.y-34,3,['#b45cf0','#f0c0ff','#6c2ca8'],130,.5);shake(2);
     if(u===1){e.fall=null;e.max=Math.round(e.max*.72);e.hp=e.max;e.guard=0;Game.stop=.12;shake(9);Sound.fx('boom');spark(e.x,e.y-30,60,['#b45cf0','#f0c0ff','#ffffff'],240,.7,60,2);if(Math.abs(P.x-e.x)<70)P.push={vx:sign(P.x-e.x)*230,t:.16};e.st={n:'rest',t:.9,last:'crown'};UI.banner('哥布林大王','不肯放手的王冠',true)}},
