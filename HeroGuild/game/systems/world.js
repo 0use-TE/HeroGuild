@@ -1,8 +1,15 @@
 // The current room: terrain, collision, shots, things to pick up, and drawing them.
 const GRAV=800;
 const W={room:null,w:0,h:0,ground:[],plats:[],foes:[],shots:[],things:[],zones:[],mirror:false,t:0,
-  load(id,mirror=false){const R=DATA.rooms[id];Object.assign(this,{room:id,w:R.w,h:R.h,theme:R.theme,mirror,foes:[],shots:[],things:[],zones:[],t:0});
-    this.ground=R.ground.map(([a,b,y])=>mirror?[R.w-b,R.w-a,y]:[a,b,y]).sort((a,b)=>a[0]-b[0]);this.plats=R.platforms.map(([x,y,w])=>({x:mirror?R.w-x-w:x,y,w}));parts=[];nums=[]},
+  load(id,mirror=false){const R=DATA.rooms[id];if(R.pieces)return this.lay(id,R);Object.assign(this,{room:id,w:R.w,h:R.h,theme:R.theme,mirror,foes:[],shots:[],things:[],zones:[],t:0});
+    this.ground=R.ground.map(([a,b,y])=>mirror?[R.w-b,R.w-a,y]:[a,b,y]).sort((a,b)=>a[0]-b[0]);this.plats=R.platforms.map(([x,y,w])=>({x:mirror?R.w-x-w:x,y,w}));this.tiles=null;this.sails=[];parts=[];nums=[]},
+  /** a room made of pieces: some are drawn, shuffled, each turned either way; never the same row twice running */
+  laid:{},
+  lay(id,R){const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},must=R.must||[];let row,key;
+    do{const rest=mix(Object.keys(R.pieces).filter(k=>!must.includes(k)));row=mix([...must,...rest].slice(0,R.take)).map(k=>({k,flip:Math.random()<.5}));key=row.map(t=>t.k).join()}while(key===this.laid[id]);this.laid[id]=key;
+    const S=R.piece;Object.assign(this,{room:id,w:S*row.length,h:R.h,theme:R.theme,mirror:false,foes:[],shots:[],things:[],zones:[],t:0,ground:[],plats:[],sails:[]});this.tiles=row.map((t,i)=>({...t,x:i*S,w:S,im:`pc_${id}_${t.k}`}));
+    for(const t of this.tiles){const p=R.pieces[t.k],X=(x,w=0)=>t.x+(t.flip?S-x-w:x);this.ground.push(...p.ground.map(([a,b,y])=>[X(a,b-a),X(a,b-a)+b-a,y]).sort((a,b)=>a[0]-b[0]));this.plats.push(...p.platforms.map(([x,y,w])=>({x:X(x,w),y,w})));if(p.sails)this.sails.push([X(p.sails[0]),p.sails[1]])}
+    parts=[];nums=[]},
   groundAt(x){for(const s of this.ground)if(x<s[1])return s[2];return this.ground.at(-1)[2]}};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const boxOf=(o,b,dir=o.dir)=>dir>0?[o.x+b[0],o.y+b[1],o.x+b[2],o.y+b[3]]:[o.x-b[2],o.y+b[1],o.x-b[0],o.y+b[3]];
@@ -37,5 +44,5 @@ const drawZones=(back=false)=>W.zones.forEach(z=>z.draw&&!!z.back===back&&z.draw
 // ---- backdrop
 const PAR=[0,.14,.34,.62];
 function drawRoom(){const cx=clamp(Math.round(P.x)-Math.round(P.x-cam.x),0,Math.max(0,W.w-VW)),cy=clamp(Math.round(P.y)-Math.round(P.y-cam.y),0,Math.max(0,W.h-VH));if(DATA.rooms[W.room].fine){const x=cam.x*2;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(IMG.st_sky,0,0);g.drawImage(IMG.st_far,Math.round(-120-x*.12),-30);g.drawImage(IMG.st_back,Math.round(-420-x*.4),-20);g.drawImage(IMG['room_'+W.room],-cx*2,0);g.restore();g.save();g.translate(-cx,-cy);return}if(W.theme!=='set')PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,i?y:0)});
-  g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room];if(W.mirror){g.save();g.translate(W.w,0);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,0,0);
-  if(W.room==='field2'){const x=W.mirror?W.w-286:286,y=148,a=W.t*.5;for(let k=0;k<4;k++){const t=a+k*Math.PI/2,c=Math.cos(t),s=Math.sin(t);for(let r=4;r<34;r++){const X=x+c*r,Y=y+s*r;if(r>9){g.fillStyle=(r%4)?'#efe4d0':'#8a6a4c';g.fillRect(Math.round(X-s*4),Math.round(Y+c*4),2,2);g.fillRect(Math.round(X-s*2),Math.round(Y+c*2),2,2)}g.fillStyle='#5a3a2c';g.fillRect(Math.round(X),Math.round(Y),2,2)}}g.fillStyle='#3a2620';g.fillRect(x-2,y-2,5,5)}}
+  g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room];if(W.tiles){for(const t of W.tiles){if(t.x>cx+VW||t.x+t.w<cx)continue;g.save();g.translate(t.x+(t.flip?t.w:0),0);if(t.flip)g.scale(-1,1);g.drawImage(IMG[t.im],0,0);g.restore()}}else if(W.mirror){g.save();g.translate(W.w,0);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,0,0);
+  for(const[x,y]of W.sails){const a=W.t*.5;for(let k=0;k<4;k++){const t=a+k*Math.PI/2,c=Math.cos(t),s=Math.sin(t);for(let r=4;r<34;r++){const X=x+c*r,Y=y+s*r;if(r>9){g.fillStyle=(r%4)?'#efe4d0':'#8a6a4c';g.fillRect(Math.round(X-s*4),Math.round(Y+c*4),2,2);g.fillRect(Math.round(X-s*2),Math.round(Y+c*2),2,2)}g.fillStyle='#5a3a2c';g.fillRect(Math.round(X),Math.round(Y),2,2)}}g.fillStyle='#3a2620';g.fillRect(x-2,y-2,5,5)}}

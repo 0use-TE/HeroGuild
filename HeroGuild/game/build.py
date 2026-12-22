@@ -2,10 +2,10 @@
 import sys,os,io,base64,json,glob,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));sys.path.insert(0,HERE+"/art");sys.dont_write_bytecode=True
 from PIL import Image
-import sprites,rooms,ui,inside,patrons,hires,hud,pixelfont,places,keep,field,slimeking,film as filmset
+import sprites,rooms,ui,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,slimeking,film as filmset
 def paint():
     """every picture in the game, as data URIs"""
-    O=sprites.sheets(ROOT);O.update(rooms.everything());O.update(keep.everything(ROOT));O.update(field.everything());O.update(slimeking.everything(ROOT));O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
+    O=sprites.sheets(ROOT);O.update(rooms.everything());O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(slimeking.everything(ROOT));O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
     O.update({k:hires.coarse(v) for k,v in O.items() if k.startswith('p_')})
     O.update(ui.everything(HERE+"/art"));O.update(hud.everything(HERE+"/art"))
     O.update(filmset.everything(open(HERE+"/../index.html",encoding="utf8").read()))

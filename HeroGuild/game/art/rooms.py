@@ -48,12 +48,6 @@ def near(t):
     for _ in range(34): x=s.q.randrange(720);s.tree(x,170+s.q.randint(0,8),s.q.randint(30,52),'4a8046')
     for x in range(0,720,6): s.leaves(x,172,20,18,'3f7044',26)
     a=THEME[t][0];return loop(cutout(s,tuple(v*.92 for v in a)))
-def windmill(s,x,b):
-    for y in range(46): w=11+y//7;s.r(x-w,b-46+y,w*2,1,sc('e4d8c4',1-.05*(y%7==0)));s.r(x+w-5,b-46+y,5,1,'b8a894')
-    s.r(x-18,b-6,36,6,'9a9098');sets.roof(s,x-12,b-46,24,12,'a85444',2);s.r(x-4,b-16,9,16,'6a4430');s.r(x-3,b-15,7,15,'8a5a3c');s.r(x-3,b-34,6,7,'5a80a8');s.r(x-3,b-31,6,1,'6a4430')
-def hay(s,x,b): 
-    for y in range(12): w=int(13*(1-(1-y/12)**2)**.5)+1;[s.p(x+i,b-12+y,sc('e0b84c',s.q.uniform(.78,1.15))) for i in range(-w,w+1)]
-    s.shade(x,b,14)
 def fence(s,x0,x1,b):
     for x in range(x0,x1,9): s.r(x,b-11,3,11,'9a7050');s.r(x,b-11,1,11,'c09468');s.p(x+1,b-12,'9a7050')
     for y in(b-9,b-5): s.r(x0-2,y,x1-x0+2,2,'a87c58');s.r(x0-2,y+1,x1-x0+2,1,'6a4834')
@@ -77,8 +71,6 @@ def room(name,R):
     s=Set(R["w"],R["h"],'ff00ff',sum(map(ord,name)));W,H,t,pk=R["w"],R["h"],R["theme"],R["props"];gy=lambda x:next((g[2] for g in R["ground"] if g[0]<=x<g[1]),H);q=s.q
     B=gy(5)
     # ---- behind the walkway
-    if pk=="farm": sets.house(s,26,44,'e8d8b8','b85c48',170,seed=1,ivy=True);fence(s,88,186,170);hay(s,160,170);s.tree(262,152,58,'5f9a50');fence(s,340,420,170);hay(s,362,170);sets.house(s,440,40,'d8c8b0','5a78a4',170,seed=2)
-    if pk=="mill": windmill(s,286,190);fence(s,20,250,190);fence(s,330,540,190);hay(s,120,190);hay(s,420,190);hay(s,436,190);s.tree(40,190,54,'5f9a50');s.tree(510,190,60,'5f9a50');s.crate(200,190);s.crate(211,190);s.crate(205,181)
     if pk=="ruin":
         for x,h in((200,30),(222,16),(300,22),(330,38)): s.stones(x,180-h,14,h,'948a90',5,(6,9));s.r(x,180-h,14,2,'6a9a50')
         s.tree(60,162,56,'8a8a48');s.tree(470,162,60,'a87c44');fence(s,96,140,162);s.barrel(420,162);spikes(s,360,180)
@@ -125,6 +117,6 @@ def everything():
     try: return paint_all()
     finally: kit.BAY=dots
 def paint_all():
-    D=json.load(open(HERE+"/../data/rooms.json"));D={k:v for k,v in D.items() if k[0]!="_" and v["theme"] not in("set","keep","field")};O={"room_"+k:room(k,v) for k,v in D.items()}
+    D=json.load(open(HERE+"/../data/rooms.json"));D={k:v for k,v in D.items() if k[0]!="_" and v["theme"] in THEME};O={"room_"+k:room(k,v) for k,v in D.items()}
     for t in THEME: O["bg_"+t+"_0"]=calm(sky(t),.7);O["bg_"+t+"_1"]=calm(far(t),.8);O["bg_"+t+"_2"]=calm(mid(t),.9);O["bg_"+t+"_3"]=calm(near(t),.9)
     return O

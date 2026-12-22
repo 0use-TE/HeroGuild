@@ -1,6 +1,6 @@
 // The studio: open game.html#studio to go straight into any fight. It drives the real game (same rooms, waves, bosses, rules) and never touches the save.
 const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:false,god:false,half:false,again:true,marks:[],log:[],over:0,fps:60,
-  team:['sw','soldier'],gear:[],scene:{k:'boss',i:2},room:'',set:0,
+  team:['sw','soldier'],gear:[],scene:{k:'boss',i:3},room:'',set:0,
   // ---- what the rest of the game asks for
   /** the space left for the picture: the panel goes beside it on a wide window, under it on a tall one */
   area(){if(!this.on)return[innerWidth,innerHeight];const wide=innerWidth>innerHeight*1.25,s=$('studio');s.className=wide?'side':'under';if(wide){s.style.width='320px';s.style.height='';return[innerWidth-320,innerHeight]}const h=Math.min(Math.round(innerWidth*9/16),Math.round(innerHeight*.55));s.style.width='';s.style.height=innerHeight-h+'px';return[innerWidth,h]},
@@ -11,8 +11,8 @@ const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:
   nodes(){return STAGE().path.map((n,i)=>({n,i}))},
   start(){const S=this.scene,path=STAGE().path;UI.close();Save.data.team=[...this.team];Game.mode='run';Game.fresh();Game.god=this.god;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});Game.run.gear=this.gear.slice(0,DATA.items.slots);refresh();P.hp=ST.maxHp;this.over=0;this.marks=[];
     if(S.k==='whole'){Game.run.idx=-1;Game.next('stone')}
-    else if(S.k==='keep'){Game.run.idx=4;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{room:'keep',waves:KEEP,mirror:false})}
-    else if(S.k==='foe'){Game.run.idx=0;Game.begin({type:'fight',rooms:['field1'],waves:[[[S.id]]]},{room:this.room||(FOE(S.id).bony?'keep':'field1'),mirror:false})}
+    else if(S.k==='keep'){Game.run.idx=5;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{room:'keep',waves:KEEP,mirror:false})}
+    else if(S.k==='foe'){Game.run.idx=0;Game.begin({type:'fight',rooms:['farm'],waves:[[[S.id]]]},{room:this.room||(FOE(S.id).bony?'keep':'farm'),mirror:false})}
     else{Game.run.idx=S.i;const N=path[S.i];Game.begin(N,N.type==='fight'?{room:this.room||undefined,waves:N.waves[this.set]}:{});if(this.half&&Game.boss){Game.boss.hp=Math.round(Game.boss.max*.5)}}
     this.say()},
   /** true: the studio has taken note, the game need not go on to doors, rewards or the summary */
@@ -26,8 +26,8 @@ const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:
     const b=(label,on,fn,cls='')=>{const id='st_'+n++;acts[id]=fn;return`<button type="button" id="${id}" class="${on?'on ':''}${cls}">${label}</button>`},row=(h,...x)=>`<section><h3>${h}</h3>${x.join('')}</section>`,go=s=>()=>{this.scene=s;this.room='';this.set=0;this.start()},flip=(k,after)=>()=>{this[k]=!this[k];if(after)after()};
     const fight=S.k==='fight'&&path[S.i].n;
     $('studio').innerHTML='<section><div class="num" id="st_num"></div></section>'+row('首领',...bosses.map(o=>b(FOE(o.n.boss).name,S.k==='boss'&&S.i===o.i,go({k:'boss',i:o.i}))),b('从半血开始',this.half,flip('half',()=>S.k==='boss'&&this.start())))
-      +row('关卡',...fights.map((o,i)=>b(`第 ${i+1} 战`,S.k==='fight'&&S.i===o.i,go({k:'fight',i:o.i}))),b('残堡混战',S.k==='keep',go({k:'keep'})),b('整关连打',S.k==='whole',go({k:'whole'})))
-      +(fight?row('地图',b('随机',!this.room,()=>{this.room='';this.start()}),...['field1','field2','field3','field4'].map((r,i)=>b(['农田','风车','废墟','营地'][i],this.room===r,()=>{this.room=r;this.start()})),...fight.waves.map((_,i)=>b('敌人 '+'甲乙丙丁'[i],this.set===i,()=>{this.set=i;this.start()}))):'')
+      +row('关卡',...fights.map((o,i)=>b(o.n.name||`第 ${i+1} 战`,S.k==='fight'&&S.i===o.i,go({k:'fight',i:o.i}))),b('残堡混战',S.k==='keep',go({k:'keep'})),b('整关连打',S.k==='whole',go({k:'whole'})))
+      +(fight?row('地图',b(fight.rooms.length>1?'随机':'换一张地图',fight.rooms.length>1&&!this.room,()=>{this.room='';this.start()}),...(fight.rooms.length>1?fight.rooms:[]).map(r=>b({field3:'废墟',field4:'营地'}[r]||r,this.room===r,()=>{this.room=r;this.start()})),...fight.waves.map((_,i)=>b('敌人 '+'甲乙丙丁'[i],this.set===i,()=>{this.set=i;this.start()}))):'')
       +row('单挑',...['slime','goblin','heavy','bat','skel','sksh','skar'].map(id=>b(FOE(id).name,S.k==='foe'&&S.id===id,go({k:'foe',id}))),b('再来一个',false,()=>{const id=S.k==='foe'?S.id:'goblin',x=clamp(P.x+P.dir*90,20,W.w-20);if(!this.over)spawn(id,x,W.groundAt(x)-(id==='bat'?60:0))}))
       +row('先出战',...OPEN().map(id=>b(D[id].name,this.team[0]===id,()=>{this.team=[id,this.team[1]===id?this.team[0]:this.team[1]];this.start()})),'<h3>　替补</h3>',...OPEN().map(id=>b(D[id].name,this.team[1]===id,()=>{this.team=[this.team[0]===id?this.team[1]:this.team[0],id];this.start()})))
       +row('遗物',...DATA.items.items.map(it=>`${b(`${art(`ic_${it.icon}_${it.tag}`)} ${it.name}`,this.gear.includes(it.id),()=>{const G=this.gear;if(G.includes(it.id))this.gear=G.filter(i=>i!==it.id);else if(G.length>=DATA.items.slots)return UI.no(`最多带 ${DATA.items.slots} 件`);else{G.push(it.id);UI.toast(it.name+'：'+it.desc)}Game.run.gear=[...this.gear];refresh()},'r')}`))
