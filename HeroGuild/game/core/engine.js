@@ -1,7 +1,7 @@
 // Sprite sheets, camera, particles, pixel digits. Knows nothing about the game rules.
 const VW=320,VH=180,cv=document.getElementById('view');
 const IMG={},WHITE={},clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],sign=v=>v<0?-1:1;
-const GEO=k=>k.startsWith('sking')?{w:128,cx:64,cy:88}:k.startsWith('gking')?{w:200,cx:100,cy:112}:{w:100,cx:50,cy:56};
+const GEO=k=>k.startsWith('fxb_')?{w:160,cx:80,cy:96}:k.startsWith('sking')?{w:128,cx:64,cy:88}:k.startsWith('gking')?{w:200,cx:100,cy:112}:{w:100,cx:50,cy:56};
 const frames=k=>IMG[k].width/GEO(k).w|0;
 const loadAll=()=>Promise.all(Object.entries(SRC).map(([k,u])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(new Error('image '+k));i.src=u})));
 function tinted(k,color){const id=k+color;if(WHITE[id])return WHITE[id];const c=document.createElement('canvas'),i=IMG[k];c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return WHITE[id]=c}
@@ -17,8 +17,8 @@ function digits(s,x,y,c,z=1){s=String(s);const w=s.length*4*z-z;let X=Math.round
 let parts=[],nums=[];
 const spark=(x,y,n,c,v=90,life=.35,grav=0,size=1)=>{for(let i=0;i<n&&parts.length<500;i++){const a=rnd(0,6.28),s=rnd(.3,1)*v;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:rnd(.5,1)*life,life,c:Array.isArray(c)?pick(c):c,grav,size})}};
 const puff=(x,y,n=5,dir=0)=>{for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y-rnd(0,2),vx:dir*rnd(10,50)+rnd(-18,18),vy:rnd(-26,-6),t:rnd(.2,.4),life:.4,c:pick(['#ffffff','#e4e0d0','#c8c0a8']),grav:0,size:2})};
-const number=(x,y,s,c='#ffffff',z=1)=>nums.push({x:x+rnd(-4,4),y,s,c,z,t:.7,vy:-46});
-function stepFx(dt){parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;return p.t>0});nums=nums.filter(n=>{n.t-=dt;n.y+=n.vy*dt;n.vy*=.92;return n.t>0});cam.shake=Math.max(0,cam.shake-dt*18)}
+const number=(x,y,s,c='#ffffff',z=1)=>{x+=rnd(-4,4);for(let k=0;k<4&&nums.some(n=>n.t>.5&&Math.abs(n.x-x)<14&&Math.abs(n.y-y)<8);k++)y-=8;nums.push({x,y,s,c,z,t:.7,vy:-46})};
+function stepFx(dt){parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;if(p.floor&&p.vy>0&&p.y>=p.floor-1){p.y=p.floor-1;p.vy*=-.42;p.vx*=.6}return p.t>0});nums=nums.filter(n=>{n.t-=dt;n.y+=n.vy*dt;n.vy*=.92;return n.t>0});cam.shake=Math.max(0,cam.shake-dt*18)}
 function drawFx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}}
 const drawNums=()=>nums.forEach(n=>digits(n.s,n.x,n.y,n.t<.15?'#8a8494':n.c,n.z));
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],WIPE=[];let wipe=0;

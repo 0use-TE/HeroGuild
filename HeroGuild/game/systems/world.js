@@ -23,7 +23,7 @@ function stepShots(dt){sweep('shots',s=>{if(s.team==='foe'&&Game.phase==='wait')
     if(s.kind==='wave'){s.y=W.groundAt(clamp(s.x,1,W.w-1));if(W.t*60%3<1)puff(s.x,s.y,1)}
     else if(s.kind!=='crescent'&&s.kind!=='moon'&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){if(s.kind==='ball'){spark(s.x,s.y-2,8,['#a0c537','#63ab3f'],70,.3,200,2);Sound.fx('puff')}else puff(s.x,s.y,2);return false}
     return s.life>0&&s.x>-30&&s.x<W.w+30})}
-function drawShot(s){const d=sign(s.vx),fade=clamp(s.life*6,0,1);
+function drawShot(s){const d=sign(s.vx),fade=clamp(s.life*6,0,1);if(s.kind==='bolt')return drawBolt(s);
   if(s.kind==='crescent')sprite('fx_crescent',Math.min(5,s.t*16|0),s.x,s.y,{flip:d<0,alpha:fade});
   else if(s.kind==='arrow'){g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-22,0,12,1);g.drawImage(IMG.fx_arrow,-16,-16);g.restore()}
   else if(s.kind==='moon'){g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);for(const[c,r,o]of[['#54a5f4',15,0],['#add8ef',13,1],['#ffffff',11,2]]){g.fillStyle=c;for(let y=-r;y<=r;y++){const w=Math.round(Math.sqrt(r*r-y*y)*.42);g.fillRect(w-3+o,y,4,1)}}g.fillStyle='#ffffff';g.fillRect(-26,0,38,1);g.fillStyle='#add8ef';g.fillRect(-20,-1,24,1);g.fillRect(-20,1,24,1);g.restore()}

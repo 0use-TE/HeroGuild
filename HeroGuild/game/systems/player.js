@@ -47,8 +47,8 @@ function stepHero(dt){if(P.dead){P.anim+=dt;P.vx=0;moveBody(P,dt);return}
   if(free&&(!P.act||P.act.kind==='combo')&&Input.hit('jump')){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
     else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second){P.air--;puff(P.x,P.y,4)}else puff(P.x,P.y,3);endAct();P.dash=null;P.vy=second?-240:-268;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}
   if(P.vy<-90&&!Input.held('jump')&&!P.act&&!P.push)P.vy+=900*dt;
-  if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;begin(C[P.step%C.length],'combo');P.act.last=P.step%C.length===C.length-1;P.step=(P.step+1)%C.length;P.comboT=.75}
-  stepAct(dt);const sp=SP(P.spirit().id).speed;
+  if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;if(!Feel.chop()){begin(C[P.step%C.length],'combo');P.act.last=P.step%C.length===C.length-1;P.step=(P.step+1)%C.length;P.comboT=.75}}
+  Feel.hero();stepAct(dt);const sp=SP(P.spirit().id).speed;
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*285;P.vy=Math.min(P.vy,0)*0;if(P.dash.t>.2){P.dash=null;P.vx=P.dir*sp}}
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
   else if(P.act)P.vx=mv*sp*(P.act.def.parry||P.act.def.shift?0:P.on?.22:.75);

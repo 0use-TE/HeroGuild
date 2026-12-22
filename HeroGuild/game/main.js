@@ -5,7 +5,7 @@ function step(){Input.step(DT);if(wipe>0)wipe-=DT*2.6;if(Game.mode==='title'){Ti
   W.t+=DT;if(Hall.on()){Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2)UI.act();return}stepHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);Studio.step(DT);stepFx(DT);UI.act();
   const tx=clamp(P.x+actShift()+P.dir*18-VW/2,0,Math.max(0,W.w-VW)),ty=clamp(P.y-112,0,W.h-VH);cam.x=lerp(cam.x,tx,.11);cam.y=lerp(cam.y,ty,.09)}
 function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return}if(Hall.on()){Hall.draw();drawWipe();UI.hud();return}const x=cam.x,y=cam.y;if(cam.shake>.2){cam.x=clamp(x+rnd(-1,1)*cam.shake*.6,0,W.w-VW);cam.y=clamp(y+rnd(-1,1)*cam.shake*.5,0,W.h-VH)}drawRoom();
-  drawZones(true);for(const t of W.things)t.draw();for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx();Studio.draw();drawNums();g.restore();cam.x=x;cam.y=y;drawWipe();UI.hud()}
+  Feel.back();drawZones(true);for(const t of W.things)t.draw();for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx();Feel.front();Feel.lens();Studio.draw();drawNums();g.restore();cam.x=x;cam.y=y;drawWipe();UI.hud()}
 const draw=()=>{g.begin();g.setTransform(2,0,0,2,0,0);paint();g.end()};
 function loop(now){const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film')return}acc+=d*Studio.speed;while(acc>=DT){step();acc-=DT}draw();Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
 // ---- Phaser runs the clock and the picture. Sound, keys and text have their own modules, so its own are left off

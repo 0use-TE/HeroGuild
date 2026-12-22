@@ -125,6 +125,6 @@ def everything():
     try: return paint_all()
     finally: kit.BAY=dots
 def paint_all():
-    D=json.load(open(HERE+"/../data/rooms.json"));D={k:v for k,v in D.items() if k[0]!="_" and v["theme"]!="set"};O={"room_"+k:room(k,v) for k,v in D.items()}
+    D=json.load(open(HERE+"/../data/rooms.json"));D={k:v for k,v in D.items() if k[0]!="_" and v["theme"] not in("set","keep")};O={"room_"+k:room(k,v) for k,v in D.items()}
     for t in THEME: O["bg_"+t+"_0"]=calm(sky(t),.7);O["bg_"+t+"_1"]=calm(far(t),.8);O["bg_"+t+"_2"]=calm(mid(t),.9);O["bg_"+t+"_3"]=calm(near(t),.9)
     return O
