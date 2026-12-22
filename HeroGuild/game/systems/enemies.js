@@ -17,7 +17,7 @@ function crack(e){e.broken=e.d.boss?2.6:2.4;e.brokenMax=e.broken;e.guard=0;e.act
 const near=(e,r)=>Math.abs(P.x-e.x)<r&&Math.abs(P.y-e.y)<30;
 const strike=(e,b,dmg=e.d.dmg)=>{Studio.mark(boxOf(e,b),'#ff6060');if(overlap(boxOf(e,b),P.box()))hurtHero(dmg,sign(P.x-e.x)||e.dir,e)};
 function startAttack(e){const A=e.d.attack;e.dir=sign(P.x-e.x);e.act={A,i:0,t:0,name:A.anim};e.cd=A.cd*rnd(.8,1.3);e.vx=0;e.warn=.35}
-function stepAttack(e,dt){const a=e.act,A=a.A;a.t+=dt*1000;if(e.d.brain==='archer')aimBow(e);if(a.t<A.ms[a.i])return;a.t=0;a.i++;if(a.i===A.hit){e.kick={vx:e.dir*A.lunge,t:.13};if(e.d.brain==='fly')e.vy=30;Sound.fx('swing');strike(e,A.box)}else if(a.i===A.hit+1&&!P.dead)strike(e,A.box);if(a.i>=A.ms.length)e.act=null}
+function stepAttack(e,dt){const a=e.act,A=a.A;a.t+=dt*1000;if(e.d.brain==='archer')aimBow(e);else if(e.d.brain==='slinger')throwStone(e);if(a.t<A.ms[a.i])return;a.t=0;a.i++;if(a.i===A.hit){e.kick={vx:e.dir*A.lunge,t:.13};if(e.d.brain==='fly')e.vy=30;Sound.fx('swing');strike(e,A.box)}else if(a.i===A.hit+1&&!P.dead)strike(e,A.box);if(a.i>=A.ms.length)e.act=null}
 const BRAIN={
   // straw men stay where they were planted; one of them swings a stick
   dummy(e){e.vx=0;e.x=e.home;if(e.d.attack&&e.cd<=0&&near(e,e.d.attack.range+6))startAttack(e)},

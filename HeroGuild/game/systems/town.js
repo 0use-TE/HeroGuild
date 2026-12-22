@@ -22,7 +22,7 @@ const ACTIONS={forge:()=>UI.forge(),bounty:()=>UI.bounties(),potion:()=>UI.potio
 const POTION=id=>DATA.town.potions.find(p=>p.id===id);
 // ---- bounty progress
 const Bounty={
-  kill(e){const b=Game.run.bounty;if(!b||b.done||b.kill!==e.id)return;b.have++;if(b.have>=b.n)this.pay(b)},
+  kill(e){const b=Game.run.bounty;if(!b||b.done||b.kill!==(e.d.kin||e.id))return;b.have++;if(b.have>=b.n)this.pay(b)},
   win(){const b=Game.run.bounty;if(!b||b.done)return;if(b.time&&Game.run.time<=b.time||b.frugal&&!Game.run.bought)this.pay(b)},
   pay(b){b.done=true;Game.run.merit+=b.merit;UI.toast(`委托完成：${b.name}，功勋 +${b.merit}`);Sound.fx('badge')},
   text(b){return b.done?'已完成':b.n?`${b.have}/${b.n}`:b.time?`${Math.max(0,Math.ceil((b.time-Game.run.time)/60))} 分钟内`:Game.run.bought?'已失败':'进行中'}};
