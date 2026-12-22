@@ -94,8 +94,33 @@ def house(p,x,b,w=54,h=30,roof='red'):
     p.r(x,b-h+13,w,2,'dark',3);k=p.poly([(x-6,b-h+1),(x+7,b-h-22),(x+w-7,b-h-22),(x+w+6,b-h+1)]);p.edge(k);p.tiles(k,roof,3.4)
     p.window(x+8,b-h+6,8,9);p.r(x+w-18,b-20,10,20,'wood',2.6,True);[p.add(p.box(x+w-18+i*3,b-20,1,20),-1) for i in(1,2)];p.r(x+w-11,b-10,1,2,'gold',5);p.r(x+11,b-h-28,7,11,'stone',3.4,True)
 def crow(p,x,b):
-    p.post(x-1,b-34,3,34,'wood',3);p.slab(x-13,b-25,27,3,'wood',3);p.put(p.poly([(x-7,b-26),(x+8,b-26),(x+10,b-10),(x-9,b-9)]),'blue',3,True);p.put(p.ell(x,b-32,5,5),'plast',4,True);p.put(p.poly([(x-8,b-35),(x-3,b-37),(x,b-46),(x+4,b-37),(x+9,b-35)]),'wood',3,True)
-    p.r(x-2,b-33,1,2,'dark',0);p.r(x+2,b-33,1,2,'dark',0)
+    """a scarecrow in somebody's old coat: sacking head, straw at every opening, a crow that is not impressed"""
+    q=p.q;straw=lambda pts:[p.put(p.line([u,v],1),'gold',t) for u,v,t in pts]
+    p.post(x-1,b-20,3,21,'wood',3);p.put(p.line([(x-19,b-29),(x+19,b-32)],2),'wood',3.2,True)                     # the pole, and a crossbar that has slipped
+    for s_,y in((-1,b-29),(1,b-32)):                                                                             # straw hands
+        X=x+s_*17;k=np.zeros((p.h,p.w),bool)
+        for d in(-4,-2,0,2,4): k|=p.line([(X,y),(X+s_*(6-abs(d)//2),y+d)],1)
+        p.edge(k);straw([((X,y),(X+s_*(6-abs(d)//2),y+d),5.4-(d>0)*1.2) for d in(-4,-2,0,2,4)])
+    k=p.poly([(x-5,b-33),(x-17,b-32),(x-18,b-25),(x-7,b-24)])|p.poly([(x+5,b-34),(x+17,b-35),(x+18,b-28),(x+7,b-25)]);p.edge(k);p.put(k,'blue',3.2)   # sleeves
+    p.add(k&(p.Y<b-31),1);p.add(k&(p.Y>b-27),-1);[p.add(p.box(a,b-34,1,9)&k,-1.2) for a in(x-13,x+12)]
+    hem=b-11+np.array([0,2,3,1,-1,1,3,2,0,-2,0,2])[(p.X-x)%12];c=p.poly([(x-7,b-34),(x+7,b-34),(x+8,b-22),(x+11,b-6),(x-11,b-6),(x-8,b-22)])&(p.Y<hem)     # the coat, torn along the hem
+    for i in range(-8,10,3): straw([((x+i,b-12),(x+i+int(q.integers(-1,2)),b-5),3.6+(i%2))])
+    p.edge(c);p.put(c,'blue',3.4);p.add(c&(p.X<x-4),.9);p.add(c&(p.X>x+4),-1);[p.add(c&(p.X==x+int(o))&(p.Y>b-20),-1.1) for o in(-6,-2,5)]
+    v=p.poly([(x-3,b-34),(x+4,b-34),(x,b-24)]);p.put(v&c,'plast',2.8);p.put(p.line([(x,b-24),(x,b-12)],1)&c,'blue',1.4)                      # shirt, and where it buttons
+    [p.r(x+2,y,1,1,'gold',5.6) for y in(b-21,b-17)]
+    p.r(x-10,b-21,21,2,'wood',4.6);p.r(x-10,b-20,21,1,'wood',2.6);p.r(x-2,b-22,3,3,'wood',5.4);p.put(p.line([(x-2,b-19),(x-4,b-15)],1),'wood',4.8)          # a rope for a belt
+    p.r(x+4,b-17,4,4,'red',3.8);p.r(x+4,b-17,4,1,'red',4.8);[p.r(x+i,j,1,1,'gold',5) for i,j in((3,b-16),(8,b-14),(5,b-13))]                  # a patch with its stitches
+    h=p.ell(x,b-40,6.4,6.2);p.edge(h);p.put(h,'plast',4.2);p.add(h&(p.X<x-2),.8);p.add(h&((p.X>x+3)|(p.Y>b-37)),-.9)                              # head
+    for d in(-3,-1,1,3): straw([((x+d,b-35),(x+d*1.7,b-31),5-(d>0))])
+    p.r(x-5,b-35,11,2,'red',3.6);p.r(x-5,b-34,11,1,'red',2.6);p.put(p.poly([(x+3,b-34),(x+8,b-29),(x+4,b-29)]),'red',3.2,True)                                # scarf
+    for i,j in((0,0),(1,1),(1,0),(0,1)): p.r(x-4+i,b-42+j,1,1,'dark',.4)
+    p.r(x+2,b-42,2,2,'dark',.4);p.r(x-4,b-42,1,1,'plast',6.6);p.r(x+2,b-42,1,1,'plast',6.6)                                                       # button eyes
+    p.r(x-3,b-38,7,1,'dark',1.4);[p.r(x+i,b-39,1,3,'dark',2) for i in(-2,0,2)]                                                                    # a sewn-up smile
+    for d in(-1,1): straw([((x+d*6,b-44),(x+d*8,b-38),5.2),((x+d*5,b-44),(x+d*6,b-39),4.2)])
+    k=p.poly([(x-12,b-47),(x+12,b-49),(x+11,b-46),(x-11,b-44)]);k|=p.poly([(x-6,b-47),(x-5,b-54),(x-1,b-59),(x+6,b-61),(x+4,b-56),(x+7,b-48)]);p.edge(k);p.put(k,'wood',3.6)   # the hat, bent at the tip
+    p.add(k&(p.X<x-1)&(p.Y<b-48),.9);p.add(k&(p.X>x+3),-.9);p.add(k&(p.Y>=b-45),-.9);p.put(k&p.poly([(x-6,b-50),(x+7,b-52),(x+7,b-49),(x-6,b-48)]),'red',3);p.r(x-3,b-54,2,2,'gold',4.4)
+    X,Y=x-13,b-37;k=p.ell(X,Y,4.2,2.8)|p.ell(X-3,Y-3,2.4,2.3)|p.poly([(X+2,Y-1),(X+8,Y+2),(X+3,Y+2)]);p.edge(k);p.put(k,'steel',1.4);p.add(k&(p.Y<Y-1),.9)          # the crow
+    p.r(X-7,Y-3,2,1,'gold',4.6,True);p.r(X-4,Y-4,1,1,'steel',7);p.r(X-1,Y+3,1,2,'gold',3.6);p.r(X+1,Y+3,1,2,'gold',3.6)
 def feet(p,x,b,n=6):
     for i in range(n): p.put(p.ell(x+i*9,b+2+(i%2)*2,2.4,1),'earth',1);p.put(p.box(x+i*9+2,b+1+(i%2)*2,2,1),'earth',1)
 def stakes(p,x,b,n=4):
