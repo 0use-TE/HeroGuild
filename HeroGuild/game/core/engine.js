@@ -17,7 +17,9 @@ function digits(s,x,y,c,z=1){s=String(s);const w=s.length*4*z-z;let X=Math.round
 let parts=[],nums=[];
 const spark=(x,y,n,c,v=90,life=.35,grav=0,size=1)=>{for(let i=0;i<n&&parts.length<500;i++){const a=rnd(0,6.28),s=rnd(.3,1)*v;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:rnd(.5,1)*life,life,c:Array.isArray(c)?pick(c):c,grav,size})}};
 const puff=(x,y,n=5,dir=0)=>{for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y-rnd(0,2),vx:dir*rnd(10,50)+rnd(-18,18),vy:rnd(-26,-6),t:rnd(.2,.4),life:.4,c:pick(['#ffffff','#e4e0d0','#c8c0a8']),grav:0,size:2})};
-const number=(x,y,s,c='#ffffff',z=1)=>{x+=rnd(-4,4);for(let k=0;k<4&&nums.some(n=>n.t>.5&&Math.abs(n.x-x)<14&&Math.abs(n.y-y)<8);k++)y-=8;nums.push({x,y,s,c,z,t:.7,vy:-46})};
+const number=(x,y,s,c='#ffffff',z=1)=>{x+=rnd(-4,4);for(let k=0;k<4&&nums.some(n=>n.t>.5&&Math.abs(n.x-x)<14&&Math.abs(n.y-y)<8);k++)y-=8;nums.push({x,y,s,c,z,t:.7,vy:-46});return nums.at(-1)};
+/** blows that come by the dozen add up in one number that keeps growing, instead of a heap of small ones */
+const tally=(e,x,y,v,c,z,end='')=>{const n=e.tally;if(n&&n.t>0&&nums.includes(n)){n.sum+=v;n.s=n.sum+end;n.c=c;n.z=z;n.t=.7;n.y=Math.min(n.y,y-6);n.vy=0;return}e.tally=number(x,y-6,v+end,c,z);e.tally.sum=v;e.tally.vy=0};
 function stepFx(dt){parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;if(p.floor&&p.vy>0&&p.y>=p.floor-1){p.y=p.floor-1;p.vy*=-.42;p.vx*=.6}return p.t>0});nums=nums.filter(n=>{n.t-=dt;n.y+=n.vy*dt;n.vy*=.92;return n.t>0});cam.shake=Math.max(0,cam.shake-dt*18)}
 function drawFx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}}
 const drawNums=()=>nums.forEach(n=>digits(n.s,n.x,n.y,n.t<.15?'#8a8494':n.c,n.z));
