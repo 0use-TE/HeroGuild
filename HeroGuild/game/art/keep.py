@@ -135,7 +135,7 @@ def glow(c,r):
     for q,a in((1,16),(.78,34),(.55,56),(.32,84)): o[d<q,3]=a
     return Image.fromarray(o)
 def effects():
-    return dict(fxb_star=star(0),fxb_burst=star(1),fxb_slam=slam(),fx_glow_w=glow("ff9a4c",60),fx_glow_c=glow("6cb4ff",52))
+    return dict(fxb_star=star(0),fxb_burst=star(1),fxb_slam=slam(),fx_glow_w=glow("ff9a4c",60),fx_glow_c=glow("6cb4ff",52),fx_glow_g=glow("a0c537",40))
 def everything(ROOT):
     R=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"))["keep"]
     return dict(bg_keep_0=sky(),bg_keep_1=far(),bg_keep_2=mid(),bg_keep_3=near(),room_keep=room(R),fg_keep=front(),**effects(),**bones(ROOT))

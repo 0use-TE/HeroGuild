@@ -54,6 +54,11 @@ def skills():
         I.part(poly((4,4),(20,4),(20,13),(12,23),(4,13)),GOLD);I.part(poly((6.5,6.5),(17.5,6.5),(17.5,12.5),(12,19.5),(6.5,12.5)),BLUE);I.part(poly((11,7),(13,7),(13,18),(11,18)),STEEL,False)
         I.part(poly((20,0),(21.4,4.2),(26,6),(21.4,7.6),(20,12),(18.6,7.6),(14,6),(18.6,4.2)),STEEL)
     mk("counter",'54709c','121a30',f)
+    def f(I):
+        for y,x in((6,9),(13,3),(20,8)): I.part(line([(x-8,y),(x+3,y)],1.3),BLUE,False);I.part(poly((x+2,y-2),(x+11,y-1.6),(x+16,y),(x+11,y+1.6),(x+2,y+2)),STEEL);I.part(poly((x+1,y-3.4),(x+3,y-3.4),(x+3,y+3.4),(x+1,y+3.4)),GOLD,False)
+    mk("thrusts",'2c60a8','0e1838',f)
+    def f(I): I.part(moon(9,13,13,-6,11.5),BLUE);I.part(poly((1,24),(3,22),(20,7),(25,1),(20,9),(4,25)),STEEL)
+    mk("break",'a04a34','240e14',f)
     def f(I): I.part(poly((1,23),(17,8),(25,2),(18,11)),VIO);I.part(poly((2,4),(9,8),(24,23),(14,16)),BLUE);I.part(disc(13,13,3),('ffffff',)*5,False)
     mk("flash",'5c34a0','140c2c',f)
     def f(I): I.part(arc(8,13,11,-68,68,2.6),WOOD);I.part(line([(12,3.2),(5,13),(12,22.8)],.9),STEEL,False);arrow(I,3,13,25,13,2,6)

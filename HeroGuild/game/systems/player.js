@@ -10,7 +10,6 @@ const refresh=()=>{const was=ST?ST.maxHp:0;ST=statsOf();if(was&&ST.maxHp>was)P.h
 function healHero(n){const b=P.hp;P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
 /** returns true if the blow landed */
 function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
-  if(P.act&&P.act.def.parry&&P.act.i<P.act.def.parry.until){P.act.mul=P.act.def.parry.mul;P.act.i=P.act.def.parry.until;P.act.t=0;P.act.fresh=true;P.inv=.7;{const c=P.cds[P.cur],i=SP(P.spirit().id).skills.indexOf(P.act.def);if(c&&i>=0)c[i]*=.35}Town.learn('parry');Game.stop=.12;shake(4);spark(P.x+P.dir*10,P.y-12,18,['#ffffff','#add8ef','#54a5f4'],150,.35);number(P.x,P.y-30,'!','#ffffff',2);Sound.fx('parry');return false}
   if(ST.has('guard')&&P.shield<=0){P.shield=12;P.inv=.6;spark(P.x,P.y-10,14,['#eef2f6','#9aa8b8'],110);Sound.fx('parry');return false}
   n=Math.max(1,Math.round(n*Game.mercy()));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=.9;P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
   if(P.hp<=0&&Game.run.potion==='revive'){Game.run.potion=null;P.hp=Math.round(ST.maxHp*.5);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('复生灵药生效了');return true}
@@ -18,10 +17,10 @@ function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.
   if(!P.act||P.act.kind==='combo'){endAct(true);P.push={vx:dir*130,t:.12};P.stun=.18}return true}
 const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.frames[P.act.i]]*P.dir:0;
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
-function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true,mul:1};P.dash=null}
+function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id),up=P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.banner>0?P.bannerAdd:0);
-  if(a.fresh){a.fresh=false;const k=q.attack*(1+up)*a.mul;for(const e of a.def.fx)if(e.at===a.i)FXS[e.type](P,e,k)}
+  if(a.fresh){a.fresh=false;const k=q.attack*(1+up);for(const e of a.def.fx)if(e.at===a.i)FXS[e.type](P,e,k)}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
   a.t+=dt;const ms=msOf(a.def)[a.i]/1000;if(a.t>=ms){a.t-=ms;if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
 /** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour and all skills ready */
@@ -51,7 +50,7 @@ function stepHero(dt){if(P.dead){P.anim+=dt;P.vx=0;moveBody(P,dt);return}
   Feel.hero();stepAct(dt);const sp=SP(P.spirit().id).speed;
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*285;P.vy=Math.min(P.vy,0)*0;if(P.dash.t>.2){P.dash=null;P.vx=P.dir*sp}}
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
-  else if(P.act)P.vx=mv*sp*(P.act.def.parry||P.act.def.shift?0:P.on?.22:.75);
+  else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.on?.22:.75);
   else{P.vx=mv*sp;if(mv)P.dir=mv}
   if(P.stun>0&&!P.push)P.vx=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&P.vy>0;moveBody(P,dt,P.dash?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt}
 function drawHero(){const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;

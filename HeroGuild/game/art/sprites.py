@@ -50,7 +50,7 @@ def sheets(ROOT):
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
     for k,c in(("sw","Swordsman"),("soldier","Soldier"),("archer","Archer"),("slime","Slime"),("orc","Orc"),("aorc","Armored Orc")):
         for a in("Idle","Walk","Hurt","Death","Attack01","Attack02"): O[f"{k}_{a.lower()}"]=b(c,a)
-    O["soldier_attack03"]=b("Soldier","Attack03");O["bat_walk"]=b("Bat","Flying")
+    O["soldier_attack03"]=b("Soldier","Attack03");O["sw_thrusts"]=b("Swordsman","Attack3");O["bat_walk"]=b("Bat","Flying")
     for a in("Hurt","Death","Attack01"): O["bat_"+a.lower()]=b("Bat",a)
     O["bat_idle"]=O["bat_walk"]
     for a,f in(("whirl","Attack04"),("flash","Attack05"),("crescent","Attack06"),("counter","Attack07"),("jump","Jump")): O["sw_"+a]=n(f)
@@ -94,66 +94,4 @@ def sheets(ROOT):
                     for i in range(-w,2): cloak.putpixel((x0+i+2,y0+j),hx('000000') if i==-w or j==10 or y0+j==56 else hx('6c2450' if (i+j//4)%4==0 else '9c3870' if i>-w+2 else 'c45a90'))
             cloak.alpha_composite(f);F.append(epx(cloak))
         O["gking_"+a.lower()]=strip(F)
-    # slime king: 128x96 frames, base y=88, centre x=64. (half width, height, wobble, eyes)
-    def blob(W,H,wob=0,eye="open",crown=0,melt=0):
-        o=Image.new("RGBA",(128,96));q=o.load();base=88;top=base-H
-        def half(y):
-            t=(base-y)/H
-            if t<0 or t>1: return -1
-            return W*((1-t**2.6)**.5 if t>.16 else .93+.07*math.cos((t-.08)*20))+wob*math.sin(t*4)
-        mask=set()
-        for y in range(top,base+1):
-            w=half(y);s=wob*(base-y)/H*1.4
-            for x in range(128):
-                if abs(x+.5-64-s)<=w: mask.add((x,y))
-        for x,y in mask:
-            t=(base-y)/H;u=(x-64)/W;d=(u*.8+.25)**2+(t-.85)**2*1.8
-            edge=min(((x+a,y+b2) not in mask)*1 for a,b2 in((1,0),(-1,0),(0,1),(0,-1)));out=any((x+a,y+b2) not in mask for a,b2 in((1,0),(-1,0),(0,1),(0,-1)))
-            ring=any((x+a,y+b2) not in mask for a,b2 in((2,0),(-2,0),(0,2),(0,-2)));dz=((x+y)%2)*.05
-            c='000000' if out else '3b7d4f' if ring else 'a0c537' if d+dz<.16 else '7fb83c' if d+dz<.42 else '63ab3f' if d+dz<.85 else '3b7d4f' if t>.13 else '2f5854'
-            q[x,y]=hx(c)
-        def dot(x,y,c):
-            if (x,y) in mask and q[x,y]!=hx('000000'): q[x,y]=hx(c)
-        # swallowed things: a sword, a skull, a helmet
-        for k in range(15): dot(82+k//3,base-6-k,'9fc9b0');dot(83+k//3,base-6-k,'6a9a86')
-        for a in(-2,-1,0,1,2,3): dot(82+a,base-7,'b88a44')
-        for a,r in enumerate((" ### ","#####","#.#.#"," ### ")):
-            for i,ch in enumerate(r):
-                if ch!=' ': dot(36+i,base-13+a,'b8d8a0' if ch=='#' else '2f5854')
-        for x,y in((48,-9),(74,-18),(55,-5),(90,-14)): dot(x,base+y,'c8e878');dot(x+1,base+y,'8cc850')
-        s=round(wob*.7);ey=base-round(H*.52)
-        for sx in(-13,9):
-            X=64+sx+s
-            if eye=="shut":
-                for i in range(6): dot(X+i,ey+2+(i in(0,5)),'14261c')
-            else:
-                for i in range(6):
-                    for j in range(6 if eye=="open" else 4):
-                        if (i in(0,5)) and j in(0,5): continue
-                        dot(X+i,ey+j,'14261c' if i>1 or j==0 else 'f4ffd8')
-                        if i==4 and j==1: dot(X+i,ey+j,'ffffff')
-                for i in range(7): dot(X-1+i if sx<0 else X+i,ey-3+(i//2 if sx<0 else (6-i)//2),'14261c')
-        m=7 if eye=="open" else 9
-        for i in range(-m,m+1):
-            y=ey+10-(abs(i)//3);dot(64+s+i,y,'14261c')
-            if eye=="wide":
-                for j in range(1,5-abs(i)//3): dot(64+s+i,y+j,'5a1e34' if j<3 else 'c45a70')
-        for i in(-4,4): dot(64+s+i,ey+10,'ffffff')
-        # crown
-        cx=64+round(wob*1.4);cy=top+3-crown;C=["#...#...#...#","##.###.###.##","#Y##Y###Y##Y#","#YYYYYyYYYYy#","#YrYYbYYrYYy#","#yyyyyyyyyyy#",".###########."]
-        C=[".#....#....#.","#Y#..#Y#..#Y#","#YY##YYY##Yy#","#YYYYYYYYYYy#","#YrYYYbYYYry#","#Yyyyyyyyyyy#",".###########."]
-        for j,r in enumerate(C):
-            for i,ch in enumerate(r):
-                if ch!='.':
-                    for a in(0,1): 
-                        X=cx-13+i*2+a
-                        for b2 in(0,1):
-                            Y=cy-10+j*2+b2
-                            if 0<=Y<96: q[X,Y]=hx({'#':'000000','Y':'ffd860','y':'c8902c','r':'e04848','b':'58a8f0'}[ch])
-        return o
-    K=dict(idle=[blob(30,42),blob(31,41,.6),blob(32,39,1),blob(31,40,.4),blob(30,42,-.4),blob(29,44,-.6)],
-        jump=[blob(35,32,0,"shut"),blob(38,27,0,"shut",-1),blob(25,54,0,"wide",3),blob(28,48,0,"open",5),blob(26,52,0,"wide",7),blob(42,22,0,"shut",-1),blob(37,30,0,"open",2)],
-        spit=[blob(33,36,-2,"shut"),blob(34,34,-3,"shut"),blob(29,45,3,"wide"),blob(30,43,2,"wide"),blob(30,42,0)],
-        death=[blob(33,36,2,"shut"),blob(38,26,0,"shut"),blob(44,16,0,"shut"),blob(48,12,0,"shut")])
-    for k,F in K.items(): O["sking_"+k]=strip(F)
     return O
