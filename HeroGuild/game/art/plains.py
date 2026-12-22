@@ -197,6 +197,31 @@ def piece(name,P,W,H):
     if name=="farm_brook": farm_brook(Flat(W,H,1),f,b)
     if name=="farm_ring": farm_ring(Flat(W,H,1),f,b)
     back.alpha_composite(f.bake((),-.15,AIR[t],WARM,4));return back
+def traps():
+    """what the unwary find: jaws in the grass, a sack on a rope, stakes under a grating. Moved by systems/traps.js"""
+    O={};put=lambda k,p:O.__setitem__(k,p.bake((),0,(1,1,1),WARM,4))
+    p=Flat(20,9,1);k=p.poly([(1,6),(18,6),(16,8),(3,8)]);p.edge(k);p.put(k,'steel',3)
+    for x in(2,5,14,17): p.put(p.poly([(x-1,6),(x,2),(x+1,6)]),'steel',5.4,True)
+    p.r(8,5,4,2,'red',4,True);p.r(8,5,4,1,'red',5);put("tr_snap_0",p)
+    p=Flat(20,15,1);k=p.poly([(3,13),(4,5),(9,2),(10,2),(15,5),(16,13)])&~p.poly([(7,13),(7,7),(12,7),(12,13)]);p.edge(k);p.put(k,'steel',3.6);p.add(k&(p.X<8),1)
+    for y in(4,7,10): p.r(8,y,1,2,'steel',6);p.r(11,y+1,1,2,'steel',5)
+    put("tr_snap_1",p)
+    p=Flat(46,75,2);p.post(4,4,4,71,'wood',2.8);p.slab(1,4,34,4,'wood',3.2);p.put(p.line([(7,22),(20,8)],2),'wood',2.6,True);p.r(28,2,4,8,'wood',4.4,True);[p.r(4,y,4,1,'plast',4.4) for y in(20,22,24)];put("tr_hoist",p)
+    for n in(0,1):
+        p=Flat(23,18,3)
+        if n==0: k=p.ell(11,11,8,6.4)|p.poly([(8,6),(14,6),(17,11),(5,11)])
+        else: k=p.ell(11,16,10,6)&(p.Y<17)
+        p.edge(k);p.put(k,'plast',3.8);p.add(k&(p.X<8),.9);p.add(k&(p.X>14),-1);p.add(k&((p.X+p.Y)%5==0),-.4)
+        if n==0: p.r(9,3,5,3,'plast',3,True);p.r(9,5,5,1,'red',3.6)
+        else: [p.put(p.ell(x,15.5,1.8,1.3),'gold',5.6-(x%3)*.5) for x in range(3,22,3)]
+        put(f"tr_sack_{n}",p)
+    for n,h in((0,1),(1,4),(2,12)):
+        p=Flat(32,19,4)
+        for i in range(5):
+            x=5+i*5;k=p.poly([(x-1,16),(x,15-h),(x+1,15-h),(x+2,16)]);p.edge(k);p.put(k,'steel',4.6);p.add(k&(p.X>x),-1.2)
+            if n==2: p.r(x,15-h,1,2,'steel',7)
+        p.slab(2,15,28,3,'dark',3.4);[p.r(5+i*5,15,2,1,'dark',.6) for i in range(5)];put(f"tr_spike_{n}",p)
+    return O
 def front(t):
     """close to the lens: stalks and a bough, only their shape"""
     p=Flat(1100,180,44+len(t));q=p.q
@@ -205,7 +230,7 @@ def front(t):
         if q.random()<.45: p.put(p.line([(x,180),(x+q.uniform(-3,3),180-h)],1),'steel',1);(p.put(p.box(int(x)-1,int(180-h)-3,2,5),'steel',1) if h>8 else None)
     a=np.array(p.bake());m=a[...,3]>0;a[m,:3]=hx(dict(farm="1c2c24",mill="1c1c2c",war="180e20")[t]);return Image.fromarray(a)
 def everything():
-    D=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"));O={}
+    D=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"));O=traps()
     for t in AIR:
         R=D[t];O.update({f"bg_{t}_0":sky(t),f"bg_{t}_1":far(t),f"bg_{t}_2":mid(t),f"bg_{t}_3":near(t),"fg_"+t:front(t)})
         for k,P in R["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,R["piece"],R["h"])
