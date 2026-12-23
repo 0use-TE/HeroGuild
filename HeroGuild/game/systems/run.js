@@ -10,6 +10,8 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   mercy(){return 1-Math.min(.2,(Save.data.runs-Save.data.wins)*.02)},
   // ---- camp in front of the guild
   camp(){this.mode='camp';this.phase='idle';this.fresh();const o=Save.data.run;if(o&&o.run.idx<0){for(const k of['meal','bounty','card'])if(o.run[k])this.run[k]=o.run[k];refresh();P.hp=ST.maxHp}Town.dawn();Town.hall();UI.banner('冒险家协会',`冒险者等级 ${DATA.stages.ranks[Save.data.rank]}`)},
+  /** straight back to the first room, with the same two spirits and the same tool */
+  again(){this.mode='camp';this.phase='idle';this.fresh();Town.dawn();this.next('gear');Town.arrive()},
   /** a new outing: empty pockets, full life, the two chosen spirits */
   fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'flask',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.banner=0;P.shield=0;P.charges=2},
   enter(x=24){Object.assign(P,{blink:null,home:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.y=clamp(P.y-118,0,W.h-VH);Input.clear()},

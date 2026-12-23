@@ -6,9 +6,10 @@
   "floor": "hall_floor",
   "bounds": [27, 574],
   "start": [293, 140],
+  "ring": [532, 152],
   "music": "calm",
   "doors": [
-   {"x": 29, "y": 116, "to": "street", "at": "hall", "name": "大门", "say": "到镇上去", "mark": 66}
+   {"x": 29, "y": 116, "to": "ways", "at": "hall", "name": "大门", "say": "到镇上去", "mark": 66}
   ],
   "props": [
    {"k": "counter", "x": 452, "y": 128, "hw": 57, "hd": 5, "h": 10, "d": 5, "lit": 1},
@@ -24,9 +25,8 @@
    {"k": "armour", "x": 338, "y": 116, "hw": 12, "hd": 3},
    {"k": "plant", "x": 82, "y": 117, "hw": 7, "hd": 3},
    {"k": "plant", "x": 366, "y": 117, "hw": 7, "hd": 3},
-   {"k": "barrel", "x": 532, "y": 127, "hw": 8, "hd": 3, "h": 17, "d": 5},
-   {"k": "barrel", "x": 548, "y": 132, "hw": 8, "hd": 3, "h": 17, "d": 5},
-   {"k": "crates", "x": 562, "y": 162, "hw": 13, "hd": 4},
+   {"k": "brazier", "x": 510, "y": 135, "lit": 4},
+   {"k": "brazier", "x": 554, "y": 135, "lit": 4},
    {"k": "barrel", "x": 34, "y": 160, "hw": 8, "hd": 3, "h": 17, "d": 5},
    {"k": "cat", "x": 128, "y": 121, "n": 2}
   ],
@@ -87,7 +87,7 @@
   "start": [38, 122],
   "music": "calm",
   "doors": [
-   {"x": 36, "y": 116, "to": "street", "at": "smithy", "name": "门口", "say": "回到街上", "mark": 72}
+   {"x": 36, "y": 116, "to": "ways", "at": "smithy", "name": "门口", "say": "出门", "mark": 72}
   ],
   "props": [
    {"k": "coal", "x": 92, "y": 121, "hw": 14, "hd": 4},
@@ -107,7 +107,7 @@
   "start": [38, 122],
   "music": "calm",
   "doors": [
-   {"x": 36, "y": 116, "to": "street", "at": "shrine", "name": "门口", "say": "回到街上", "mark": 72}
+   {"x": 36, "y": 116, "to": "ways", "at": "shrine", "name": "门口", "say": "出门", "mark": 72}
   ],
   "props": [
    {"k": "altar", "x": 198, "y": 141, "hw": 33, "hd": 6},
@@ -126,7 +126,7 @@
   "start": [38, 122],
   "music": "calm",
   "doors": [
-   {"x": 36, "y": 116, "to": "street", "at": "alchemy", "name": "门口", "say": "回到街上", "mark": 72}
+   {"x": 36, "y": 116, "to": "ways", "at": "alchemy", "name": "门口", "say": "出门", "mark": 72}
   ],
   "props": [
    {"k": "acounter", "x": 142, "y": 134, "hw": 32, "hd": 5, "h": 10, "d": 5, "lit": 1},

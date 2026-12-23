@@ -37,7 +37,7 @@ const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
   step(){if(!this.on)return;const turn=innerHeight>innerWidth;if($('turn').hidden===turn)$('turn').hidden=!turn;if(turn&&Game.playing())UI.pause();
     const film=Opening.mode==='film'||Finale.on,play=!turn&&!film&&!Opening.mode&&Game.mode!=='title'&&!UI.modal,home=Hall.on(),R=Game.run,T=R&&R.tool,t=UI.target;if($('touch').hidden===play){$('touch').hidden=!play;if(!play)this.free()}
     $('t_pause').hidden=!play;$('t_full').hidden=Full.app||turn;$('t_full').classList.toggle('on',Full.on);if(!play)return;if(this.stick)this.hold();
-    const see=[home,!!t,!!(t&&t.alt),!!(T&&!home),!!P.spirits[1]&&!home].join();if(see!==this.was){this.was=see;for(const n of['attack','s0','s1','s2'])$('t_'+n).hidden=home;$('t_use').hidden=!t;$('t_alt').hidden=!(t&&t.alt);$('t_tool').hidden=!T||home;$('t_swap').hidden=!P.spirits[1]||home}
+    const see=[home,!!t,!!(t&&t.alt),!!(T&&!home),!!P.spirits[1]&&!home].join();if(see!==this.was){this.was=see;for(const n of['attack','s0','s1','s2'])$('t_'+n).hidden=home;$('t_use').hidden=!t;$('t_alt').hidden=!(t&&t.alt);if(t&&t.alt)$('t_alt').lastChild.textContent=t.altSay?'镇上':'打碎';$('t_tool').hidden=!T||home;$('t_swap').hidden=!P.spirits[1]||home}
     if(home)return;const ink=(n,k,draw,num)=>{const e=$('t_'+n);if(e.look===k)return;e.look=k;const x=e.firstChild.getContext('2d');x.clearRect(0,0,26,26);draw(x);e.lastChild.textContent=num;e.classList.toggle('wait',!!num)};
     UI.slots.forEach((o,i)=>ink('s'+i,o.s.icon+o.last+o.num.textContent,x=>x.drawImage(o.x.canvas,0,0),o.num.textContent));
     if(T){const n=T.cd>0?Math.ceil(T.cd):'';ink('tool',T.id+n,x=>{const im=IMG['tb_'+T.id];x.drawImage(im,13-im.width/2|0,13-im.height/2|0)},n)}

@@ -9,6 +9,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
   open(id,x,y){const H=this.H=DATA.places[id];this.w=H.w;x=x||H.start[0];y=y||H.start[1];this.props=H.props.filter(met).map(p=>({...p}));this.block=H.block.concat(this.props.filter(p=>p.hw).map(p=>[p.x,p.y-(p.hd||3),p.hw,(p.hd||3)+1,p]));
     this.folk=NPCS().filter(n=>n.room===id&&met(n)).map(n=>({...n,ph:Math.random()*6,k:n.k0||0,home:n.x}));this.motes=id==='town'?[]:Array.from({length:34},()=>({x:Math.random()*640,y:Math.random()*300,v:rnd(3,9),p:Math.random()*6}));
     W.things=this.folk.map(n=>({x:n.stand?n.stand[0]:n.x,y:n.stand?n.stand[1]:n.y,n,r:n.r||16,rd:n.rd||13,at:()=>[this.sx(n.x,n.y)/2,n.y-(n.tall||26)],label:()=>[n.name,n.menu?'交谈、办事':'交谈'],use(){if(!n.still)n.flip=P.x<n.x;UI.talk(n)}}));
+    if(H.ring){const[x,y]=H.ring;W.things.push({x,y,r:22,rd:14,ring:true,at:()=>[this.sx(x,y)/2,y-46],label:()=>['传送石阵','前往'+STAGE().name],use:()=>Town.leave(),altSay:'去镇上',alt:()=>UI.ways('hall')})}
     for(const d of H.doors)W.things.push({x:d.x,y:d.y,r:d.r||15,rd:9,at:()=>[this.sx(d.x,112)/2,d.mark?d.mark+8:78],label:()=>[d.name,d.say],use:()=>d.to?Town.go(d.to,d.at):d.menu?ACTIONS[d.menu]():UI.toast(d.shut)});
     if(id==='hall')W.things.push({board:1,x:293,y:118,r:34,rd:12,at:()=>[this.sx(293,112)/2,76],label:()=>['委托板',Game.run.bounty?`已接：${Game.run.bounty.name}`:'看看今天的委托'],use:()=>UI.bounties()},
       {x:122,y:122,r:14,rd:9,at:()=>[this.sx(128,122)/2,106],label:()=>['橘猫','摸一摸'],use:()=>{Sound.fx('blip');UI.toast(pick(['它翻了个身，继续睡。','它蹭了蹭你的手。','呼噜，呼噜。']))}});
@@ -62,15 +63,22 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
       g.drawImage(IMG['f_horse'+i],f*44+8,0,36,42,wx+x+8,162,36,42)}const G=IMG[this.H.floor],gw=G.width,hw=gw/2;let from=0,was=null;for(let y=0;y<=136;y+=2){const o=y<136?Math.round((320-(C-this.w)*(.84+.3*(y+1)/136)-hw)/2)*2:null;if(o!==was){if(was!==null)g.drawImage(G,0,from,gw,y-from,was,224+from,gw,y-from);from=y;was=o}}
     if(id==='hall')g.drawImage(IMG.f_fire,(t*11|0)%8*72,0,72,52,wx+259,170,72,52);
     if(id==='smithy')g.drawImage(IMG.f_fire,(t*11|0)%8*72,0,72,52,wx+267,148,72,52);},
+  /** the ring lies on the floor, under everybody; its marks breathe, and wake when he comes near */
+  ringOn(t){const[x,y]=this.H.ring,X=this.sx(x,y),Y=Math.round(y*2),i=IMG.f_ring,q=Town.warp,near=clamp(1-Math.hypot(P.x-x,(P.y-y)*2)/60,0,1),k=q?1:.6+.12*Math.sin(t*2)+near*.3;g.drawImage(i,X-(i.width>>1),Y-24);g.globalAlpha=clamp(k,0,1);g.drawImage(IMG.f_ring_on,X-(i.width>>1),Y-24);g.globalAlpha=.16+near*.2+(q?.4:0);g.drawImage(tinted('f_halo','#3a90e0'),X-74,Y-30,148,60);g.globalAlpha=1},
+  /** the stone that hangs over it, sparks going up, and the light he leaves in */
+  ringUp(t){const[x,y]=this.H.ring,X=this.sx(x,y),Y=Math.round(y*2),q=Town.warp,s=IMG.rw_stone,b=Math.round(Math.sin(t*1.8)*2)*2,near=clamp(1-Math.hypot(P.x-x,(P.y-y)*2)/60,0,1);g.globalAlpha=.5;g.drawImage(tinted('f_halo','#3a90e0'),X-34,Y-104+b,68,68);g.globalAlpha=1;g.drawImage(s,X-s.width,Y-58-s.height+b,s.width*2,s.height*2);
+    for(let i=0;i<14;i++){const u=(t*(q?1.6:.35)+hash(i))%1,a=i*2.4+t*.4;g.globalAlpha=(1-u)*(.35+near*.4+(q?.3:0));g.fillStyle=i%3?'#90dcff':'#ffffff';g.fillRect(Math.round((X+Math.cos(a)*44)/2)*2,Math.round((Y+Math.sin(a)*14-u*(q?120:46))/2)*2,2,i%4?2:4)}
+    if(q){const u=clamp(q.t/.55,0,1),v=clamp((q.t-.55)/.5,0,1),w=u*u*34*(1-v*v);for(const[c,k,a]of[['#54a5f4',1,.3],['#a8dcff',.62,.45],['#ffffff',.3,.85]]){g.globalAlpha=a*u;g.fillStyle=c;const m=Math.max(1,Math.round(w*k/2))*2;g.fillRect(X-m,0,m*2,Y+6)}}g.globalAlpha=1},
   draw(){const C=(Math.round(cam.x)+160)*2,t=W.t,id0=W.room,wx=Math.round(320-(C-this.w)*.84-IMG[this.H.wall].width/2),fl=1+.12*Math.sin(t*9)+.08*Math.sin(t*23);g.save();g.setTransform(1,0,0,1,0,0);
     this.backdrop(wx,C,t);
     // everything standing on the floor, far to near
+    if(this.H.ring)this.ringOn(t);
     const L=[];for(const p of this.props)if(p.back)L.push({y:p.y-p.back,d:()=>{const i=IMG['f_'+p.k+'b'];this.shade(p.x,p.y-1.5,i.width*.5);g.drawImage(i,this.sx(p.x,p.y)-(i.width>>1),Math.round(p.y*2)-i.height+1)}});
     for(const p of this.props)L.push({y:p.y,d:()=>{const i=IMG['f_'+p.k],n=p.n||1,w=i.width/n;if(!p.back)this.shade(p.x,p.y-1.5,w*.5);g.drawImage(i,(t*1.2|0)%n*w,0,w,i.height,this.sx(p.x,p.y)-(w>>1),Math.round(p.y*2)-i.height+1,w,i.height)}});
     for(const n of this.folk)L.push({y:n.y,d:()=>{this.shade(n.x,n.y,n.tall<22?9:n.tall===27&&n.sheet!=='p_recep'?15:12);const f=n.every?this.drink(n):n.path?(n.moving?t*(n.run?13:9):n.walk?t*5+n.ph:0):n.sheet==='p_bard'?Save.data.quiet?0:t*7:t*(n.fps||5)+(n.forge?0:n.ph);this.man(n.moving&&n.walk?n.walk:n.sheet,f,n.x,n.y-(n.up||0),n.flip,0,n.fw)}});
     for(const b of this.birds)if(b.z<200)L.push({y:b.y,d:()=>{const X=this.sx(b.x,b.y),Y=Math.round((b.y-b.z)*2),f=b.up>0?2+((t*14+b.hx|0)%2):b.f;if(!b.up||b.up<=0)this.shade(b.x,b.y,5);g.save();g.translate(X,Y);if(b.flip)g.scale(-1,1);g.drawImage(IMG.f_pigeon,f*28,0,28,22,-14,-19,28,22);g.restore()}});
     const id=P.spirit().id,T=this.top(P.x,P.y),air=P.z>P.sup+.01;
-    L.push({y:T&&P.z>=T.h-.5?Math.max(P.y,T.y+.1):P.y,d:()=>{this.shade(P.x,P.y-P.sup,12-Math.min(5,(P.z-P.sup)*.16));for(const q of P.trail){g.globalAlpha=q.t*2;this.man('h_'+id+'_dash',q.f,q.x,q.y,q.flip,q.z)}g.globalAlpha=1;const a=P.dash?'_dash':air||P.landT>0?'_jump':P.moving?'_walk':'_idle',f=P.dash?Math.min(5,1+(P.dash.t/.2*5|0)):air?(P.vz>60?2:P.vz>-80?3:4):P.landT>0?5:P.anim*(P.moving?11:8);this.man('h_'+id+a,f,P.x,P.y,P.dir<0,P.z)}});L.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
+    if(!Town.warp||Town.warp.t<.55)L.push({y:T&&P.z>=T.h-.5?Math.max(P.y,T.y+.1):P.y,d:()=>{this.shade(P.x,P.y-P.sup,12-Math.min(5,(P.z-P.sup)*.16));for(const q of P.trail){g.globalAlpha=q.t*2;this.man('h_'+id+'_dash',q.f,q.x,q.y,q.flip,q.z)}g.globalAlpha=1;const a=P.dash?'_dash':air||P.landT>0?'_jump':P.moving?'_walk':'_idle',f=P.dash?Math.min(5,1+(P.dash.t/.2*5|0)):air?(P.vz>60?2:P.vz>-80?3:4):P.landT>0?5:P.anim*(P.moving?11:8);this.man('h_'+id+a,f,P.x,P.y,P.dir<0,P.z)}});if(this.H.ring)L.push({y:this.H.ring[1]+.2,d:()=>this.ringUp(t)});L.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
     // light: window shafts, fire, lamps, dust
     g.globalCompositeOperation='lighter';if(id0==='hall'){const bx=wx+545;for(const[a,w,k]of[[-46,30,.050],[-6,26,.062],[32,28,.045]]){g.fillStyle=`rgba(255,214,140,${k*(1+.15*Math.sin(t*.6+a))})`;g.beginPath();g.moveTo(bx+a,60);g.lineTo(bx+a+w,60);g.lineTo(bx+a*1.5+w*1.6+66,322);g.lineTo(bx+a*1.5+56,322);g.fill()}
     this.glow(wx+295,204,130*fl,.55);this.glow(wx+295,216,56*fl,.7);}
@@ -90,4 +98,5 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,Math.round(320+(x*2-C)*1.5)-130,310);
     if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,Math.round(320+(x*2-C)*1.6)-60,0);
     g.setTransform(2,0,0,2,0,0);if(!UI.modal){for(const n of this.folk)if(n.menu&&!(UI.target&&UI.target.n===n))bubble(this.sx(n.x,n.y)/2,n.y-(n.tall||22)-1,'…',n.ph);if(id0==='hall'&&!Game.run.bounty&&!(UI.target&&UI.target.board))bubble(this.sx(293,112)/2,64,'!',0)}
+    if(this.H.ring&&!Town.warp&&!UI.modal&&!(UI.target&&UI.target.ring))arrowMark(this.sx(...this.H.ring)/2,this.H.ring[1]-52);
     for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.restore()}};

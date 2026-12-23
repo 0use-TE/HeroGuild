@@ -293,6 +293,18 @@ def stall(i,back=False):
 def tent(p):
     X,Y=p.X,p.Y;k=p.poly([(33,5),(24,20),(9,30),(57,30),(42,20)])|p.poly([(3,31),(63,31),(64,62),(2,62)]);p.edge(k);s=np.floor((X-33)/(np.clip(Y,6,40)*.155+1.2)).astype(int);p.put(k,'violet',4);z=k&(s%2==0);p.put(z,'blue',4.2);p.put(p.poly([(1,32),(33,22),(65,32),(65,35),(33,27),(1,35)]),'gold',5,True);p.put(p.poly([(33,36),(42,62),(24,62)]),'gold',5,True);p.put(p.poly([(33,40),(40,62),(26,62)]),'dark',.4);paper(p,33,50)
     [p.put(p.poly([(a,b-4),(a+1,b),(a,b+4),(a-1,b)])|p.box(a-3,b,7,1),'gold',6.8) for a,b in((13,46),(53,46),(24,24),(42,24))];p.put(p.ell(33,3,2,2),'gold',6.4,True)
+def ring(lit):
+    """the way to the plain: a worn round step let into the floor, eight marks cut in it, one for each stone. Lit, only the marks are drawn"""
+    def f(p):
+        o=p.ell(31,12,30,10.5);i=p.ell(31,12,21,7);c=p.ell(31,12,13,4.2);a=np.arctan2((p.Y-12)/10.5,(p.X-31)/30);marks=np.zeros_like(o)
+        for j in range(8):
+            t=j*np.pi/4+.39;x,y=31+np.cos(t)*25.5,12+np.sin(t)*8.8;marks|=p.box(round(x)-2,round(y)-1,4,1)|p.box(round(x)-1+(j%2)*2,round(y)-1,1,3)|p.box(round(x)+1-(j%3),round(y)+1,2,1)
+        inner=(p.ell(31,12,15,5)&~c)
+        if lit: p.glow(marks&o,'b4ecff');p.glow(inner,'58b8f8');return
+        k=o|p.ell(31,15,30,10.5);p.put(k,'stone',2.4,True);p.edge(k);p.put(o,'stone',3.7);p.add(o&(p.Y<8),.6);p.add(o&(p.X>44),-.6);p.put(o&~i&(np.abs(((a/(np.pi/4))%1)-.5)>.47),'stone',2.6)
+        p.put(p.ell(31,12,22,7.6)&~i,'stone',2.6);p.put(i,'stone',2.8);p.put(inner,'blue',3);p.put(c,'stone',3.4);p.put(marks&o,'blue',3)
+        for x,y in((9,9),(50,18),(22,20),(40,4)): p.add(p.box(x,y,3,1)&o,-1.2)
+    return P_(63,27,f)
 def altar(p):
     for i,(r,y) in enumerate(((36,66),(30,62),(23,58))): k=p.ell(37,y,r,6-i*.6)|p.box(37-r,y,2*r+1,4)|p.ell(37,y+4,r,5-i*.6);p.put(k,'stone',4.4,True);p.put(p.ell(37,y,r,6-i*.6),'stone',5.8);p.put(k&(p.Y==y+6),'gold',4.8)
     def cr(x,y,w,h): p.put(p.poly([(x,y-h),(x+w,y-h*.62),(x+w*.6,y),(x-w*.6,y),(x-w,y-h*.62)]),'blue',5.4,True);p.put(p.poly([(x,y-h+1),(x-w+1,y-h*.6),(x-w*.5,y-1),(x-1,y-1)]),'blue',6.6);p.put(p.poly([(x+w*.4,y-h*.6),(x+w,y-h*.62),(x+w*.6,y),(x+w*.3,y)]),'blue',4.2);p.put(p.box(int(x-w*.4),int(y-h*.7),1,int(h*.35)),'blue',7)
@@ -386,7 +398,7 @@ def everything(O,stills):
     with Ex(3) as ex: R=dict(zip([k for k,_ in J],ex.map(one,J)))
     R.update(st_sky=sky(),st_far=far(),st_vista=vista(),tt_sky=tsky(),f_horse0=critters.horse(0),f_horse1=critters.horse(1));R.update({f"st_cloud{i}":c for i,c in enumerate(clouds())});R.update({"f_"+k:P_(*v) for k,v in PROPS.items()})
     im=Image.new("RGBA",(88,90));im.paste(R["f_fountain"].crop((0,0,88,66)),(0,24));s=critters.statue();im.alpha_composite(s,(34,46-s.height));R["f_fountain"]=im
-    L,pts=lamp();everything.lamp=pts;R.update(f_armour=critters.armour(),f_table0=table(0),f_table1=table(1),f_table2=table(2),f_counter=counter(111,25,5,'blue'),f_acounter=counter(67,24,3,'violet',True),f_stall0=stall(0),f_stall1=stall(1),f_stall0b=stall(0,True),f_stall1b=stall(1,True),f_pigeon=critters.pigeon(),f_cat=cat(),f_fire=fire(),f_lamp=L,f_lens=lens(),f_fore=fore())
+    L,pts=lamp();everything.lamp=pts;R.update(f_ring=ring(False),f_ring_on=ring(True),f_armour=critters.armour(),f_table0=table(0),f_table1=table(1),f_table2=table(2),f_counter=counter(111,25,5,'blue'),f_acounter=counter(67,24,3,'violet',True),f_stall0=stall(0),f_stall1=stall(1),f_stall0b=stall(0,True),f_stall1b=stall(1,True),f_pigeon=critters.pigeon(),f_cat=cat(),f_fire=fire(),f_lamp=L,f_lens=lens(),f_fore=fore())
     R={k:up(v) for k,v in R.items()};R["f_halo"]=halo();return R
 if __name__=="__main__":
     import sys,json,base64,io,time;out_=sys.argv[1];P=json.load(open("../.cache/art.json"))["pics"];O={k:Image.open(io.BytesIO(base64.b64decode(v.split(",")[1]))).convert("RGBA") for k,v in P.items()}
