@@ -9,14 +9,21 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   bite(){return this.mode==='run'?1+this.run.idx*.12:1},
   mercy(){return 1-Math.min(.2,(Save.data.runs-Save.data.wins)*.02)},
   // ---- camp in front of the guild
-  camp(){this.mode='camp';this.phase='idle';this.fresh();Town.dawn();Town.hall();UI.banner('冒险家协会',`冒险者等级 ${DATA.stages.ranks[Save.data.rank]}`)},
+  camp(){this.mode='camp';this.phase='idle';this.fresh();const o=Save.data.run;if(o&&o.run.idx<0){for(const k of['meal','bounty','card'])if(o.run[k])this.run[k]=o.run[k];refresh();P.hp=ST.maxHp}Town.dawn();Town.hall();UI.banner('冒险家协会',`冒险者等级 ${DATA.stages.ranks[Save.data.rank]}`)},
   /** a new outing: empty pockets, full life, the two chosen spirits */
   fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'flask',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.banner=0;P.shield=0;P.charges=2},
   enter(x=24){Object.assign(P,{blink:null,home:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.y=clamp(P.y-118,0,W.h-VH);Input.clear()},
+  // ---- an outing outlives the page: it is written down at every door, and struck out when it ends (bank). What comes back is the moment he walked in
+  keep(){if(this.silent||Studio.on)return;Save.data.run=JSON.parse(JSON.stringify({len:STAGE().path.length,run:this.run,stat:this.stat,hp:P.hp,spirits:P.spirits,cur:P.cur,cds:P.cds,swapCd:P.swapCd}));Save.write()},
+  /** the outing waiting to be taken up again, if there is one that still fits the game as it is now */
+  kept(){const o=Save.data.run;if(!o||!o.run||!(o.run.idx>=0))return null;if(o.len===STAGE().path.length&&o.hp>0&&o.spirits.length&&o.spirits.every(s=>DATA.spirits.spirits[s.id]))return o;Save.data.merit+=o.run.merit||0;Save.data.run=null;Save.write();return null},
+  where(o){const N=STAGE().path[o.run.idx];return N.type==='boss'?FOE(N.boss).name:N.name},
+  resume(){const o=this.kept();if(!o)return this.camp();const c=JSON.parse(JSON.stringify(o)),has=(L,id)=>L.some(x=>x.id===id);this.fresh();Object.assign(this.run,c.run);this.stat={...this.stat,...c.stat};this.run.gear=this.run.gear.filter(id=>has(DATA.items.items,id));if(!this.run.tool||!has(DATA.tools.tools,this.run.tool.id))this.run.tool={id:'flask',cd:0};
+    P.spirits=c.spirits;P.cur=Math.min(c.cur||0,P.spirits.length-1);P.cds=(c.cds||[]).map(x=>x||[0,0,0]);P.swapCd=c.swapCd||0;refresh();P.hp=Math.min(c.hp,ST.maxHp);this.mode='run';this.begin(STAGE().path[this.run.idx])},
   // ---- moving on
   next(reward){if(this.mode==='camp'){this.mode='run';P.hp=ST.maxHp;this.stat.dmg=0;P.charges=2;Save.data.runs++;Save.write()}const R=this.run;R.idx++;R.reward=reward;this.begin(STAGE().path[R.idx])},
   /** walk into a room of the path. o: room, waves, mirror to have them chosen instead of drawn */
-  begin(N,o={}){const R=this.run;this.node=N;let r=o.room||pick(N.rooms);if(!o.room&&N.rooms.length>1)while(r===R.lastRoom)r=pick(N.rooms);R.lastRoom=r;W.load(r,o.mirror??(N.type==='fight'&&Math.random()<.5));this.boss=null;this.enter();UI.fade();
+  begin(N,o={}){const R=this.run;this.node=N;let r=o.room||pick(N.rooms);if(!o.room&&N.rooms.length>1)while(r===R.lastRoom)r=pick(N.rooms);R.lastRoom=r;W.load(r,o.mirror??(N.type==='fight'&&Math.random()<.5));this.boss=null;this.enter();UI.fade();this.keep();
     if(N.type==='fight'){this.waves=(o.waves||pick(N.waves)).map(w=>[...w]);this.wave=0;this.phase='fight';this.pause=.7;Sound.play('field');if(!Studio.on)UI.banner(N.name||STAGE().name,N.sub||'')}
     else if(N.type==='boss'){this.phase='boss';const e=spawn(N.boss,W.w*.68,W.groundAt(W.w*.68));e.dir=-1;this.boss=e;Sound.play('boss');const hail=()=>UI.banner(e.d.name,N.title,true);if(N.before&&this.tells('before '+N.boss))UI.tale(N.before,hail,'开战');else hail()}
     else{this.phase='idle';this.shop();this.exits();Sound.play('calm');UI.banner(N.name,N.sub)}},
@@ -52,6 +59,6 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   shop(){const y=150,R=this.run;W.things.push({x:78,y,r:0,draw(){sprite('npc_merchant',(W.t*6|0)%6,78,y)}});this.gearSet(135,3,60);
     const potion=40;W.things.push({x:188,y,r:14,draw(){stamp('rw_heart',182,y-20+Math.sin(W.t*3)*1.5)},label:()=>['热汤和绷带',`恢复 40 点生命`,potion],use(){if(R.gold<potion)return UI.no('金币不够');if(P.hp>=ST.maxHp)return UI.no('生命已满');R.gold-=potion;R.bought=true;healHero(40);Sound.fx('pick');Game.take(this)}});
     Tools.put(Tools.any(),238,45);this.stone(322,75)},
-  bank(){Save.data.merit+=this.run.merit;Save.data.best=Math.max(Save.data.best,this.run.idx+1);Save.write()},
+  bank(){Save.data.run=null;Save.data.merit+=this.run.merit;Save.data.best=Math.max(Save.data.best,this.run.idx+1);Save.write()},
   died(){if(Studio.end(false))return;this.phase='dead';this.bank();W.zones.push({t:0,life:1.7,step:z=>{if(z.t>1.6&&!z.d){z.d=1;UI.summary(false)}}});Sound.play(null)},
   won(){if(Studio.end(true))return;this.phase='won';this.run.merit+=20;const up=Save.data.rank<STAGE().rank;if(up)Save.data.rank=STAGE().rank;Save.data.wins++;Bounty.win();this.bank();const tell=()=>{Sound.play('calm');Sound.fx('win');UI.summary(true,up)};if(this.silent)tell();else Finale.play(tell)}};

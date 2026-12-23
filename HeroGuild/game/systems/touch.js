@@ -24,7 +24,7 @@ const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch')this.show(true)},true);addEventListener('keydown',e=>{if(e.isTrusted&&actionOf(e.code))this.show(false)},true);
     // phones only let sound begin when the finger is lifted
     addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;Sound.start();if(!this.asked&&Full.able&&!Full.on&&!Full.app){this.asked=true;Full.go()}},true);
-    $('film').addEventListener('pointerdown',()=>{if(!Finale.on||Finale.t<.5)return;if(performance.now()-(this.leave||0)<2500)Finale.close();else{this.leave=performance.now();$('skip').textContent='再点一下跳过'}});
+    $('film').addEventListener('pointerdown',()=>{if(!Finale.on||Finale.t<.5)return;if(Finale.t>FILM.TEASE||performance.now()-(this.leave||0)<2500)Finale.leave();else{this.leave=performance.now();$('skip').textContent='再点一下跳过'}});
     for(const k of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(k,()=>{UI.fit();Opening.fit()});
     if(matchMedia('(pointer:coarse)').matches)this.show(true)},
   show(v){if(v===this.on||v&&Studio.on)return;this.on=v;document.body.classList.toggle('touch',v);$('skip').textContent=v?'点一下跳过':'按任意键跳过';if(!v)this.free()},
