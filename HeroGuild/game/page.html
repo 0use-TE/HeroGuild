@@ -1,5 +1,4 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="勇者协会"><meta name="theme-color" content="#0b0912"><title>勇者协会</title><style>
-/*FONTS*/
 /* everything is measured in interface pixels: 640x360 of them, one --p each */
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}i,em{font-style:normal}
 body{background:#0b0912;color:#f4ecdc;height:100vh;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none}.box{touch-action:pan-y}
@@ -76,14 +75,13 @@ button:focus:not(:disabled)::before{content:"";position:absolute;left:calc(var(-
 /* a fingertip is wider than a mouse pointer: taller buttons, and a little ground around each that also counts */
 body.touch #menu .box button:not(.up):not(.tarot):not(.tabs *):not(nav *){line-height:calc(var(--p)*22)}body.touch #menu button::after{content:"";position:absolute;inset:calc(var(--p)*-4) calc(var(--p)*-4)}/* with thumbs at the bottom, who he is moves to the top, and the buttons themselves show the skills */
 .touch #boss{top:auto;bottom:calc(var(--p)*30)}.touch #toast{bottom:34%}
-#load{position:absolute;inset:0;display:grid;place-items:center;background:#0b0912}
 @keyframes appear{0%{opacity:0}}
 /*LOOK*/
-</style></head><body><main id="stage"><canvas id="view" width="320" height="180" role="img" aria-label="游戏画面"></canvas>
+</style></head><body><!--LOAD--><main id="stage"><canvas id="view" width="320" height="180" role="img" aria-label="游戏画面"></canvas>
 <div id="pain"></div><div id="hud" hidden><div id="path"></div><div id="lesson"></div><div id="boss" hidden><div id="bossbg"></div><div id="bosstrail"></div><div id="bossfill"></div><div id="bossguard"></div><div id="bossname"></div></div>
 <div id="plate"><div id="who"><img id="face1" alt=""></div><div id="second"><img id="face2" alt=""><div id="swapcd"></div><kbd>Q</kbd></div><div id="hpbar"><div id="hptrail"></div><div id="hpfill"></div><div id="hpnum"></div></div><div id="dash"></div><div id="skills"></div><div id="pot"></div></div>
 <div id="corner"><div id="purse"></div><canvas id="map" hidden></canvas></div><div id="gear"></div><div id="tip"></div></div>
-<div id="banner"></div><div id="toast" role="status"></div><div id="menu" hidden></div><div id="film" hidden><canvas id="reel"></canvas><div id="talk"><canvas id="face" width="24" height="24"></canvas><p><span id="name"></span><span id="say"></span></p></div><div id="unmute">点这里打开声音（M）</div><div id="skip">按任意键跳过</div></div><div id="load">载入中</div></main><div id="touch" hidden></div><div id="t_pause" hidden role="button" aria-label="暂停"></div><div id="t_full" role="button" aria-label="全屏"></div><div id="turn" hidden><u></u><p>把手机横过来玩</p><button id="turnfull" type="button">全屏</button></div><div id="fulltip" hidden><p>这个浏览器不让网页自己全屏。<br>点「分享」→「添加到主屏幕」，<br>再从桌面图标打开，就是全屏了。<br>（图标里的存档和浏览器里的是分开的）</p><p>点一下关闭</p></div><aside id="studio" hidden></aside>
-<script>/*PHASER*/</script><script>/*DATA*/</script><script>
+<div id="banner"></div><div id="toast" role="status"></div><div id="menu" hidden></div><div id="film" hidden><canvas id="reel"></canvas><div id="talk"><canvas id="face" width="24" height="24"></canvas><p><span id="name"></span><span id="say"></span></p></div><div id="unmute">点这里打开声音（M）</div><div id="skip">按任意键跳过</div></div></main><div id="touch" hidden></div><div id="t_pause" hidden role="button" aria-label="暂停"></div><div id="t_full" role="button" aria-label="全屏"></div><div id="turn" hidden><u></u><p>把手机横过来玩</p><button id="turnfull" type="button">全屏</button></div><div id="fulltip" hidden><p>这个浏览器不让网页自己全屏。<br>点「分享」→「添加到主屏幕」，<br>再从桌面图标打开，就是全屏了。<br>（图标里的存档和浏览器里的是分开的）</p><p>点一下关闭</p></div><aside id="studio" hidden></aside>
+<!--DATA--><script>
 /*GAME*/
 </script></body></html>

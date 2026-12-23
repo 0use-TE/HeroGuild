@@ -34,18 +34,37 @@ for a,b in(("TR.forEach(","[].forEach("),("const DRUM=(a,b,q,pat)=>{","const DRU
 AUDIO=dict(at=json.load(open(HERE+"/audio/audio.json")),mp3={os.path.basename(p)[:-4]:base64.b64encode(open(p,"rb").read()).decode() for p in sorted(glob.glob(HERE+"/audio/*.mp3"))})
 ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/skills.js","systems/player.js","systems/arts.js","systems/enemies.js","systems/feel.js","systems/tools.js","systems/slinger.js","systems/view.js","systems/town.js","systems/hall.js","systems/run.js","systems/ui.js","systems/menu.js","systems/studio.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
-h=rd("page.html").replace("/*DATA*/","const DATA="+json.dumps(data,ensure_ascii=False)+";const SRC="+json.dumps(PICS)+";const AUDIO="+json.dumps(AUDIO)+";").replace("/*GAME*/",js)
+h=rd("page.html").replace("/*GAME*/",js)
 txt="".join(map(chr,range(33,127)))+"".join(c for c in rd("page.html")+js+json.dumps(data,ensure_ascii=False) if ord(c)>127 and ord(c)<0xffff)
 font=lambda n,*a:"@font-face{font-family:%s;src:url(data:font/ttf;base64,%s)}"%(n,base64.b64encode(pixelfont.make(txt,*a)).decode())
 N="/usr/share/fonts/opentype/noto/NotoSansCJK-"
 import re
 h=h.replace("/*LOOK*/",re.sub(r"(?<![\w#.-])(-?\d+(?:\.\d+)?)u\b",r"calc(var(--p)*\1)",rd("look.css")))
-h=h.replace("/*PHASER*/",rd("vendor/phaser.min.js")).replace("/*FONTS*/",font("HG",12,N+"Regular.ttc",118)+font("HGB",16,N+"Bold.ttc",140))
+# a picture and a bar first, then everything heavy in small pieces: a browser shows and runs a page as it comes in, and after every piece the bar moves on
+def pieces(size=120000):
+    yield "<script>const DATA="+json.dumps(data,ensure_ascii=False)+";const SRC={},AUDIO="+json.dumps(dict(at=AUDIO["at"],mp3={}))+";</script>"
+    yield "<style>"+font("HG",12,N+"Regular.ttc",118)+"</style>";yield "<style>"+font("HGB",16,N+"Bold.ttc",140)+"</style>"
+    yield "<script>"+rd("vendor/phaser.min.js")+"</script>"
+    row,n=[],0
+    for where,L in(("SRC",PICS),("AUDIO.mp3",AUDIO["mp3"])):
+        for k,v in L.items():
+            for i in range(0,len(v),size):
+                row.append(f"{where}[{json.dumps(k)}]{'+=' if i else '='}{json.dumps(v[i:i+size])}");n+=len(row[-1])
+                if n>=size: yield "<script>/*piece*/"+";".join(row)+"</script>";row,n=[],0
+    if row: yield "<script>/*piece*/"+";".join(row)+"</script>"
+def front():
+    """the title's own picture, put together once and small"""
+    I=lambda k:Image.open(io.BytesIO(base64.b64decode(PICS[k].split(",")[1]))).convert("RGBA");c=I("tt_sky").crop((10,0,650,360))
+    for k,x,y in(("tt_cloud0",0,232),("tt_valley",-30,0),("tt_cloud1",0,292),("tt_crag",330,170)): m=I(k);c.alpha_composite(m.crop((max(0,-x),0,min(m.width,640-x),min(m.height,360-y))),(max(0,x),y))
+    return uri(c.convert("RGB").quantize(128,dither=0))
+P=list(pieces());whole=sum(map(len,P))+len(js);at=0;out=[]
+for p in P: at+=len(p);out.append(p+f"<script>Loading.at({min(99,at*100//whole)})</script>")
+h=h.replace("<!--LOAD-->",rd("load.html").replace("/*BACK*/",front()).replace("/*LOGO*/",PICS["ui_logo"])).replace("<!--DATA-->","\n".join(out)).replace("\n</script></body>","\nLoading.at(100);\n</script></body>")
 # game-test.html is the same game plus the automatic player: bot(20) in the console
 # a page that cannot even be parsed never replaces the last good one
 import re,shutil,subprocess
 if shutil.which("node"):
-    for s in re.findall(r"<script>(.*?)</script>",h,re.S):
+    for s in re.findall(r"<script>(?!/\*piece|Loading\.at)(.*?)</script>",h,re.S):
         r=subprocess.run(["node","--check","-"],input=s,capture_output=True,text=True)
         if r.returncode: sys.exit("script error, nothing written:\n"+"\n".join(l[:300] for l in r.stderr.splitlines()[:6]))
 for name,page in(("game",h),("game-test",h[:h.rindex("</body>")]+"<script>"+rd("tools/bot.js")+"</script></body></html>")): open(HERE+f"/../{name}.html","w",encoding="utf8").write(page)

@@ -12,10 +12,10 @@ function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return
 const draw=()=>{g.begin();g.setTransform(2,0,0,2,0,0);paint();g.end()};
 function loop(now){Touch.step();const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film')return}if(Finale.on){Finale.film(d);Sound.step();if(Finale.on)return}acc+=d*Studio.speed;while(acc>=DT){step();acc-=DT}draw();Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
 // ---- Phaser runs the clock and the picture. Sound, keys and text have their own modules, so its own are left off
-class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Studio.on?Studio.open():document.documentElement.dataset.start==='menu'?Opening.menu():Opening.play()}update(){loop(performance.now())}}
+class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Studio.on?Studio.open():document.documentElement.dataset.start==='menu'?Opening.menu():Opening.play();this.game.events.once('postrender',()=>Loading.done())}update(){loop(performance.now())}}
 const CONFIG={type:document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl')?Phaser.WEBGL:Phaser.CANVAS,canvas:cv,width:VW,height:VH,pixelArt:true,backgroundColor:'#0b0912',banner:false,audio:{noAudio:true},input:{keyboard:false,mouse:false,touch:false,gamepad:false},render:{preserveDrawingBuffer:true},scale:{mode:Phaser.Scale.NONE},scene:Play};
 Save.load();UI.fit();Touch.setup();addEventListener('resize',()=>{UI.fit();Opening.fit()});
 // browsers keep a page silent until it is touched
 for(const n of['pointerdown','keydown'])addEventListener(n,()=>Sound.start(),{once:true,capture:true});
-Promise.all([loadAll(),document.fonts.load('12px HG','勇'),document.fonts.load('16px HGB','勇')]).then(()=>{UI.setup();$('load').hidden=true;P.spirits=Save.data.team.map(id=>({id}));ST=statsOf();new Phaser.Game(CONFIG)}).catch(e=>{$('load').textContent='素材没有载入成功，请刷新页面。';console.error(e)});
+Promise.all([loadAll(),document.fonts.load('12px HG','勇'),document.fonts.load('16px HGB','勇')]).then(()=>{UI.setup();P.spirits=Save.data.team.map(id=>({id}));ST=statsOf();new Phaser.Game(CONFIG)}).catch(e=>{Loading.fail('素材没有载入成功，请刷新页面');console.error(e)});
 window.guildGame={View,Touch,Full,Opening,Studio,Title,Hall,Town,P,W,Game,Save,UI,Input,step,draw,cam,spawn,refresh};

@@ -1,0 +1,12 @@
+<div id="load"><style>
+/* stands before everything heavy in the page, so that it is on the screen while the rest is still on its way. Nothing here may need the game, its fonts or its styles */
+#load{position:fixed;inset:0;z-index:9;background:#070716 url(/*BACK*/) 60% 50%/cover;image-rendering:pixelated;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f4ecdc;font:bold 16px/1.5 "Noto Sans CJK SC","PingFang SC",sans-serif;text-align:center;text-shadow:1px 0 #0b0912,-1px 0 #0b0912,0 1px #0b0912,0 -1px #0b0912,0 0 6px #0b0912,0 0 6px #0b0912}
+#load img{width:min(66vw,110vh,572px);image-rendering:pixelated}#loadbar{width:min(66vw,420px);height:14px;margin:5vh 0 10px;border:2px solid #c8923c;background:#0e0a14;box-shadow:0 0 0 2px #0e0a14;padding:2px}#loadbar i{display:block;height:100%;width:0;background:#e8a840;box-shadow:inset 0 2px #ffe08c}
+</style><img alt="勇者协会" src="/*LOGO*/"><div id="loadbar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="loadsay">正在下载　0%</div></div><script>
+// the page calls Loading.at() between its pieces, as they arrive
+const Loading={n:0,t:Date.now(),say(s){document.getElementById('loadsay').textContent=s},
+  at(n){this.n=n;this.t=Date.now();const b=document.getElementById('loadbar');b.firstChild.style.width=n+'%';b.setAttribute('aria-valuenow',n);this.say(n<100?'正在下载　'+n+'%':'下载完成，正在打开')},
+  done(){clearInterval(this.slow);document.getElementById('load').hidden=true},fail(s){clearInterval(this.slow);this.say(s)}};
+Loading.slow=setInterval(()=>{if(Loading.n<100&&Date.now()-Loading.t>12000)Loading.say('网络有点慢，还在下载　'+Loading.n+'%')},1000);
+addEventListener('load',()=>{if(!window.guildGame)Loading.fail('没有下载完整，请刷新页面')});
+</script>
