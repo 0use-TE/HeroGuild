@@ -68,10 +68,8 @@ def skills():
     def f(I): I.part(moon(9,13,13,-6,11.5),BLUE);I.part(poly((1,24),(3,22),(20,7),(25,1),(20,9),(4,25)),STEEL)
     mk("break",'a04a34','240e14',f)
     def f(I):
-        for y,a,b in((8,0,5),(13,0,4),(18,0,6)): I.part(line([(a,y),(b,y)],1.3),BLUE,False)
-        I.part(poly((6,21),(6,11),(9,5),(14,3),(19,6),(21,11),(21,15),(16,15),(16,22)),STEEL);I.part(poly((13,3),(15.4,3),(15.4,15),(13,15)),GOLD,False);I.part(poly((16,11),(21,11),(21,13),(16,13)),IRON,False)
-        I.part(poly((25,4),(22.6,8.6),(25,9.4),(22.8,12),(25,14),(22.8,16),(25,21),(26,21),(26,4)),FIRE,False)
-    mk("ram",'5a6c8c','161a2c',f)
+        for x,h,r in((1,9,BLUE),(7,14,BLUE),(14,21,STEEL)): I.part(poly((x,24),(x+h*.42,24-h*.62),(x+h*.5+1,24-h),(x+h*.42+4,24-h*.5),(x+4,24)),r)
+    mk("march",'5a6c8c','161a2c',f)
     def f(I): I.part(poly((1,23),(17,8),(25,2),(18,11)),VIO);I.part(poly((2,4),(9,8),(24,23),(14,16)),BLUE);I.part(disc(13,13,3),('ffffff',)*5,False)
     mk("flash",'5c34a0','140c2c',f)
     def f(I): I.part(arc(8,13,11,-68,68,2.6),WOOD);I.part(line([(12,3.2),(5,13),(12,22.8)],.9),STEEL,False);arrow(I,3,13,25,13,2,6)

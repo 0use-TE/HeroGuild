@@ -24,7 +24,7 @@ function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.
   if(P.hp<=0&&ST.revive&&!Game.run.risen){Game.run.risen=true;P.hp=Math.round(ST.maxHp*.4);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('星尘盐让你又站了起来');return true}
   if(P.hp<=0){P.hp=0;endAct(true);P.dead=true;P.anim=0;P.vx=0;Sound.fx('die');Game.died();return true}
   if(ST.has('thorn')){blast(P.x,P.y-9,42,24,{kb:130});dotRing(P.x,P.y-9,40,'#9aa8b8',30,.8);spark(P.x,P.y-9,16,['#eef2f6','#9aa8b8'],170,.3)}if(ST.has('frostmail'))for(const f of W.foes)if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<52+f.d.body[2])chill(f,1.5);
-  if(!P.act||P.act.kind==='combo'){endAct(true);P.push={vx:dir*130,t:.12};P.stun=.18}return true}
+  if(!P.act||P.act.kind==='combo'||drawing()){endAct(true);P.push={vx:dir*130,t:.12};P.stun=.18}return true}
 const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.frames[P.act.i]]*P.dir:0;
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
 function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};P.dash=null}
@@ -33,27 +33,37 @@ const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0);
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:12*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
+  // a bow: the string goes back for as long as the key is down, and he may turn and creep along meanwhile. The skill only counts as used once the arrow is off
+  if(drawing()){const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(mv)P.dir=mv;a.pull+=dt;if(!a.full&&a.pull>=a.def.full){a.full=true;Sound.fx('shine');spark(P.x+P.dir*11,P.y-7,8,['#ffffff','#fff2b8'],70,.25)}
+    if(a.i===a.def.hold){if(!Input.held('skill'+(a.slot+1))){a.loosed=true;a.i++;a.t=0;a.fresh=true;(P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]))[a.slot]=a.def.cd*(1-ST.cd);blessing()}return}}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
   a.t+=dt;const ms=msOf(a.def)[a.i]/1000;if(a.t>=ms){a.t-=ms;if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
 /** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour and all skills ready */
-function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0,0];P.swapCd=SWAP-ST.swap;P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
+function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();P.chain=null;leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0,0];P.swapCd=SWAP-ST.swap;P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
   const c=Q(P.spirit().id).color,x=P.x,y=P.y-9,ice=ST.has('frostring'),r1=ice?64:34;spark(x,y,26,[c,'#ffffff','#9cd4ff'],140,.45);W.zones.push({t:0,life:.28,draw(z){const r=z.t/.28*r1;g.globalAlpha=1-z.t/.28;g.fillStyle=ice?'#7cc4f0':c;for(let i=0;i<28;i++){const a=i/28*6.283;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),2,2)}g.globalAlpha=1}});
   if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=e.d.boss?1.2:1.8;spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}Sound.fx('swap');return true}
 /** may this skill be pressed a second time, although it is cooling down? */
-const canReturn=i=>{const s=SP(P.spirit().id).skills[i];return !!(s&&s.again&&P.home&&P.home.slot===P.cur)};
-function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;if(canReturn(i)){begin(s.again,'skill');return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;c[i]=s.cd*(1-ST.cd);begin(s,'skill');P.act.slot=i;
-  if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,20,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}return true}
+const canReturn=i=>!!nextOf(i);
+/** what a second press would do: go back to where he came from, or strike the next blow of a chain. A chain waits `window` seconds after each blow */
+const nextOf=i=>{const s=SP(P.spirit().id).skills[i],c=P.chain;return !s?null:s.again&&P.home&&P.home.slot===P.cur?s.again:s.chain&&c&&c.slot===P.cur&&c.skill===i?s.chain[c.n]:null};
+/** is he standing there with the bow drawn? */
+const drawing=()=>!!(P.act&&P.act.pull!==undefined&&!P.act.loosed);
+function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;const next=nextOf(i);if(next){begin(next,'skill');if(s.chain){P.act.link=i;const c=P.chain;c.queued=false;c.t=s.window;if(++c.n>=s.chain.length)P.chain=null}return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;begin(s,'skill');P.act.slot=i;if(s.hold!==undefined){P.act.pull=0;return true}c[i]=s.cd*(1-ST.cd);if(s.chain){P.act.link=i;P.chain={slot:P.cur,skill:i,n:0,t:s.window}}blessing();return true}
+/** a trinket that answers every skill */
+function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,20,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}}
 /** the burning trail behind a dash */
 function fireTrail(){const D=[],hit=new Map;W.zones.push({t:0,life:1.5,back:true,step(z){if(z.t<.24&&P.dash&&(!D.length||Math.abs(D.at(-1)[0]-P.x)>7))D.push([P.x,under(P.x,P.y)]);for(const f of W.foes)if(f.hp>0&&z.t-(hit.get(f)??-9)>.4&&D.some(([x,y])=>Math.abs(f.x-x)<f.d.body[2]+4&&f.y>y-22&&f.y<y+6)){hit.set(f,z.t);hurtFoe(f,6,{by:'left',fire:true})}},
   draw(z){const k=clamp((1.5-z.t)*2,0,1);D.forEach(([x,y],i)=>{const h=Math.round((7+Math.sin(z.t*22+i*2)*3)*k);for(const[c,w,q]of[['#a83c28',6,1],['#f0803c',4,.75],['#ffd070',2,.45]]){g.fillStyle=c;g.fillRect(Math.round(x-w/2),Math.round(y-h*q),w,Math.max(1,Math.round(h*q)))}})}})}
 function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=null;P.anim+=dt;P.vx=0;moveBody(P,dt);return}
-  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.comboT-=dt;P.stun=(P.stun||0)-dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
+  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.comboT-=dt;if(P.chain&&P.act?.link===undefined&&(P.chain.t-=dt)<=0)P.chain=null;P.stun=(P.stun||0)-dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
   if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt*2)}
   if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge>.85){P.recharge=0;P.charges++}}else P.charges=ST.dashes;
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
   if(free&&!locked){
-    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};P.charges--;P.recharge=0;P.inv=Math.max(P.inv,.24);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail()}
+    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;P.inv=Math.max(P.inv,.24);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail()}
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
+    // pressed while the last blow is still falling: remembered, and struck right after it
+    if(P.chain&&P.act?.link===P.chain.skill&&Input.hit('skill'+(P.chain.skill+1),.3))P.chain.queued=true;if(P.chain&&P.chain.queued&&!P.act&&!P.dash){if(mv)P.dir=mv;useSkill(P.chain.skill)}
     for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1),.22)){if(mv)P.dir=mv;useSkill(i)}}
   P.coyote=P.on?.09:P.coyote-dt;if(P.on)P.air=1;
   // a press that cannot be answered yet is left waiting, so one made just before landing still jumps
@@ -77,4 +87,5 @@ function drawHero(){if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!P.act&&!P.dash&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
   sprite(k,f,P.x,P.y-lift(k),{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
+  if(drawing()&&P.act.full&&(P.anim*5|0)%2){const x=Math.round(P.x+P.dir*11),y=Math.round(P.y)-7;g.fillStyle='#fff2b8';g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5);g.fillStyle='#ffffff';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}
   if(ST.has('guard')&&P.shield<=0){g.fillStyle='rgba(200,220,240,.7)';for(let i=0;i<14;i++){const a=i/14*6.283+P.anim;g.fillRect(Math.round(P.x+Math.cos(a)*13),Math.round(P.y-9+Math.sin(a)*13),1,1)}}}

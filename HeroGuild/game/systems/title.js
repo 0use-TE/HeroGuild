@@ -9,7 +9,8 @@ const Title={t:0,m:99,px:0,py:0,tx:0,ty:0,
     if(this.m<.6)return;if(this.m<SLAM)this.land();this.m=Math.max(this.m,2);$('menu').classList.add('now');this.focus()},
   focus(){const b=$('menu').querySelector('button');if(b&&UI.modal==='title')b.focus()},
   land(){if(bus)bus.gain.value=1;Sound.fx('title');Sound.play('title',.06,TUTTI);shake(5);for(let i=0;i<70;i++)parts.push({x:UI.lx/2+rnd(-72,72),y:UI.ly/2+rnd(-14,14),vx:rnd(-90,90),vy:rnd(-110,20),t:rnd(.4,1.1),life:1,c:pick(['#fff','#ffd98a','#f0a040','#ffe9b0']),grav:130,size:1})},
-  step(dt){const a=this.m;this.t+=dt;this.m+=dt;this.px=lerp(this.px,this.tx,.05);this.py=lerp(this.py,this.ty,.05);stepFx(dt);if(a<SLAM&&this.m>=SLAM)this.land();if(a<2&&this.m>=2)this.focus()},
+  // the menu runs its own clock, so the jolt of the landing logo has to be let die down here
+  step(dt){const a=this.m;stepShake(dt);this.t+=dt;this.m+=dt;this.px=lerp(this.px,this.tx,.05);this.py=lerp(this.py,this.ty,.05);stepFx(dt);if(a<SLAM&&this.m>=SLAM)this.land();if(a<2&&this.m>=2)this.focus()},
   draw(){const t=this.t,still=calm,k=still?1:clamp((this.m-.35)/1.5,0,1),rise=Opening.mode==='bridge'?CLIMB-Math.round(Opening.height(this.m+BRIDGE)):0,up=rise||Opening.bridged?0:(1-k)**3,X=still?0:this.px,Y=still?0:this.py,q=still?0:cam.shake,sx=rnd(-1,1)*q*.8,sy=rnd(-1,1)*q*.8,put=(n,x,y)=>g.drawImage(IMG[n],Math.round(x),Math.round(y));
     g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.translate(Math.round(sx),Math.round(sy));
     g.save();g.translate(0,-Math.round(rise*.25));const mx=478-X*3,my=150-Y*2;put('tt_sky',-10-X*3,-Y*2);g.fillStyle='#070716';if(Y<0||sy>0)g.fillRect(-9,-9,658,9+Math.max(0,-Y*2));
