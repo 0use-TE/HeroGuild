@@ -7,9 +7,9 @@ const met=n=>!n.need||Save.data.slain.includes(n.need);
 // a quaver, a pair, a crotchet; each cell once: [x, y, 1 gold | 0 ink around it]
 const NOTES=['..#..|..##.|..#.#|..#..|###..|###..','.######|.######|.#....#|.#....#|##...##|##...##','..#|..#|..#|..#|###|###'].map(s=>{const R=s.split('|'),on=(x,y)=>(R[y]||'')[x]==='#',o=[];for(let y=-1;y<=R.length;y++)for(let x=-1;x<=R[0].length;x++){if(on(x,y))o.push([x,y,1]);else if([-1,0,1].some(a=>[-1,0,1].some(b=>on(x+a,y+b))))o.push([x,y,0])}return o});
 const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
-  /** how far the camera has slid the layer at depth y. Every layer moves by whole pixels (two of these units), and what stands still adds a fixed distance to its own layer,
-   *  so it can never tremble against the wall or floor behind it. What walks (`live`) is rounded once, as a whole, or it would tremble on the screen instead */
-  shift(y){return 2*Math.round((320-((cam.x+160)*2-this.w)*dscale(y))/2)},
+  /** where the camera has slid the layer at depth y, in whole pixels (two of these units). The wall comes first, and every nearer layer is the wall plus its own extra slide:
+   *  so things only ever drift one way against the wall, and what stands still never trembles on its own floor. What walks (`live`) is rounded once, as a whole, to be steady on the screen */
+  shift(y){const m=this.w/2-cam.x-160;return 2*(Math.round(160+m*.84)+Math.round(m*(dscale(y)-.84)))},
   sx(x,y,live){return live?2*Math.round((320+(x-cam.x-160)*2*dscale(y))/2):this.shift(y)+2*Math.round((x*2-this.w)*dscale(y)/2)},
   open(id,x,y){const H=this.H=DATA.places[id];this.w=H.w;x=x||H.start[0];y=y||H.start[1];this.props=H.props.filter(met).map(p=>({...p,lay:p.y<119?112:p.y}));   // what leans on the wall moves with the wall
     this.block=H.block.concat(this.props.filter(p=>p.hw).map(p=>[p.x,p.y-(p.hd||3),p.hw,(p.hd||3)+1,p]));
