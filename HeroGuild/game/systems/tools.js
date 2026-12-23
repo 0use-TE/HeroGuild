@@ -27,13 +27,15 @@ const Tools={
 function chill(f,t){if(f.hp<=0||f.d.dummy)return;f.freeze=Math.max(f.freeze,f.d.boss?t*.5:t);spark(f.x,f.y-8,8,['#e4f8ff','#7cc4f0'],70,.4)}
 // ---- hearts: the only thing that gives life back. They fall from whoever is beaten, lie where they land, and are taken by touching them; with full life they stay for later
 const Heart={
-  N:9,
+  // what one gives back: from a foe or a boss's lost quarter, for a beaten room, for the boss halfway, for the boss at the end of a chapter
+  N:9,ROOM:8,MID:36,LAST:70,
   /** how likely a foe is to leave one. The chances add up, so a run never goes long without and never gets a shower of them */
   odds:e=>(e.d.armor||e.d.shield?.16:.08)*(ST.has('fang')?2:1),
   from(e){const R=Game.run;if(W.room==='yard')return;R.luck=(R.luck??rnd(.2,.7))+this.odds(e);if(R.luck>=1){R.luck-=1;this.drop(e.x,e.y-8,this.N,e.dz)}},
-  drop(x,y,n,dz,vx=rnd(-45,45)){W.zones.push({t:0,life:1e9,back:true,heart:n,x:clamp(x,8,W.w-8),y,vx,vy:-rnd(120,180),dz,ox:x,step(z,dt){const want=!P.dead&&P.hp<ST.maxHp&&z.t>.35,dx=P.x-z.x,dy=P.y-9-z.y,far=View.active?Math.abs((z.dz??P.dz)-P.dz):0,q=Math.hypot(dx,dy,far);
+  /** `near`: from how far away it comes to him by itself */
+  drop(x,y,n,dz,vx=rnd(-45,45),near=36){W.zones.push({t:0,life:1e9,back:true,heart:n,x:clamp(x,8,W.w-8),y,vx,vy:-rnd(120,180),dz,ox:x,step(z,dt){const want=!P.dead&&P.hp<ST.maxHp&&z.t>.35,dx=P.x-z.x,dy=P.y-9-z.y,far=View.active?Math.abs((z.dz??P.dz)-P.dz):0,q=Math.hypot(dx,dy,far);
       if(want&&q<15){z.t=2e9;Sound.fx('pick');healHero(z.heart);return}
-      if(want&&q<36){z.x+=dx/q*150*dt;z.y+=dy/q*150*dt;if(z.dz!==undefined&&View.active)z.dz+=clamp(P.dz-z.dz,-1.5,1.5);z.vx=z.vy=0;z.ox=z.x;return}
+      if(want&&q<near){const v=near>36?320:150;z.x+=dx/q*v*dt;z.y+=dy/q*v*dt;if(z.dz!==undefined&&View.active)z.dz+=clamp(P.dz-z.dz,-1.5,1.5);z.vx=z.vy=0;z.ox=z.x;return}
       const f=under(z.x,z.y)-4;z.vy=Math.min(z.vy+520*dt,300);z.x=clamp(z.x+z.vx*dt,8,W.w-8);z.y+=z.vy*dt;z.ox=z.x;if(z.y>=f&&z.vy>0){z.y=f;z.vy=z.vy>90?-z.vy*.35:0;z.vx*=.45}},
     draw(z){const big=z.heart>12,b=z.vy?0:Math.sin(W.t*3.2+z.ox)*1.4-2,f=under(z.x,z.y);g.fillStyle='rgba(20,16,28,.3)';g.fillRect(Math.round(z.x)-5,f,10,2);stamp('rw_heart',z.x-6,z.y-8+b);if(big&&(W.t*3|0)%3===0){g.fillStyle='#fff';g.fillRect(Math.round(z.x)+5,Math.round(z.y-9+b),1,3);g.fillRect(Math.round(z.x)+4,Math.round(z.y-8+b),3,1)}}})},
   /** a boss is a long fight: he loses one with every quarter of his life */
