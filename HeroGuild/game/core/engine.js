@@ -22,8 +22,8 @@ const number=(x,y,s,c='#ffffff',z=1)=>{x+=rnd(-4,4);for(let k=0;k<4&&nums.some(n
 const tally=(e,x,y,v,c,z,end='')=>{const n=e.tally;if(n&&n.t>0&&nums.includes(n)){n.sum+=v;n.s=n.sum+end;n.c=c;n.z=z;n.t=.7;n.y=Math.min(n.y,y-6);n.vy=0;return}e.tally=number(x,y-6,v+end,c,z);e.tally.sum=v;e.tally.vy=0};
 function stepFx(dt){parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;if(p.floor&&p.vy>0&&p.y>=p.floor-1){p.y=p.floor-1;p.vy*=-.42;p.vx*=.6}return p.t>0});nums=nums.filter(n=>{n.t-=dt;n.y+=n.vy*dt;n.vy*=.92;return n.t>0});cam.shake=Math.max(0,cam.shake-dt*18)}
 function drawFx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}}
-const drawNums=()=>nums.forEach(n=>digits(n.s,n.x,n.y,n.t<.15?'#8a8494':n.c,n.z));
+const drawNums=()=>digits.off?0:nums.forEach(n=>digits(n.s,n.x,n.y,n.t<.15?'#8a8494':n.c,n.z));
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],WIPE=[];let wipe=0;
 function drawWipe(){if(wipe<=0)return;const n=Math.ceil(clamp(wipe,0,1)*16);if(!WIPE[n]){const c=document.createElement('canvas');c.width=VW;c.height=VH;const x=c.getContext('2d');x.fillStyle='#0b0912';for(let j=0;j<VH;j+=2)for(let i=0;i<VW;i+=2)if(BAYER[(j/2%4)*4+i/2%4]<n)x.fillRect(i,j,2,2);WIPE[n]=c}g.drawImage(WIPE[n],0,0)}
 // true would quiet shakes and sweeps. Not taken from the system: some built-in browsers report "reduced motion" for everybody, and the player asked for all of it
-const calm=false,shake=n=>cam.shake=Math.max(cam.shake,calm?n*.3:n);
+const calm=false,shake=n=>cam.shake=Math.max(cam.shake,n*(calm?.3:cam.k??1));

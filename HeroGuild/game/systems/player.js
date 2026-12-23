@@ -29,13 +29,9 @@ const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.f
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
 function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
-/** hold the key and the blow waits, raised; let go and it falls. Held long enough, it is the stronger one that the data calls "full" */
-function charging(a,dt){const C=a.def.charge;if(!C||a.slot===undefined||a.i!==C.at||a.gone)return false;const was=a.load||0;
-  if(Input.held('skill'+(a.slot+1))&&was<C.max+1){a.load=was+dt;if(Input.held('left')!==Input.held('right'))P.dir=Input.held('left')?-1:1;if(was<C.max&&a.load>=C.max){Sound.fx('shine');shake(1.5);spark(P.x+P.dir*C.tip[0],P.y+C.tip[1],12,['#ffffff','#ffd860'],120,.3)}return true}
-  a.gone=true;if(was>=C.max){a.def={...a.def,...a.def.full};a.full=true}if(was>.1)a.t=msOf(a.def)[a.i]/1000;return false}
 /** what potions and a flag add to every blow */
 const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.banner>0?P.bannerAdd:0);
-function stepAct(dt){const a=P.act;if(!a||charging(a,dt))return;const q=Q(P.spirit().id);
+function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:12*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
   a.t+=dt;const ms=msOf(a.def)[a.i]/1000;if(a.t>=ms){a.t-=ms;if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
@@ -73,12 +69,12 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(P.stun>0&&!P.push)P.vx=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&P.vy>0;if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt}
 function drawHero(){if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y+1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
   if(P.dead){k=id+'_death';f=Math.min(3,P.anim*5|0)}
-  else if(P.act){k=P.act.def.anim;f=P.act.def.frames[P.act.i];if(P.act.load&&!P.act.gone)[k,f]=P.act.def.charge.pose}
+  else if(P.act){k=P.act.def.anim;f=P.act.def.frames[P.act.i]}
   else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/.2*5|0))}
   else if(P.stun>0){k=id+'_hurt';f=2}
   else if(!P.on){k=id+'_jump';f=P.vy<-60?2:P.vy<80?3:4}
   else if(Math.abs(P.vx)>5){k=id+'_walk';f=(P.anim*11|0)%8}
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!P.act&&!P.dash&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
-  sprite(k,f,P.x,P.y+1,{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length||P.banner>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});drawCharge();
+  sprite(k,f,P.x,P.y+1,{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length||P.banner>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
   if(ST.has('guard')&&P.shield<=0){g.fillStyle='rgba(200,220,240,.7)';for(let i=0;i<14;i++){const a=i/14*6.283+P.anim;g.fillRect(Math.round(P.x+Math.cos(a)*13),Math.round(P.y-9+Math.sin(a)*13),1,1)}}}

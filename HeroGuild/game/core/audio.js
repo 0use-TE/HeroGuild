@@ -2,12 +2,12 @@
 // so FX.boom(when) still works everywhere; the music listens to the game: danger brings in a second layer, heavy blows push it down for a moment.
 const NEAR={swing:.07,hit:.06,slash:.05,jump:.05,land:.07,dash:.05,blip:.12,move:.06,splat:.07,coin:.04,bow:.05,puff:.08,goblin:.1,leap:.08,hurt:.05};   // how much the pitch may wander, so repeats never sound copied
 const DUCK={big:[.35,1.1],boom:[.6,.5],roar:[.5,1.2],parry:[.5,.5],hurt:[.6,.35],glass:[.65,.5],title:[.85,.5],die:[.0,5],win:[.3,3.2],clear:[.55,1.3],badge:[.5,1.4]};      // how far the music steps back, and for how long
-for(const n in AUDIO.at.sfx)FX[n]=(w,v=1)=>{const b=Sound.buf.sfx;if(!b||!bus)return;const[a,d]=AUDIO.at.sfx[n],s=ac.createBufferSource(),e=ac.createGain(),q=NEAR[n]||0;s.buffer=b;s.playbackRate.value=1+(Math.random()*2-1)*q;e.gain.value=v*(1-Math.random()*q*2);s.connect(e);e.connect(bus);s.start(w,a+Sound.late,d);const k=DUCK[n];if(k)Sound.duck(w,...k)};
+for(const n in AUDIO.at.sfx)FX[n]=(w,v=1)=>{const b=Sound.buf.sfx;if(!b||!bus)return;const[a,d]=AUDIO.at.sfx[n],s=ac.createBufferSource(),e=ac.createGain(),q=NEAR[n]||0;s.buffer=b;s.playbackRate.value=1+(Math.random()*2-1)*q;e.gain.value=v*Sound.sv*(1-Math.random()*q*2);s.connect(e);e.connect(bus);s.start(w,a+Sound.late,d);const k=DUCK[n];if(k)Sound.duck(w,...k)};
 const LAYER={field:'field2',boss:'boss2'},ALIAS={calm:'town'},SOLO={field:1.7,title:1.35};   // SOLO: how loud the first layer is while it plays alone
-const Sound={song:null,buf:{},late:0,now:null,level:0,muff:0,
+const Sound={sv:1,song:null,buf:{},late:0,now:null,level:0,muff:0,
   start(){audioOn();if(!ac)return;if(ac.state==='suspended')ac.resume();
     if(!this.mus){const c=ac.createDynamicsCompressor();c.threshold.value=-5;c.knee.value=4;c.ratio.value=14;c.attack.value=.002;c.release.value=.16;master.disconnect();master.connect(c);c.connect(ac.destination);   // only a ceiling: an orchestra needs its quiet
-      this.mus=ac.createGain();this.lp=ac.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=20000;this.lp.Q.value=.3;this.push=ac.createGain();this.mus.gain.value=.8;this.mus.connect(this.lp);this.lp.connect(this.push);this.push.connect(master);
+      this.mus=ac.createGain();this.lp=ac.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=20000;this.lp.Q.value=.3;this.push=ac.createGain();this.mus.gain.value=Opt.get('mus')*.1;this.mus.connect(this.lp);this.lp.connect(this.push);this.push.connect(master);
       this.load('sfx').then(b=>{const x=b.getChannelData(0),n=Math.min(x.length,b.sampleRate*.45|0);let i=0;while(i<n&&Math.abs(x[i])<.4)i++;this.late=i<n?i/b.sampleRate-.1:0})}
     if(!bus)freshBus();this.mute(Save.data.muted)},
   // music is unpacked at 32 kHz: nothing audible is lost (the files are 96 kbit) and it takes a third less memory. Effects keep their own rate, their marks are exact

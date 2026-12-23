@@ -32,12 +32,14 @@ film="const IM=new Proxy({},{get:(_,k)=>IMG['fm_'+k]});\n"+rd("film/scenes.js").
 # the film keeps its cues for effects, but its beeping score and drums give way to the recorded one (music/build.py -> audio/)
 for a,b in(("TR.forEach(","[].forEach("),("const DRUM=(a,b,q,pat)=>{","const DRUM=(a,b,q,pat)=>{return;")): assert film.count(a)==1,a;film=film.replace(a,b)
 AUDIO=dict(at=json.load(open(HERE+"/audio/audio.json")),mp3={os.path.basename(p)[:-4]:base64.b64encode(open(p,"rb").read()).decode() for p in sorted(glob.glob(HERE+"/audio/*.mp3"))})
-ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/traps.js","systems/skills.js","systems/player.js","systems/arts.js","systems/enemies.js","systems/feel.js","systems/tools.js","systems/slinger.js","systems/view.js","systems/town.js","systems/hall.js","systems/run.js","systems/ui.js","systems/studio.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
+ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/traps.js","systems/skills.js","systems/player.js","systems/arts.js","systems/enemies.js","systems/feel.js","systems/tools.js","systems/slinger.js","systems/view.js","systems/town.js","systems/hall.js","systems/run.js","systems/ui.js","systems/menu.js","systems/studio.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
 h=rd("page.html").replace("/*DATA*/","const DATA="+json.dumps(data,ensure_ascii=False)+";const SRC="+json.dumps(PICS)+";const AUDIO="+json.dumps(AUDIO)+";").replace("/*GAME*/",js)
 txt="".join(map(chr,range(33,127)))+"".join(c for c in rd("page.html")+js+json.dumps(data,ensure_ascii=False) if ord(c)>127 and ord(c)<0xffff)
 font=lambda n,*a:"@font-face{font-family:%s;src:url(data:font/ttf;base64,%s)}"%(n,base64.b64encode(pixelfont.make(txt,*a)).decode())
 N="/usr/share/fonts/opentype/noto/NotoSansCJK-"
+import re
+h=h.replace("/*LOOK*/",re.sub(r"(?<![\w#.-])(-?\d+(?:\.\d+)?)u\b",r"calc(var(--p)*\1)",rd("look.css")))
 h=h.replace("/*PHASER*/",rd("vendor/phaser.min.js")).replace("/*FONTS*/",font("HG",12,N+"Regular.ttc",118)+font("HGB",16,N+"Bold.ttc",140))
 # game-test.html is the same game plus the automatic player: bot(20) in the console
 # a page that cannot even be parsed never replaces the last good one

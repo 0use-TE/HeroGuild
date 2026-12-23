@@ -43,6 +43,14 @@ def arrow(I,x0,y0,x1,y1,w=1.6,head=4,ramp=STEEL,fl=True):
     I.part(line([(x0,y0),(x1-u*2,y1-v*2)],w),WOOD)
     if fl: I.part(poly((x0+u*4,y0+v*4),(x0-v*2.4,y0+u*2.4),(x0+u*1.5,y0+v*1.5),(x0+v*2.4,y0-u*2.4)),RED)
     I.part(poly((x1,y1),(x1-u*head-v*head*.7,y1-v*head+u*head*.7),(x1-u*head+v*head*.7,y1-v*head-u*head*.7)),ramp)
+def plate():
+    """the iron plate everything lies on (look.css)"""
+    O={};ink=hx(INK)
+    n=24;im=Image.new("RGBA",(n,n));d=ImageDraw.Draw(im);d.rectangle((1,0,n-2,n-1),fill=ink);d.rectangle((0,1,n-1,n-2),fill=ink)
+    d.rectangle((1,1,n-2,n-2),fill=hx('8a5c34'));d.line((1,1,n-2,1),fill=hx('f0c860'));d.line((1,1,1,n-2),fill=hx('c8923c'));d.rectangle((2,2,n-3,n-3),fill=ink);d.rectangle((3,3,n-4,n-4),fill=hx('4a4260'));d.rectangle((4,4,n-4,n-4),fill=hx('161224'));d.rectangle((4,4,n-5,n-5),fill=hx('221c34'))
+    for x,y in((0,0),(n-5,0),(0,n-5),(n-5,n-5)): d.rectangle((x,y,x+4,y+4),fill=ink);d.rectangle((x+1,y+1,x+3,y+3),fill=hx('c8923c'));d.point((x+1,y+1),fill=hx('fff2b8'));d.point((x+3,y+3),fill=hx('8a5c34'))
+    O["ui_plate"]=im
+    return O
 def skills():
     N=26;O={}
     def mk(k,c0,c1,fn): I=Ic(N);fn(I);b=backdrop(N,c0,c1);b.alpha_composite(I.im);O["sk_"+k]=b
@@ -59,6 +67,11 @@ def skills():
     mk("thrusts",'2c60a8','0e1838',f)
     def f(I): I.part(moon(9,13,13,-6,11.5),BLUE);I.part(poly((1,24),(3,22),(20,7),(25,1),(20,9),(4,25)),STEEL)
     mk("break",'a04a34','240e14',f)
+    def f(I):
+        for y,a,b in((8,0,5),(13,0,4),(18,0,6)): I.part(line([(a,y),(b,y)],1.3),BLUE,False)
+        I.part(poly((6,21),(6,11),(9,5),(14,3),(19,6),(21,11),(21,15),(16,15),(16,22)),STEEL);I.part(poly((13,3),(15.4,3),(15.4,15),(13,15)),GOLD,False);I.part(poly((16,11),(21,11),(21,13),(16,13)),IRON,False)
+        I.part(poly((25,4),(22.6,8.6),(25,9.4),(22.8,12),(25,14),(22.8,16),(25,21),(26,21),(26,4)),FIRE,False)
+    mk("ram",'5a6c8c','161a2c',f)
     def f(I): I.part(poly((1,23),(17,8),(25,2),(18,11)),VIO);I.part(poly((2,4),(9,8),(24,23),(14,16)),BLUE);I.part(disc(13,13,3),('ffffff',)*5,False)
     mk("flash",'5c34a0','140c2c',f)
     def f(I): I.part(arc(8,13,11,-68,68,2.6),WOOD);I.part(line([(12,3.2),(5,13),(12,22.8)],.9),STEEL,False);arrow(I,3,13,25,13,2,6)
@@ -132,35 +145,12 @@ def small():
     mk("pointer",18,lambda I:(I.part(poly((5,3.4),(13,3.4),(17,5.5),(13,7.6),(5,7.6)),STEEL),I.part(poly((4,.8),(6.2,.8),(6.2,10.2),(4,10.2)),GOLD),I.part(poly((.8,4),(4,4),(4,7),(.8,7)),WOOD)),11)
     # quality gems, bright to dark
     for i,r in enumerate((('ffffff','d8d4e0','a8a4b4','6c687c','3c384c'),BLUE,VIO,GOLD)): mk(f"gem{i}",13,lambda I:I.part(poly((6.5,.8),(12,5),(6.5,12),(1,5)),r).part(poly((6.5,3),(8.4,5),(6.5,7.6),(4.6,5)),('ffffff',)*5,False) and 0)
-    # ---- portrait sockets
-    def socket(n,horn):
-        I=Ic(n+16,n+16);o=8;c=o+n/2;k=n*.27;oc=lambda q:poly((o+k,o+q),(o+n-k,o+q),(o+n-q,o+k),(o+n-q,o+n-k),(o+n-k,o+n-q),(o+k,o+n-q),(o+q,o+n-k),(o+q,o+k))
-        if horn:
-            for s in(-1,1): I.part(poly((c+s*8,o+3),(c+s*(n/2-1),o-1),(c+s*(n/2+4),o-7.4),(c+s*(n/2+6),o+2),(c+s*(n/2),o+11)),GOLD)
-            for s in(-1,1): I.part(poly((c+s*(n/2-7),o+n-4),(c+s*(n/2+5),o+n+5),(c+s*(n/2-1),o+n-12)),GOLD)
-            I.part(poly((c-7,o+3),(c-4,o-5),(c,o-1.6),(c+4,o-5),(c+7,o+3)),GOLD)
-        I.part(oc(0),GOLD);I.part(oc(2.2),IRON);I.part(oc(4),(INK,)*5,False)
-        im=I.im;q=im.load()
-        for x in range(im.width):                                                          # cut the window through
-            for y in range(im.height):
-                if q[x,y]==hx(INK) and abs(x-c+.5)<n/2-3.5 and abs(y-c+.5)<n/2-3.5: q[x,y]=(0,0,0,0)
-        return im
-    O["ui_socket"]=socket(46,True);O["ui_socket2"]=socket(28,False)
-    # ---- skill slot 34, window 26
-    I=Ic(34);I.part(poly((3,1),(31,1),(33,3),(33,31),(31,33),(3,33),(1,31),(1,3)),GOLD);I.part(poly((3,3),(31,3),(31,31),(3,31)),IRON,False)
-    for x,y in((4,4),(30,4),(4,30),(30,30)): I.part(poly((x-3,y),(x,y-3),(x+3,y),(x,y+3)),GOLD)
-    im=I.im
-    for x in range(4,30):
-        for y in range(4,30):
-            if not ((x<6 or x>27) and (y<6 or y>27)): im.putpixel((x,y),(0,0,0,0))
-    O["ui_slot"]=im
     # ---- bars
     def trough(w,h,ends=True):
         I=Ic(w,h);I.part(poly((5,1),(w-5,1),(w-1,h/2),(w-5,h-1),(5,h-1),(1,h/2)),GOLD);I.part(poly((7,3),(w-7,3),(w-4,h/2),(w-7,h-3),(7,h-3),(4,h/2)),(INK,)*5,False)
         for x in range(8,w-8):
             for y in range(4,h-4): I.im.putpixel((x,y),hx('2c1420' if y<h/2 else '3a1a28'))
         return I.im
-    O["ui_hp"]=trough(136,18)
     b=Image.new("RGBA",(312,34));b.paste(trough(300,18),(6,12));I=Ic(312,34);c=156
     for s in(-1,1): I.part(poly((c+s*4,9),(c+s*20,7),(c+s*30,1),(c+s*27,11),(c+s*14,15),(c+s*4,15)),GOLD);I.part(poly((c+s*146,21),(c+s*152,13),(c+s*155,21),(c+s*152,29)),RED)
     skull(I,1.15,c-8,1);b.alpha_composite(I.im);O["ui_boss"]=b
@@ -185,7 +175,7 @@ def small():
         n=24;im=Image.new("RGBA",(n,n));d=ImageDraw.Draw(im);d.rectangle((0,0,n-1,n-1),fill=hx(INK));d.rectangle((1,1,n-2,n-2),fill=hx(e));d.rectangle((2,2,n-3,n-3),fill=hx(c));d.line((2,2,n-3,2),fill=hx(e));return im
     O["ui_row"]=row('32284a','564878');O["ui_row_on"]=row('5c3050','f0c860')
     k=Image.new("RGBA",(14,14));d=ImageDraw.Draw(k);d.rectangle((1,0,12,13),fill=hx(INK));d.rectangle((0,1,13,12),fill=hx(INK));d.rectangle((1,1,12,12),fill=hx('a89c90'));d.rectangle((1,1,12,9),fill=hx('f4ecdc'));d.line((2,1,11,1),fill=hx('ffffff'));O["ui_key"]=k
-    # ---- divider, banner ribbon, dash pips, path nodes
+    # ---- divider, banner ribbon, path nodes
     I=Ic(168,11);I.part(poly((4,5.5),(76,4.4),(76,6.6)),GOLD);I.part(poly((164,5.5),(92,4.4),(92,6.6)),GOLD);I.part(poly((84,.8),(89,5.5),(84,10.2),(79,5.5)),RED)
     for s in(-1,1): I.part(disc(84+s*9.5,5.5,1.8),GOLD)
     O["ui_rule"]=I.im
@@ -201,7 +191,6 @@ def small():
     I=Ic(w,h)
     for y in(6.5,h-6.5): I.part(poly((w/2,y-5),(w/2+6,y),(w/2,y+5),(w/2-6,y)),RED);[I.part(poly((w/2+s*10,y),(w/2+s*16,y-3),(w/2+s*30,y),(w/2+s*16,y+3)),GOLD) for s in(-1,1)]
     im.alpha_composite(I.im);O["ui_banner"]=im
-    mk("dash",14,lambda I:I.part(poly((4,1),(13,1),(10,6),(1,6)),BLUE) and 0,7);mk("dash_off",14,lambda I:I.part(poly((4,1),(13,1),(10,6),(1,6)),IRON) and 0,7)
     dark=('5c5474','4a4260','3c3452','282138','1a1526')
     for nme,r in(("off",dark),("done",GOLD),("here",('ffffff','ffffff','fff2b8','f0c860','c8923c'))): mk("node_"+nme,11,lambda I:I.part(poly((5.5,.8),(10.2,5.5),(5.5,10.2),(.8,5.5)),r) and 0)
     return O
@@ -264,4 +253,4 @@ def touch():
     corner("unfull",lambda I:[I.part(L(14+u*2,14+v*2,u,v),CR) for u in(-1,1) for v in(-1,1)])
     return O
 def everything(here):
-    O={};O.update(skills());O.update(items(json.load(open(here+"/../data/items.json",encoding="utf8"))["tags"]));O.update(small());O.update(tools());O.update(touch());O["ui_logo"]=logo();return O
+    O=plate();O.update(skills());O.update(items(json.load(open(here+"/../data/items.json",encoding="utf8"))["tags"]));O.update(small());O.update(tools());O.update(touch());O["ui_logo"]=logo();return O

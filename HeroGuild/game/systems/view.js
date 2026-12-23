@@ -48,7 +48,7 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
     for(const f of W.foes)if(!f.gone)L.push([f.dz,f.x,()=>drawFoe(f)]);L.push([P.dz+.1,P.x,drawHero]);for(const s of W.shots)L.push([s.dz??32,s.x,()=>drawShot(s)]);L.sort((a,b)=>a[0]-b[0]).forEach(o=>this.at(...o));
     for(const z of W.zones)if(z.draw&&!z.back&&!z.floor)Z(z,()=>z.draw(z))},
   fx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x+this.dx(p.x,p.dz??32)),Math.round(p.y+this.dy(p.dz??32)),p.size,p.size)}},
-  nums(){for(const n of nums)digits(n.s,n.x+this.dx(n.x,n.dz??32),n.y+this.dy(n.dz??32),n.t<.15?'#8a8494':n.c,n.z)}};
+  nums(){if(!digits.off)for(const n of nums)digits(n.s,n.x+this.dx(n.x,n.dz??32),n.y+this.dy(n.dz??32),n.t<.15?'#8a8494':n.c,n.z)}};
 // ---- the parts of the game that need to know about depth, wrapped so that the side view runs exactly the code it always ran
 {const hero=stepHero,hurt=hurtFoe,hurtP=hurtHero,foes=stepFoes,king=BRAIN.slimeKing;
   stepHero=dt=>{if(!View.active)return hero(dt);const x=P.x;hero(dt);View.walk(dt,x);View.tag(P.dz,P.x)};

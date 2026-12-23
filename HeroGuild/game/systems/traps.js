@@ -13,17 +13,18 @@ const Traps={
   step(dt){for(const o of W.traps||[]){o.t+=dt;this[o.k](o,dt)}},
   /** jaws in the grass: a click, a moment to jump clear, then they shut. Once */
   snap(o){if(o.s===0){const near=!P.dead&&P.on&&Math.abs(P.x-o.x)<8&&Math.abs(P.y-o.y)<4,foe=W.foes.some(e=>e.hp>0&&!e.d.boss&&e.d.brain!=='fly'&&this.loose(e)&&Math.abs(e.x-o.x)<10&&o.y-e.y<8);if(near||foe){o.s=1;o.t=0;Sound.fx('stamp')}}
-    else if(o.s===1&&o.t>(P.dash?.2:.16)){o.s=2;Sound.fx('parry');spark(o.x,o.y-5,8,['#ffffff','#bccbd3'],110,.25);this.bite(o,8,12,false)}},
+    else if(o.s===1&&o.t>(P.dash?.2:.16)){o.s=2;Sound.fx('parry');spark(o.x,o.y-5,8,['#ffffff','#bccbd3'],110,.25);this.bite(o,10,14,false)}},
   /** a sack of grain on a rope: it shakes, then it comes down on whoever is under it, friend or not */
   sack(o,dt){if(o.s===0){if(!P.dead&&Math.abs(P.x-o.x)<15&&P.y>o.y-46){o.s=1;o.t=0;Sound.fx('crack')}}
     else if(o.s===1){if(o.t>.5){o.s=2;o.v=0}}
     else if(o.s===2){o.v+=GRAV*dt;o.h+=o.v*dt;if(o.h>=SACK){o.h=SACK;o.s=3;shake(5);Sound.fx('land');Sound.fx('puff');puff(o.x-8,o.y,6,-1);puff(o.x+8,o.y,6,1);spark(o.x,o.y-6,22,['#f4dc8c','#d09c3c','#e6bf5c'],120,.6,320,2);this.bite(o,15,16,true)}}},
   /** old stakes on a spring that never quite stops: down, a hint, up */
-  spike(o){const u=o.t%2.8,s=u<1.5?0:u<2.05?1:2;if(s!==o.s){o.s=s;if(s===0)o.hit.clear();if(Math.abs(o.x-P.x)<150&&s)Sound.fx(s===1?'move':'swing')}if(s===2)this.bite(o,13,13,false)},
+  spike(o){const u=o.t%2.8,s=u<1.5?0:u<2.05?1:2;if(s!==o.s){o.s=s;if(s===0)o.hit.clear();if(Math.abs(o.x-P.x)<150&&s)Sound.fx(s===1?'move':'swing')}if(s===2)this.bite(o,14,15,false)},
   draw(){for(const o of W.traps||[]){if(Math.abs(o.x-cam.x-160)>210)continue;const x=Math.round(o.x),y=o.y;
-      if(o.k==='snap'){stamp('tr_snap_'+(o.s===2?1:0),x-10,y-(o.s===2?13:7)+(o.s===1?-1:0));if(o.s===0&&(W.t+o.x)%2.4<.12){g.fillStyle='#ffffff';g.fillRect(x+5,y-6,1,1);g.fillRect(x-6,y-5,1,1)}}
-      else if(o.k==='spike')stamp('tr_spike_'+o.s,x-16,y-15);
-      else{stamp('tr_hoist',x-30,y-74);const j=o.s===1?Math.round(Math.sin(o.t*60)*1.5):0;g.fillStyle='rgba(20,16,28,.3)';const w=o.s===0?7:10;if(o.s<3)g.fillRect(x-w,y,w*2,2);g.fillStyle='#8a6a48';if(o.s<2)g.fillRect(x+j,y-68,1,68-SACK-14);else g.fillRect(x,y-68,1,7);
-        stamp(o.s===3?'tr_sack_1':'tr_sack_0',x-11+j,y-SACK-17+Math.round(o.h));if(o.s===1)this.mark(x,y-SACK-26)}}},
+      if(o.k==='snap'){stamp('tr_snap_'+(o.s===2?1:0),x-17,y-(o.s===2?26:17)+(o.s===1?-1:0));if(o.s===0&&(W.t+o.x)%2.4<.12){g.fillStyle='#ffffff';g.fillRect(x+11,y-11,3,1);g.fillRect(x+12,y-12,1,3)}}
+      else if(o.k==='spike')stamp('tr_spike_'+o.s,x-19,y-22);
+      else{stamp('tr_hoist',x-34,y-78);const j=o.s===1?Math.round(Math.sin(o.t*60)*1.5):0;g.fillStyle='rgba(20,16,28,.3)';const w=o.s===0?8:12;if(o.s<3)g.fillRect(x-w,y,w*2,2);
+        const n=o.s<2?68-SACK-23:7;g.fillStyle='#14101c';g.fillRect(x-1,y-68,3,n);g.fillStyle='#c0a689';g.fillRect(x+(o.s<2?j:0),y-68,1,n);
+        if(o.s===3)stamp('tr_sack_1',x-22,y-17);else stamp('tr_sack_0',x-14+j,y-SACK-26+Math.round(o.h));if(o.s===1)this.mark(x,y-SACK-38)}}},
   mark(x,y){g.fillStyle='#14101c';g.fillRect(x-2,y-2,4,11);g.fillStyle='#ff5040';g.fillRect(x-1,y-1,2,6);g.fillRect(x-1,y+6,2,2)}};
-const SACK=42;
+const SACK=36;   // how high it hangs

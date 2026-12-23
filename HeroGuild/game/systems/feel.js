@@ -39,7 +39,7 @@ const Feel={
   /** what stands between the lens and the fight moves past faster than the fight does */
   lens(){const im=IMG['fg_'+W.theme];if(!im)return;const x=Math.round(cam.x)-Math.round(cam.x*1.25),y=Math.round(cam.y),s=Math.max(0,Math.round((W.h-VH-cam.y)*1.25)),w=im.width;g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s)}};
 /** down + attack in the air: the swordsman's is quick, the soldier's slower and heavier */
-const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,100,80,60],land:2,slam:{dmg:30,r:50},fx:[{at:2,type:'chop'}]}};
+const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,90,70,60],land:2,slam:{dmg:23,r:28},fx:[{at:2,type:'chop'}]}};
 FXS.chop=p=>Feel.slam(p);
 // ---- the garrison
 /** turns slowly behind his shield: get past him and he is open; open too while he swings */

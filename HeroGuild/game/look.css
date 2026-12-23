@@ -1,0 +1,40 @@
+/* The interface in the fight and the pause menu, on iron plates.
+   12u is twelve interface pixels (build.py writes it out) */
+#plate,#plate>*,#corner{position:absolute}#who,#second{background:#0e0a14}#who img,#second img{position:absolute;image-rendering:pixelated}#who img{width:42u;height:42u}#second img{width:21u;height:21u}
+#swapcd{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(14,10,20,.78)}#second kbd,.sk kbd,#pot kbd{all:unset;position:absolute;font:400 12u/12u HG;color:#fff2c4;text-shadow:1u 0 #0e0a14,-1u 0 #0e0a14,0 1u #0e0a14,0 -1u #0e0a14,1u 1u #0e0a14,-1u -1u #0e0a14}
+#plate.swap #face1{animation:sw1 .28s steps(5)}#plate.swap #face2{animation:sw2 .28s steps(5)}@keyframes sw1{0%{transform:translate(70%,10%) scale(.5);filter:brightness(3)}60%{filter:brightness(2)}}@keyframes sw2{0%{transform:translate(-110%,-30%) scale(1.5);filter:brightness(2)}}
+#second.ready{animation:glow .4s steps(4)}@keyframes glow{0%{filter:brightness(2.6)}}
+#hpbar{background:#0e0a14}#hpfill,#hptrail{position:absolute;left:1u;top:1u;bottom:1u;background:linear-gradient(#ffa890 0 1u,#e85854 1u 40%,#c43444 40% 80%,#8c2038 80%)}#hptrail{background:linear-gradient(#fff 0 1u,#f8d890 1u 70%,#e0b060 70%)}#hpnum{position:absolute;inset:0;text-align:center;font:400 12u/12u HG}#hpbar.low #hpfill{animation:low .7s steps(3) infinite alternate}@keyframes low{to{filter:brightness(1.7)}}
+#dash{display:flex;gap:2u}#dash i{width:12u;height:4u;background:#3a3450;box-shadow:0 0 0 1u #0e0a14}#dash i.on{background:linear-gradient(#c8f0ff 0 1u,#54a5f4 1u)}
+#skills{display:flex}.sk,#pot{position:relative;width:28u;height:28u;background:#0e0a14}.sk canvas{position:absolute;left:1u;top:1u;width:26u;height:26u}#pot .px{position:absolute;left:2u;top:2u}.sk b,#pot b{position:absolute;inset:0;text-align:center;font:400 16u/28u HGB}
+.sk.ready,#pot.ready{animation:rdy .35s steps(5)}@keyframes rdy{0%{filter:brightness(3);transform:translateY(-4u)}}.sk.used{animation:usd .16s steps(3)}@keyframes usd{0%{transform:translateY(3u);filter:brightness(1.8)}}#pot.wait .px{filter:brightness(.35)}
+#purse{display:flex;gap:10u}#purse span{display:flex;gap:3u;align-items:center}#map{display:block;margin:0 auto}#plate{isolation:isolate}#gear{position:absolute;display:flex;gap:2u}
+#path{position:absolute;left:50%;transform:translateX(-50%);top:6u;display:flex;align-items:center;height:16u}
+#hud.home #plate{display:none}#hud.home #corner{left:auto;right:8u;top:7u;bottom:auto;background:none;border:0;box-shadow:none;padding:0;width:auto}
+.touch #skills,.touch #pot{display:none!important}.touch #corner{right:26vmin!important;top:6u!important;bottom:auto!important}.touch #gear{top:auto!important;width:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:5u!important}
+/* who he is and what he can do on one plate, the map on another */
+#plate{left:8u;bottom:7u;width:226u;height:56u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}
+#plate>*{margin:-8u}#who{left:7u;top:7u;width:42u;height:42u;box-shadow:0 0 0 1u #8a5c34}
+#skills{left:57u;top:7u;gap:3u}:is(.sk,#pot,#second){box-shadow:0 0 0 1u #5c5474}#pot{position:absolute;left:156u;top:7u}#second{left:191u;top:7u;width:28u;height:28u}#second img{left:3.5u;top:3u}:is(.sk,#pot,#second) kbd{right:1u;bottom:0}
+#hpbar{left:56u;top:38u;width:164u;height:12u;box-shadow:0 0 0 1u #8a5c34}#dash{left:9u;top:44u;gap:3u}#dash i{width:9u;height:3u}
+#corner{right:8u;top:7u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}#purse{margin:-2u 0 3u;justify-content:space-between}#corner #map{margin-bottom:-3u}#gear{left:9u;top:7u}#bounty{left:10u;top:36u}#boss{top:28u}
+.touch #plate{top:7u;bottom:auto;height:56u;width:172u}.touch #second{left:57u}.touch #hpbar{width:110u}
+/* ================ the pause menu: at the left where to go, at the right what is there */
+#menu.pause{--hi:#ffd878;--dim:#a094b4;--line:#4a4260;--fill:#ffc850;--off:#3a3450;--mark:#8c3038}
+#menu.pause .box{all:unset;box-sizing:border-box;display:grid;grid-template-columns:128u 388u;gap:8u;height:262u}
+.pause h2{text-align:left}.pause .side{display:flex;flex-direction:column;position:relative}.pause .side nav{display:grid;gap:3u;margin-top:8u}.pause .main{position:relative;min-width:0;overflow:hidden}
+.pause button{border:0;border-image:none;background:none;padding:0;text-align:left;color:inherit}.pause button:focus::before{display:none!important}.pause .side nav button{font:400 16u/24u HGB,"Noto Sans CJK SC",sans-serif;padding:0 10u}.pause .side .quit{margin-top:14u}
+.pause .opt{display:grid;grid-template-columns:96u 1fr;align-items:center;width:100%;padding:0 10u;height:30u;border-bottom:1u solid var(--line)}.pause .opt b{font:400 16u/20u HGB,"Noto Sans CJK SC",sans-serif;color:inherit}
+.pause .bar{display:flex;gap:2u;align-items:center}.pause .bar u{width:15u;height:12u;background:var(--off);cursor:pointer}.pause .bar u.on{background:var(--fill)}.pause .bar em{margin-left:8u}
+.pause .seg{display:flex;gap:4u}.pause .seg u{text-decoration:none;padding:0 12u;line-height:20u;background:var(--off);color:var(--dim);cursor:pointer}.pause .seg u.on{background:var(--fill);color:#2a1a10}
+.pause .foot{position:absolute;left:10u;right:10u;bottom:4u;color:var(--dim)}
+.pause .hero{display:grid;grid-template-columns:46u 1fr max-content;gap:8u;align-items:center;padding:3u 10u 5u;border-bottom:1u solid var(--line)}.pause .hero img{width:42u;height:42u;box-shadow:0 0 0 1u #0e0a14}.pause .hero h4{line-height:20u}
+.pause .pick{display:flex;gap:5u}.pause .pick button,.pause .pick>i{width:28u;height:28u;background:#0e0a14;box-shadow:0 0 0 1u var(--line);display:grid;place-items:center}.pause .pick button:focus{box-shadow:0 0 0 2u var(--fill)}
+.pause .things{display:grid;grid-template-columns:46u 1fr;gap:6u 8u;align-items:center;padding:7u 10u 0}.pause .about{margin:8u 10u 0;padding-top:5u;border-top:1u solid var(--line);min-height:56u}.pause .about b{color:var(--hi)}
+.pause .keysheet{padding:4u 10u;gap:3u 12u}.pause .keysheet dt{color:var(--hi)}
+
+#menu.pause :is(.side,.main){border:8u solid;border-image:var(--ui_plate) 8 fill/8u;padding:3u 0}.pause h2{padding-left:10u;color:var(--hi)}
+.pause .side nav button.in{background:#3a3052;color:#fff2c4;box-shadow:inset 3u 0 var(--hi)}.pause .side nav button:focus{background:#8c3038;color:#fff}.pause .opt:focus{background:#3a3052}
+.touch #second kbd{display:none}
+.touch .pause .side nav button{line-height:33u!important}.touch .pause .side .quit{margin-top:6u}.touch .pause .seg u{line-height:26u;padding:0 15u}.touch .pause .bar u{height:24u}
+body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
