@@ -11,8 +11,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     W.things=this.folk.map(n=>({x:n.stand?n.stand[0]:n.x,y:n.stand?n.stand[1]:n.y,n,r:n.r||16,rd:n.rd||13,at:()=>[this.sx(n.x,n.y)/2,n.y-(n.tall||26)],label:()=>[n.name,n.menu?'交谈、办事':'交谈'],use(){if(!n.still)n.flip=P.x<n.x;UI.talk(n)}}));
     if(H.ring){const[x,y]=H.ring;W.things.push({x,y,r:22,rd:14,ring:true,at:()=>[this.sx(x,y)/2,y-46],label:()=>['传送石阵','前往'+STAGE().name],use:()=>Town.leave()})}
     for(const d of H.doors)W.things.push({way:!d.shut,x:d.x,y:d.y,r:d.r||15,rd:9,at:()=>[this.sx(d.x,112)/2,d.mark?d.mark+8:78],label:()=>[d.name,d.say],use:()=>d.to?Town.go(d.to,d.at):d.menu?ACTIONS[d.menu]():UI.toast(d.shut)});
-    if(id==='hall')W.things.push({board:1,x:293,y:118,r:34,rd:12,at:()=>[this.sx(293,112)/2,76],label:()=>['委托板',Game.run.bounty?`已接：${Game.run.bounty.name}`:'看看今天的委托'],use:()=>UI.bounties()},
-      {x:122,y:122,r:14,rd:9,at:()=>[this.sx(128,122)/2,106],label:()=>['橘猫','摸一摸'],use:()=>{Sound.fx('blip');UI.toast(pick(['它翻了个身，继续睡。','它蹭了蹭你的手。','呼噜，呼噜。']))}});
+    if(id==='hall')W.things.push({x:122,y:122,r:14,rd:9,at:()=>[this.sx(128,122)/2,106],label:()=>['橘猫','摸一摸'],use:()=>{Sound.fx('blip');UI.toast(pick(['它翻了个身，继续睡。','它蹭了蹭你的手。','呼噜，呼噜。']))}});
     if(id==='shrine')W.things.push({x:198,y:150,r:30,rd:11,at:()=>[this.sx(198,141)/2,68],label:()=>['英灵祭坛','选两位英灵同行'],use:()=>UI.altar()});
     this.birds=id==='town'?[[655,158],[663,163],[671,157],[684,165],[646,166],[866,162]].map(([x,y],i)=>({x,y,hx:x,hy:y,z:0,f:0,t:i*.7,flip:i%2,up:0})):[];
     Object.assign(P,{x,y,z:0,vz:0,sup:0,hops:0,landT:0,vx:0,vy:0,dash:null,act:null,stood:null,trail:[]});cam.x=clamp(P.x-160,0,this.w-320);cam.y=0;},
@@ -97,6 +96,6 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     if(id0==='hall')for(const x of[222,372,520]){const X=Math.round(320+(x*2-C)*1.04+Math.sin(t*.8+x)*1.5);g.drawImage(IMG.f_lamp,X-75,-14);DATA.lamp.forEach(([a,b],i)=>{const h=3+((t*10+i*1.7|0)%3);g.fillStyle='#ff8a28';g.fillRect(X-76+a,b-14-h,3,h+1);g.fillStyle='#ffe890';g.fillRect(X-75+a,b-14-h+1,1,h)});g.globalCompositeOperation='lighter';this.glow(X,24,92,.4);g.globalCompositeOperation='source-over'}
     if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,Math.round(320+(x*2-C)*1.5)-130,310);
     if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,Math.round(320+(x*2-C)*1.6)-60,0);
-    g.setTransform(2,0,0,2,0,0);if(!UI.modal){for(const n of this.folk)if(n.menu&&!(UI.target&&UI.target.n===n))bubble(this.sx(n.x,n.y)/2,n.y-(n.tall||22)-1,'…',n.ph);if(id0==='hall'&&!Game.run.bounty&&!(UI.target&&UI.target.board))bubble(this.sx(293,112)/2,64,'!',0)}
+    g.setTransform(2,0,0,2,0,0);if(!UI.modal){for(const n of this.folk)if(n.menu&&!(UI.target&&UI.target.n===n))bubble(this.sx(n.x,n.y)/2,n.y-(n.tall||22)-1,'…',n.ph);}
     if(this.H.ring&&!Town.warp&&!UI.modal&&!(UI.target&&UI.target.ring))arrowMark(this.sx(...this.H.ring)/2,this.H.ring[1]-52);
     for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.restore()}};

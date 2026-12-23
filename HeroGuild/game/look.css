@@ -17,7 +17,7 @@
 #plate>*{margin:-8u}#who{left:7u;top:7u;width:42u;height:42u;box-shadow:0 0 0 1u #8a5c34}
 #skills{left:57u;top:7u;gap:3u}:is(.sk,#pot,#second){box-shadow:0 0 0 1u #5c5474}#pot{position:absolute;left:156u;top:7u}#second{left:191u;top:7u;width:28u;height:28u}#second img{left:3.5u;top:3u}:is(.sk,#pot,#second) kbd{right:1u;bottom:0}
 #hpbar{left:56u;top:38u;width:164u;height:12u;box-shadow:0 0 0 1u #8a5c34}#dash{left:9u;top:44u;gap:3u}#dash i{width:9u;height:3u}
-#corner{right:8u;top:7u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}#purse{margin:-2u 0 3u;justify-content:space-between}#corner #map{margin-bottom:-3u}#gear{left:9u;top:7u}#bounty{left:10u;top:36u}#boss{top:28u}
+#corner{right:8u;top:7u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}#purse{margin:-2u 0 3u;justify-content:space-between}#corner #map{margin-bottom:-3u}#gear{left:9u;top:7u}#lesson{left:10u;top:8u}#boss{top:28u}
 .touch #plate{top:7u;bottom:auto;height:56u;width:172u}.touch #second{left:57u}.touch #hpbar{width:110u}
 /* ================ the pause menu: at the left where to go, at the right what is there */
 #menu.pause{--hi:#ffd878;--dim:#a094b4;--line:#4a4260;--fill:#ffc850;--off:#3a3450;--mark:#8c3038}

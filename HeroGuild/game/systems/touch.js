@@ -28,7 +28,7 @@ const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
     $('film').addEventListener('pointerdown',()=>{if(!Finale.on||Finale.t<.5)return;if(Finale.t>FILM.TEASE||performance.now()-(this.leave||0)<2500)Finale.leave();else{this.leave=performance.now();$('skip').textContent='再点一下跳过'}});
     for(const k of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(k,()=>{UI.fit();Opening.fit()});
     if(matchMedia('(pointer:coarse)').matches)this.show(true)},
-  show(v){if(v===this.on||v&&Studio.on)return;this.on=v;document.body.classList.toggle('touch',v);$('skip').textContent=v?'点一下跳过':'按任意键跳过';if(!v)this.free()},
+  show(v){if(v===this.on||v&&Studio.on)return;this.on=v;document.body.classList.toggle('touch',v);UI.sized=null;$('skip').textContent=v?'点一下跳过':'按任意键跳过';if(!v)this.free()},
   pull(v){const s=this.stick,dx=v.clientX-s.x,dy=v.clientY-s.y,l=Math.hypot(dx,dy)||1,k=Math.min(1,s.r/l);$('stick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;this.lean(dx/s.r,dy/s.r)},
   /** in the houses and the street there is depth to walk into; in a fight up means nothing, so that nobody jumps by accident */
   lean(x,y){const K=this.keys=new Set;if(x<-.28)K.add('KeyA');if(x>.28)K.add('KeyD');if(y>(View.on?.35:.55))K.add('KeyS');if(y<-.4&&(Hall.on()||View.on))K.add('KeyW');this.hold()},

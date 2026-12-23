@@ -23,16 +23,8 @@ const Town={offers:[],lesson:null,
   teach(k){this.lesson={k,have:0,n:3};UI.close();UI.toast('站到挥棒的稻草人面前，它抡下来的一瞬间'+(Touch.on?'点「冲」':'按 Shift ')+'冲过去')},
   learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast('教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
   /** a warm loaf before setting out */
-  eat(n){const M=DATA.town.meal,R=Game.run;if(R.meal)return UI.talk(n,'再吃你就跑不动了。先去把那群哥布林赶走！');if(Save.data.merit<M.cost)return UI.talk(n,`先赊着？不行不行，上次那位勇者也这么说。${M.cost} 点功勋，少一点都不卖。`);Save.data.merit-=M.cost;R.meal=true;Game.keep();refresh();Sound.fx('pick');UI.talk(n,`趁热吃！这一趟你的生命上限多 ${M.hp} 点。`)},
-  /** called when a new day starts at the guild: fresh notices on the board */
-  dawn(){this.offers=[...DATA.town.bounties].sort(()=>Math.random()-.5).slice(0,3)}};
-const ACTIONS={forge:()=>UI.forge(),bounty:()=>UI.bounties(),brew:()=>UI.brews(),tools:()=>UI.tools(),fortune:()=>UI.fortune(),codex:()=>UI.codex(),meal:(n)=>Town.eat(n),altar:()=>UI.altar(),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
-// ---- bounty progress
-const Bounty={
-  kill(e){const b=Game.run.bounty;if(!b||b.done||b.kill!==(e.d.kin||e.id))return;b.have++;if(b.have>=b.n)this.pay(b)},
-  win(){const b=Game.run.bounty;if(!b||b.done)return;if(b.time&&Game.run.time<=b.time||b.frugal&&!Game.run.bought)this.pay(b)},
-  pay(b){b.done=true;Game.run.merit+=b.merit;UI.toast(`委托完成：${b.name}，功勋 +${b.merit}`);Sound.fx('badge')},
-  text(b){return b.done?'已完成':b.n?`${b.have}/${b.n}`:b.time?`${Math.max(0,Math.ceil((b.time-Game.run.time)/60))} 分钟内`:Game.run.bought?'已失败':'进行中'}};
+  eat(n){const M=DATA.town.meal,R=Game.run;if(R.meal)return UI.talk(n,'再吃你就跑不动了。先去把那群哥布林赶走！');if(Save.data.merit<M.cost)return UI.talk(n,`先赊着？不行不行，上次那位勇者也这么说。${M.cost} 点功勋，少一点都不卖。`);Save.data.merit-=M.cost;R.meal=true;Game.keep();refresh();Sound.fx('pick');UI.talk(n,`趁热吃！这一趟你的生命上限多 ${M.hp} 点。`)}};
+const ACTIONS={forge:()=>UI.forge(),brew:()=>UI.brews(),tools:()=>UI.tools(),fortune:()=>UI.fortune(),codex:()=>UI.codex(),meal:(n)=>Town.eat(n),altar:()=>UI.altar(),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};
 // ---- little marks over people and doors
 /** ph: this mark's own bobbing phase; it must not depend on the screen position, or it jumps whenever the camera moves */
 function bubble(x,y,s,ph=x){y=Math.round(y+Math.sin(W.t*3+ph)*1.2);x=Math.round(x);g.fillStyle='#14101c';g.fillRect(x-6,y-9,13,9);g.fillRect(x-1,y,3,2);g.fillStyle='#fffaf0';g.fillRect(x-5,y-8,11,7);g.fillRect(x,y-1,1,2);g.fillStyle='#5a2a38';if(s==='!'){g.fillRect(x,y-7,1,3);g.fillRect(x,y-3,1,1)}else for(const a of[-3,0,3])g.fillRect(x+a,y-5,1,2)}
