@@ -133,5 +133,5 @@ def sheets(O):
     R={}
     for s in("sw","soldier","archer"):
         for a in("idle","walk","jump","dash"):
-            im=O[f"{s}_{a}"].convert("RGBA");n=im.width//100;o=Image.new("RGBA",(FW*n,FH));[o.paste(big(im.crop((i*100,0,i*100+100,100))),(i*FW,0)) for i in range(n)];R[f"h_{s}_{a}"]=o
+            im=O[f"{s}_{a}"].convert("RGBA");n=im.width//100;o=Image.new("RGBA",(FW*n,FH+4));[o.paste(hires.refine(im.crop((i*100+30,24,i*100+70,62))),(i*FW,0)) for i in range(n)];R[f"h_{s}_{a}"]=o   # whole, down to the tip of a lowered sword
     return R

@@ -112,26 +112,6 @@ def cursed(im):
             h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
             if s>.2 and (h<.15 or h>.8): q[x,y]=R[min(5,int((.3*r+.59*g+.11*b)/255*6.2))]+(a,)
     return o
-def rest(im,foot=56):
-    """the swordsman's blade, when he does not strike, reached three or four pixels into the floor. It is laid flatter, as one clean line from the hand to a tip that lies on the floor; he himself stays as he is"""
-    p=im.load();o=im.copy();q=o.load();dark=lambda c:c[3]>0 and sum(c[:3])<60
-    for s,x0,end in((1,55,100),(-1,45,-1)):
-        low=[x for x in range(x0,end,s) for y in range(foot+1,64) if dark(p[x,y])]
-        if not low: continue
-        tip=max(low,key=lambda x:x*s);cols={}
-        for x in range(x0,tip+s,s):
-            ys=[y for y in range(48,64) if p[x,y][3]>0]
-            if ys: cols[x]=[y for y in range(max(ys),max(ys)-4,-1) if p[x,y][3]>0]
-        y0=max(cols[x0])-1.5;steel=[p[x,y] for x in cols for y in cols[x] if not dark(p[x,y]) and p[x,y][2]>=p[x,y][0]]
-        a,b=max(set(steel),key=lambda c:sum(c)),sorted(steel,key=lambda c:sum(c))[len(steel)//2]
-        for x in cols:
-            for y in cols[x]: q[x,y]=(0,0,0,0)
-        mid={x:round(y0+(foot-1-y0)*(x-x0)/(tip-x0)) for x in range(x0,tip+s,s)}
-        for x,y in mid.items():
-            for d in((-1,0,1) if x!=tip else (0,)): q[x,y+d]=(0,0,0,255)
-        for x,y in mid.items():
-            if x!=tip: q[x,y]=a if (x-x0)*s%4<2 else b
-    return o
 def leap(chop,crouch,idle):
     """the soldier's chop. The sheet he came with shows it as a white slab standing in front of him; here the body is his own, and only the sword and the path it cuts are drawn: one clean arc from behind the head down to the floor.
     returns the leaping blow (0 crouch, 1 rising, 2 sword far back, 3 coming down, 4 5 the cut, 6 after it, 7 up again) and the two frames that replace the slab"""
@@ -204,7 +184,6 @@ def sheets(ROOT):
     c=cut(O["soldier_attack02"]);O["soldier_leap"],(c[3],c[4])=leap(c,cut(O["soldier_jump"])[1],cut(O["soldier_idle"])[0]);O["soldier_attack02"]=strip(c)
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
-    for a in("idle","walk","jump","dash"): O["sw_"+a]=strip([rest(f) for f in cut(O["sw_"+a])])
     # goblin king: 200x200 frames, feet y=112, centre x=100
     GM={'b1a9a6':'c9a24c','9a8b85':'a87c34','d2cecc':'f0d070','98857d':'9c7030','d5cac5':'f4dc88','b7a59b':'c09844','f4edea':'fff2b8','d7d5d2':'f4dc88','868634':'868634'}
     GM={hx(a):hx(c) for a,c in GM.items()}

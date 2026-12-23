@@ -40,7 +40,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
   dust(n){for(let i=0;i<n;i++)this.motes.push({dust:1,x:this.sx(P.x,P.y)+rnd(-11,11),y:(P.y-P.sup)*2-rnd(0,3),v:0,p:0,t:.4})},
   drink(n){const t=(W.t*1+n.ph)%n.every;return t<.14?4:t<.55?5:t<1.05?6:t<1.2?7:[0,1,1,2,3,3][(W.t*4+n.ph|0)%6]},
   // ---- drawing
-  man(k,f,x,y,flip,z=0,fw=80){const X=this.sx(x,y),Y=Math.round((y-z)*2),i=IMG[k],n=i.width/fw;g.save();g.translate(X,Y);if(flip)g.scale(-1,1);g.drawImage(i,(f%n|0)*fw,0,fw,72,-40,-64,fw,72);g.restore()},
+  man(k,f,x,y,flip,z=0,fw=80){const X=this.sx(x,y),Y=Math.round((y-z)*2),i=IMG[k],n=i.width/fw;g.save();g.translate(X,Y);if(flip)g.scale(-1,1);g.drawImage(i,(f%n|0)*fw,0,fw,i.height,-40,-64,fw,i.height);g.restore()},
   shade(x,y,w){const X=this.sx(x,y),Y=Math.round(y*2);g.fillStyle='rgba(24,10,20,.5)';for(const[j,k]of[[-2,.8],[0,1],[2,.7]]){const q=Math.round(w*k/2)*2;g.fillRect(X-q,Y+j,q*2,2)}},
   glow(x,y,r,a){g.globalAlpha=a;g.drawImage(IMG.f_halo,Math.round(x-r),Math.round(y-r),r*2,r*2);g.globalAlpha=1},
   /** a layer that slides at `k` of the street's own speed */
