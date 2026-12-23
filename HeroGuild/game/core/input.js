@@ -12,7 +12,7 @@ const Bind={first:JSON.parse(JSON.stringify(KEYS)),
   /** walking up and jumping may share a key: up is only asked for where there is depth to walk into */
   share:(a,b)=>a==='up'&&b==='jump'||a==='jump'&&b==='up',
   /** give key c to place i of action a. Whoever had it gets the old one in exchange; returns what went wrong, or '' */
-  set(a,i,c){if(this.taken(c))return '这个键留给浏览器用，换一个';const L=KEYS[a].slice(0,2),old=L[i],same=L.indexOf(c);if(same===i)return '';if(same>=0){L[same]=old;L[i]=c;if(!old)return '这个键已经是它的了';KEYS[a]=L;return this.keep()}
+  set(a,i,c){if(!c)return '认不出这个键，换一个';if(this.taken(c))return '这个键留给浏览器用，换一个';const L=KEYS[a].slice(0,2),old=L[i],same=L.indexOf(c);if(same===i)return '';if(same>=0){L[same]=old;L[i]=c;if(!old)return '这个键已经是它的了';KEYS[a]=L;return this.keep()}
     const O=Object.keys(KEYS).filter(b=>b!==a&&!this.share(a,b)&&KEYS[b].includes(c));free=b=>old&&!KEYS[b].includes(old)&&!Object.keys(KEYS).some(d=>d!==a&&d!==b&&!this.share(b,d)&&KEYS[d].includes(old));for(const b of O)if(!free(b)&&KEYS[b].length<2)return `「${this.ROWS.find(r=>r[0]===b)[1]}」只剩这个键了，先给它换一个`;
     for(const b of O)KEYS[b]=free(b)?KEYS[b].map(k=>k===c?old:k):KEYS[b].filter(k=>k!==c);L[Math.min(i,L.length)]=c;KEYS[a]=L;return this.keep()},
   ROWS:[['left','向左'],['right','向右'],['up','向上'],['down','向下'],['jump','跳跃'],['dash','冲刺'],['attack','攻击'],['pause','暂停'],['skill1','技能 1'],['skill2','技能 2'],['skill3','技能 3'],['swap','换英灵'],['tool','道具'],['use','互动'],['alt','打碎']],
@@ -35,6 +35,9 @@ const Input={
 /** on an open floor W walks away from the lens, and only the space bar jumps */
 const actionOf=c=>c[0]==='@'?c.slice(1):View.on&&KEYS.up.includes(c)?'up':Object.keys(KEYS).find(a=>KEYS[a].includes(c));
 const keyDown=c=>{const a=actionOf(c);if(!a)return false;if(!down.has(c)){down.add(c);Input.press(a)}return true},keyUp=c=>{down.delete(c);const a=actionOf(c);if(a&&!pressed(a))Input.release(a)};
+/** some keyboards, input methods and remote desktops send a key without saying which one it is: `code` is empty, for the right Shift above all (the left one always has its name). Then it is worked out from what else is known, once, before anybody asks */
+const nameless=e=>{if(e.code&&e.code!=='Unidentified')return;const k=e.key||'',n=e.keyCode,c=k==='Shift'||n===16?'ShiftRight':n>=65&&n<=90?'Key'+String.fromCharCode(n):n>=48&&n<=57?'Digit'+(n-48):n>=96&&n<=105?'Numpad'+(n-96):k===' '||n===32?'Space':/^(Arrow\w+|Enter|Escape|Backspace|Home|End|PageUp|PageDown|Insert|Delete)$/.test(k)?k:'';Object.defineProperty(e,'code',{value:c})};
+addEventListener('keydown',nameless,true);addEventListener('keyup',nameless,true);
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(Finale.key(e)||Studio.key(e)||Opening.key(e)){e.preventDefault();return}if(UI.key(e)){e.preventDefault();return}if(UI.modal)return;if(keyDown(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keyUp(e.code));addEventListener('blur',()=>{Input.clear();if(Game.playing())UI.pause()});
 cv.addEventListener('mousedown',e=>{if(!UI.modal)keyDown('Mouse'+e.button)});addEventListener('mouseup',e=>keyUp('Mouse'+e.button));cv.addEventListener('contextmenu',e=>e.preventDefault());
