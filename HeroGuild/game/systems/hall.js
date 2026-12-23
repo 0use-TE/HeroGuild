@@ -7,10 +7,10 @@ const met=n=>!n.need||Save.data.slain.includes(n.need);
 // a quaver, a pair, a crotchet; each cell once: [x, y, 1 gold | 0 ink around it]
 const NOTES=['..#..|..##.|..#.#|..#..|###..|###..','.######|.######|.#....#|.#....#|##...##|##...##','..#|..#|..#|..#|###|###'].map(s=>{const R=s.split('|'),on=(x,y)=>(R[y]||'')[x]==='#',o=[];for(let y=-1;y<=R.length;y++)for(let x=-1;x<=R[0].length;x++){if(on(x,y))o.push([x,y,1]);else if([-1,0,1].some(a=>[-1,0,1].some(b=>on(x+a,y+b))))o.push([x,y,0])}return o});
 const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
-  /** where the camera has slid the layer at depth y, in whole pixels (two of these units). The wall comes first, and every nearer layer is the wall plus its own extra slide:
-   *  so things only ever drift one way against the wall, and what stands still never trembles on its own floor. What walks (`live`) is rounded once, as a whole, to be steady on the screen */
-  shift(y){const m=this.w/2-cam.x-160;return 2*(Math.round(160+m*.84)+Math.round(m*(dscale(y)-.84)))},
-  sx(x,y,live){return live?2*Math.round((320+(x-cam.x-160)*2*dscale(y))/2):this.shift(y)+2*Math.round((x*2-this.w)*dscale(y)/2)},
+  /** where the camera has slid the layer at depth y, as finely as the screen can show it (the painter is `free` here). What stands still adds a fixed, whole distance to its own layer,
+   *  so it never trembles against the wall or the floor behind it. What walks (`live`) goes by its own place */
+  shift(y){return 320-((cam.x+160)*2-this.w)*dscale(y)},
+  sx(x,y,live){return live?320+(x-cam.x-160)*2*dscale(y):this.shift(y)+2*Math.round((x*2-this.w)*dscale(y)/2)},
   open(id,x,y){const H=this.H=DATA.places[id];this.w=H.w;x=x||H.start[0];y=y||H.start[1];this.props=H.props.filter(met).map(p=>({...p,lay:p.y<119?112:p.y}));   // what leans on the wall moves with the wall
     this.block=H.block.concat(this.props.filter(p=>p.hw).map(p=>[p.x,p.y-(p.hd||3),p.hw,(p.hd||3)+1,p]));
     this.folk=NPCS().filter(n=>n.room===id&&met(n)).map(n=>({...n,ph:Math.random()*6,k:n.k0||0,home:n.x}));this.motes=id==='town'?[]:Array.from({length:34},()=>({x:Math.random()*640,y:Math.random()*300,v:rnd(3,9),p:Math.random()*6}));
@@ -46,14 +46,14 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
   dust(n){for(let i=0;i<n;i++)this.motes.push({dust:1,x:this.sx(P.x,P.y)+rnd(-11,11),y:(P.y-P.sup)*2-rnd(0,3),v:0,p:0,t:.4})},
   drink(n){const t=(W.t*1+n.ph)%n.every;return t<.14?4:t<.55?5:t<1.05?6:t<1.2?7:[0,1,1,2,3,3][(W.t*4+n.ph|0)%6]},
   // ---- drawing
-  man(k,f,x,y,flip,z=0,fw=80,live){const X=this.sx(x,y,live),Y=Math.round((y-z)*2),i=IMG[k],n=i.width/fw;g.save();g.translate(X,Y);if(flip)g.scale(-1,1);g.drawImage(i,(f%n|0)*fw,0,fw,i.height,-40,-64,fw,i.height);g.restore()},
+  man(k,f,x,y,flip,z=0,fw=80,live){const X=this.sx(x,y,live),q=(y-z)*2,Y=live?Math.floor(q/2)*2:Math.round(q),i=IMG[k],n=i.width/fw;g.save();g.translate(X,Y);if(live)g.nudge(0,q-Y);if(flip)g.scale(-1,1);g.drawImage(i,(f%n|0)*fw,0,fw,i.height,-40,-64,fw,i.height);g.restore()},
   shade(x,y,w,X=this.sx(x,y)){const Y=Math.round(y*2);g.fillStyle='rgba(24,10,20,.5)';for(const[j,k]of[[-2,.8],[0,1],[2,.7]]){const q=Math.round(w*k/2)*2;g.fillRect(X-q,Y+j,q*2,2)}},
-  glow(x,y,r,a){g.globalAlpha=a;g.drawImage(IMG.f_halo,Math.round(x-r),Math.round(y-r),r*2,r*2);g.globalAlpha=1},
+  glow(x,y,r,a){g.globalAlpha=a;g.drawImage(IMG.f_halo,x-r,Math.round(y-r),r*2,r*2);g.globalAlpha=1},
   /** a layer that slides at `k` of the street's own speed */
-  far(im,k,y=0){g.drawImage(im,Math.round(-(cam.x*2)*k),y)},
+  far(im,k,y=0){g.drawImage(im,-(cam.x*2)*k,y)},
   smoke(x,y,t){for(let i=0;i<7;i++){const q=(t*.16+i/7)%1,r=Math.round(3+q*9);g.globalAlpha=.5*(1-q);g.fillStyle=i%2?'#e8d4cc':'#cdb8bc';const X=Math.round(x+Math.sin(q*5+i)*4+q*q*34),Y=Math.round(y-q*58);g.fillRect(X-r,Y-(r>>1),r*2,r);g.fillRect(X-(r>>1),Y-r,r,r*2);g.globalAlpha=1}},
   /** through the gate: the plain we set out to win back. It slides more slowly than the wall, so the view opens as you walk */
-  vista(wx,t){const X=wx+143;if(X<-80)return;const x=X-44+Math.min(43,Math.max(0,Math.round(-wx*.2))),y=112,px=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h)};g.save();g.beginPath();g.rect(X-4,y,86,112);g.clip();g.drawImage(IMG.st_vista,x,y);
+  vista(at,t){const wx=Math.floor(at/2)*2,X=wx+143;if(X<-80)return;const x=X-44+Math.min(43,Math.max(0,Math.round(-wx*.2))),y=112,px=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h)};g.save();g.free=false;g.nudge(at-wx,0);g.beginPath();g.rect(X-4,y,86,112);g.clip();g.drawImage(IMG.st_vista,x,y);
     // sails, chimney smoke, birds, the shadow of a cloud crossing the plain, and now and then a flash over the castle
     const s=t%9.1;if(s<.09||s>.2&&s<.3){g.globalAlpha=.8;px('#fff0e0',92,16,2,6);px('#fff0e0',94,22,2,6);g.globalAlpha=1}
     for(let i=0;i<4;i++){const q=(t*.12+i/4)%1;g.globalAlpha=.7*(1-q);px('#f4ecdc',Math.round((50+q*12)/2)*2,Math.round((60-q*22)/2)*2,q>.5?4:2,2)}
@@ -61,11 +61,11 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     for(let k=0;k<4;k++){const a=t*.7+k*1.5708;for(let r=1;r<6;r++)px(r>1?'#fff8e8':'#6a4030',2*Math.round(52+Math.cos(a)*r),2*Math.round(38+Math.sin(a)*r),2,2)}
     for(let i=0;i<3;i++){const a=(t*(6+i)+i*47)%170-20,f=Math.sin(t*9+i*2)>0?0:2,X=Math.round(a/2)*2,Y=30+i*8;px('#3a4058',X,Y+f,2,2);px('#3a4058',X+2,Y+2,2,2);px('#3a4058',X+4,Y+f,2,2)}
     // a flag of ours on every land already won
-    [[66,88],[34,82],[112,86],[52,66],[92,46]].slice(0,Save.data.rank).forEach(([a,b],i)=>{px('#2a2030',a,b-12,2,12);const w=Math.sin(t*4+i)>0?2:0;px('#4a90e0',a+2,b-12,6,4);px('#a8d4ff',a+2,b-12+w,6,2)});g.restore()},
+    [[66,88],[34,82],[112,86],[52,66],[92,46]].slice(0,Save.data.rank).forEach(([a,b],i)=>{px('#2a2030',a,b-12,2,12);const w=Math.sin(t*4+i)>0?2:0;px('#4a90e0',a+2,b-12,6,4);px('#a8d4ff',a+2,b-12+w,6,2)});g.restore();g.free=true},
   backdrop(wx,C,t){const id=W.room;if(id==='town'){g.drawImage(IMG.st_sky,0,0);this.far(IMG.st_far,.12);for(let i=0;i<3;i++){const im=IMG['st_cloud'+i],x=((i*330+t*(3+i)-cam.x*.1)%(660+im.width)+660+im.width)%(660+im.width)-im.width;g.drawImage(im,Math.round(x),10+i*24)}this.far(IMG.st_mid,.28);this.far(IMG.st_back,.55);const X=u=>wx+Math.round((2*u-1040)*.84+926);this.smoke(X(462)+48,16,t);this.smoke(X(620)-22,34,t+2);this.smoke(X(632)+68,14,t+4);this.smoke(X(862)+27,18,t+1)}
     if(id==='town')this.vista(wx,t);g.drawImage(IMG[this.H.wall],wx,0);if(id==='town')for(const[i,x]of[[0,0],[1,44]]){const q=(t+i*2.7)%6.4,f=q<.14?1:q>3&&q<3.5?2:q>4.4&&q<6?(q*4|0)%2*3:0;
       // each horse stands tall in its own stall, between the posts (2..7, 44..49, 88..93) and behind the low half door (its ledge is at 204): head and neck clear of the wood
-      g.drawImage(IMG['f_horse'+i],f*44+8,0,36,42,wx+x+8,162,36,42)}const G=IMG[this.H.floor],gw=G.width,hw=gw/2;let from=0,was=null;for(let y=0;y<=136;y+=2){const o=y<136?this.shift(112+y/2)-hw:null;if(o!==was){if(was!==null)g.drawImage(G,0,from,gw,y-from,was,224+from,gw,y-from);from=y;was=o}}
+      g.drawImage(IMG['f_horse'+i],f*44+8,0,36,42,wx+x+8,162,36,42)}const G=IMG[this.H.floor],gw=G.width,hw=gw/2;let from=0,was=null;for(let y=0;y<=136;y+=2){const o=y<136?Math.round((this.shift(112+y/2)-hw)*g.s/2)*2/g.s:null;if(o!==was){if(was!==null)g.drawImage(G,0,from,gw,y-from,was,224+from,gw,y-from);from=y;was=o}}
     if(id==='hall')g.drawImage(IMG.f_fire,(t*11|0)%8*72,0,72,52,wx+259,170,72,52);
     if(id==='smithy')g.drawImage(IMG.f_fire,(t*11|0)%8*72,0,72,52,wx+267,148,72,52);},
   /** the ring lies on the floor, under everybody; its marks breathe, and wake when he comes near */
@@ -75,7 +75,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     for(let i=0;i<14;i++){const u=(t*(q?1.6:.35)+hash(i))%1,a=i*2.4+t*.4;g.globalAlpha=(1-u)*(.35+near*.4+(q?.3:0));g.fillStyle=i%3?'#90dcff':'#ffffff';g.fillRect(Math.round((X+Math.cos(a)*44)/2)*2,Math.round((Y+Math.sin(a)*14-u*(q?120:46))/2)*2,2,i%4?2:4)}
     if(q){const u=clamp(q.t/.55,0,1),v=clamp((q.t-.55)/.5,0,1),w=u*u*34*(1-v*v);for(const[c,k,a]of[['#54a5f4',1,.3],['#a8dcff',.62,.45],['#ffffff',.3,.85]]){g.globalAlpha=a*u;g.fillStyle=c;const m=Math.max(1,Math.round(w*k/2))*2;g.fillRect(X-m,0,m*2,Y+6)}}g.globalAlpha=1},
   draw(){const C=(cam.x+160)*2,t=W.t,id0=W.room,wx=this.shift(112)-(IMG[this.H.wall].width>>1),fl=1+.12*Math.sin(t*9)+.08*Math.sin(t*23);g.save();g.setTransform(1,0,0,1,0,0);
-    this.backdrop(wx,C,t);
+    g.free=true;this.backdrop(wx,C,t);
     // everything standing on the floor, far to near
     if(this.H.ring)this.ringOn(t);
     const L=[];for(const p of this.props)if(p.back)L.push({y:p.y-p.back,d:()=>{const i=IMG['f_'+p.k+'b'];const X=this.sx(p.x,p.lay);this.shade(p.x,p.y-1.5,i.width*.5,X);g.drawImage(i,X-(i.width>>1),Math.round(p.y*2)-i.height+1)}});
@@ -99,9 +99,9 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     // the bard's notes: one at a time off the neck of the lute, whole pixels, inked like everything else that matters
     if(!Save.data.quiet)for(const n of this.folk)if(n.sheet==='p_bard')for(let i=0;i<2;i++){const c=t*.3+i*.5,q=c%1,N=NOTES[(Math.floor(c)*2+i)%3],X=Math.round((this.sx(n.x,n.y)+24+q*10+Math.sin(q*6.3)*4)/2)*2,Y=Math.round((n.y*2-50-q*46)/2)*2;g.globalAlpha=clamp((1-q)*5,0,1)*clamp(q*12,0,1);for(const[x,y,k]of N){g.fillStyle=k?'#ffd860':'#14101c';g.fillRect(X+x*2,Y+y*2,2,2)}g.globalAlpha=1}
     // hanging lamps and the dark near edge
-    if(id0==='hall')for(const x of[222,372,520]){const X=Math.round(320+(x*2-C)*1.04+Math.sin(t*.8+x)*1.5);g.drawImage(IMG.f_lamp,X-75,-14);DATA.lamp.forEach(([a,b],i)=>{const h=3+((t*10+i*1.7|0)%3);g.fillStyle='#ff8a28';g.fillRect(X-76+a,b-14-h,3,h+1);g.fillStyle='#ffe890';g.fillRect(X-75+a,b-14-h+1,1,h)});g.globalCompositeOperation='lighter';this.glow(X,24,92,.4);g.globalCompositeOperation='source-over'}
-    if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,Math.round(320+(x*2-C)*1.5)-130,310);
-    if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,Math.round(320+(x*2-C)*1.6)-60,0);
+    if(id0==='hall')for(const x of[222,372,520]){const X=320+(x*2-C)*1.04+Math.sin(t*.8+x)*1.5;g.drawImage(IMG.f_lamp,X-75,-14);DATA.lamp.forEach(([a,b],i)=>{const h=3+((t*10+i*1.7|0)%3);g.fillStyle='#ff8a28';g.fillRect(X-76+a,b-14-h,3,h+1);g.fillStyle='#ffe890';g.fillRect(X-75+a,b-14-h+1,1,h)});g.globalCompositeOperation='lighter';this.glow(X,24,92,.4);g.globalCompositeOperation='source-over'}
+    if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,320+(x*2-C)*1.5-130,310);
+    if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,320+(x*2-C)*1.6-60,0);
     g.setTransform(2,0,0,2,0,0);if(!UI.modal){for(const n of this.folk)if(n.menu&&!(UI.target&&UI.target.n===n))bubble(this.sx(n.x,n.y)/2,n.y-(n.tall||22)-1,'…',n.ph);}
     if(this.H.ring&&!Town.warp&&!UI.modal&&!(UI.target&&UI.target.ring))arrowMark(this.sx(...this.H.ring)/2,this.H.ring[1]-52);
-    for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.restore()}};
+    for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.free=false;g.restore()}};

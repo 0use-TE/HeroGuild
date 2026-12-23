@@ -9,8 +9,8 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   close(){if(!this.on)return;this.on=false;this.u=0;this.from=this.k;W.plats=this.plats||[];if(Game.boss)Game.boss.st=null;this.keys()},
   // ---- where things land in the picture
   scale(d){return 1+(d-32)*.0035},
-  dx(x,d){return(x-cam.x-160)*(this.scale(d)-1)*this.k},dy(d){return(d-this.lift)*this.k},
-  at(d,x,fn){g.save();g.translate(Math.round(this.dx(x,d)),Math.round(this.dy(d)));fn();g.restore()},
+  dx(x,d){return(x-cam.x-cam.fx-160)*(this.scale(d)-1)*this.k},dy(d){return(d-this.lift)*this.k},
+  at(d,x,fn){const a=this.dx(x,d),b=this.dy(d),i=Math.round(a),j=Math.round(b);g.save();g.translate(i,j);g.nudge(a-i,b-j);fn();g.restore()},
   // ---- who can reach whom
   off(a,b,r=11){return this.active&&Math.abs((a.dz??b.dz)-(b.dz??a.dz))>r+(b.d&&b.d.boss?8:0)},
   miss(f,r=24){return this.active&&Math.abs((this.src??P.dz)-(f.dz??P.dz))>r+(f.d.boss?8:0)},
@@ -33,10 +33,10 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
     if(mz&&!mx&&!P.act&&!P.dash&&P.on&&P.stun<=0)P.vx=P.dir*6;P.dz=clamp(P.dz,this.min,this.max)},
   // ---- drawing
   /** the backdrop goes up, the cut edge of the ground slides down past the lens, and between the two the floor unrolls */
-  room(){const k=this.k,cx=clamp(Math.round(P.x)-Math.round(P.x-cam.x),0,Math.max(0,W.w-VW)),cy=clamp(Math.round(cam.y),0,Math.max(0,W.h-VH)),G=W.ground[0][2],up=this.lift*k,c=W.w/2-cx-160;
-    PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6-up*[.25,.62,.82,1][i]);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,y-im.height+180);if(i===2)Forest.mist()});
-    g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);g.drawImage(im,0,0,im.width,G+2,Math.round(c*(this.scale(0)-1)*k),Math.round(-up),im.width,G+2);
-    const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));g.drawImage(fl,0,v,fl.width,1,Math.round(cx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2),top+r,fl.width,1)}
+  room(){const k=this.k,cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy,G=W.ground[0][2],up=this.lift*k,c=W.w/2-fx-160;
+    PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=(W.h-VH-fy)*f*.6-up*[.25,.62,.82,1][i];for(let x=-(fx*f%im.width);x<VW;x+=im.width)g.slide(im,x,y-im.height+180);if(i===2)Forest.mist()});
+    g.save();g.translate(-cx,-cy);g.nudge(-cam.fx,-cam.fy);const ox=g.ox,im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);{const x=c*(this.scale(0)-1)*k,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(im,0,0,im.width,G+2,i,Math.round(-up),im.width,G+2)}
+    const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));const x=fx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(fl,0,v,fl.width,1,i,top+r,fl.width,1)}g.ox=ox;
     const y=Math.round(cut+(H-this.lift)*k);if(y<cy+VH)g.drawImage(im,0,cut,im.width,im.height-cut,0,y,im.width,im.height-cut)},
   /** a flat round shape on the floor */
   disc(x,y,rx,rz,c,a=1){g.globalAlpha=a;g.fillStyle=c;for(let j=-Math.round(rz);j<=Math.round(rz);j++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(j/(rz+.5))**2)));if(w)g.fillRect(Math.round(x)-w,Math.round(y)+j,w*2,1)}g.globalAlpha=1},

@@ -266,9 +266,9 @@ const SOLE={gking:1,gking2:1,sking:1,orcs:1,wking:1,bking:1,bking2:1,skar:1,sksh
 const frames=k=>IMG[k].width/GEO(k).w|0;
 const loadAll=()=>Promise.all(Object.entries(SRC).map(([k,u])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(new Error('image '+k));i.src=u})));
 function tinted(k,color){const id=k+color;if(WHITE[id])return WHITE[id];const c=document.createElement('canvas'),i=IMG[k];c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return WHITE[id]=c}
-const cam={x:0,y:0,shake:0,sx:0,sy:0,st:0,look:18,floor:0};
+const cam={x:0,y:0,fx:0,fy:0,shake:0,sx:0,sy:0,st:0,look:18,floor:0};
 /** draw frame f of sheet k with its feet at world (x,y) */
-function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
+function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));g.nudge(x-Math.round(x),y-Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
   const put=c=>{g.flat=c?g.color(c)[0]:null;g.drawImage(IMG[k],i*G.w,0,G.w,h,-G.cx,-G.cy,G.w,h);g.flat=null};put(flash?color:null);if(over){g.globalAlpha=over;put(overColor)}g.restore()}
 const stamp=(k,x,y)=>g.drawImage(IMG[k],Math.round(x),Math.round(y));
 // ---- pixel digits for damage numbers
@@ -293,16 +293,25 @@ const calm=false,shake=n=>cam.shake=Math.max(cam.shake,n*(calm?.3:cam.k??1));
 
 // ======== core/stage.js
 // The picture, on Phaser 4. The world is a 320x180 WebGL canvas that is only ever enlarged by whole numbers (UI.fit), so every pixel of a character is the same size on the screen.
-// Painter turns what the game modules draw each frame into pooled Phaser images, rectangles and shapes, each on a whole pixel. Units: setTransform(1..) counts half pixels (menu, town, halls), setTransform(2..) whole ones (fights).
+// The canvas itself is finer: `s` canvas dots to one pixel of the art (UI.pix), so that things can MOVE by less than such a pixel while every pixel stays the same size and shape.
+// Painter turns what the game modules draw each frame into pooled Phaser images and rectangles. Each sits on a whole pixel of its own grid; nudge() slides that grid by a part of a pixel (the camera, somebody who walks). Units: setTransform(1..) counts half pixels (menu, town, halls), setTransform(2..) whole ones (fights).
 class Painter{
-  constructor(scene){Object.assign(this,{scene,items:[],n:0,shapes:[],m:0,stack:[],keys:new WeakMap,colors:{},made:0,webgl:scene.game.renderer.type===Phaser.WEBGL});
+  constructor(scene){Object.assign(this,{scene,s:1,items:[],n:0,stack:[],keys:new WeakMap,colors:{},made:0,webgl:scene.game.renderer.type===Phaser.WEBGL});
     const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);scene.textures.addCanvas('dot',c);this.reset()}
-  reset(){this.a=this.d=1;this.e=this.f=0;this.globalAlpha=1;this.fillStyle='#000';this.globalCompositeOperation='source-over';this.box=null;this.flat=null}
+  reset(){this.a=this.d=1;this.e=this.f=0;this.globalAlpha=1;this.fillStyle='#000';this.globalCompositeOperation='source-over';this.box=null;this.flat=null;this.ox=this.oy=0;this.free=false}
   /** a new frame: everything is taken back into the pool */
-  begin(){this.was=this.n;this.wasShapes=this.m;this.n=this.m=0;this.stack.length=0;this.reset()}
-  end(){for(let i=this.n;i<this.was;i++)this.items[i].setVisible(false);for(let i=this.m;i<this.wasShapes;i++)this.shapes[i].setVisible(false)}
-  save(){this.stack.push([this.a,this.d,this.e,this.f,this.globalAlpha,this.fillStyle,this.globalCompositeOperation,this.box])}
-  restore(){const s=this.stack.pop();if(s)[this.a,this.d,this.e,this.f,this.globalAlpha,this.fillStyle,this.globalCompositeOperation,this.box]=s}
+  begin(){const s=UI.pix||1;if(s!==this.s){this.s=s;this.scene.scale.resize(VW*s,VH*s)}this.was=this.n;this.n=0;this.stack.length=0;this.reset()}
+  end(){for(let i=this.n;i<this.was;i++)this.items[i].setVisible(false)}
+  /** slides everything drawn until the next restore() by a part of a pixel, in the units of the moment */
+  nudge(x,y){this.ox+=x*Math.abs(this.a);this.oy+=y*Math.abs(this.d)}
+  /** a picture at a place that need not be whole */
+  slide(im,x,y){const i=Math.floor(x),j=Math.floor(y),u=this.ox,v=this.oy;this.nudge(x-i,y-j);this.drawImage(im,i,j);this.ox=u;this.oy=v}
+  /** x on the grid; `free` leaves it where it is (the halls, where every depth slides at its own speed) */
+  gx(x){return this.free?x:Math.floor(x+.01)}
+  out(x,y,w,h){x+=this.ox;y+=this.oy;return x>=VW||y>=VH||x+w<=0||y+h<=0}
+  put(o,x,y,kx,ky){const s=this.s;return o.setPosition(Math.round((x+this.ox)*s),Math.round((y+this.oy)*s)).setScale(kx*s,ky*s)}
+  save(){this.stack.push([this.a,this.d,this.e,this.f,this.globalAlpha,this.fillStyle,this.globalCompositeOperation,this.box,this.ox,this.oy])}
+  restore(){const s=this.stack.pop();if(s)[this.a,this.d,this.e,this.f,this.globalAlpha,this.fillStyle,this.globalCompositeOperation,this.box,this.ox,this.oy]=s}
   setTransform(a,b,c,d,e,f){this.a=a/2;this.d=d/2;this.e=e/2;this.f=f/2}
   translate(x,y){this.e+=this.a*x;this.f+=this.d*y}scale(x,y){this.a*=x;this.d*=y}
   color(s){return this.colors[s]||(this.colors[s]=(()=>{let m=/^rgba?\(([^)]+)\)/.exec(s);if(m){const[r,g,b,a=1]=m[1].split(',').map(Number);return[(r<<16)|(g<<8)|b,a]}s=s.slice(1);if(s.length===3)s=[...s].map(c=>c+c).join('');return[parseInt(s.slice(0,6),16),1]})())}
@@ -311,17 +320,18 @@ class Painter{
   /** without WebGL there is no tint, so a one-colour copy of the sheet is made once and kept */
   solid(im,c){const k=this.key(im)+'/'+c;let o=this.colors[k];if(!o){o=document.createElement('canvas');o.width=im.width;o.height=im.height;const x=o.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#'+c.toString(16).padStart(6,'0');x.fillRect(0,0,o.width,o.height);this.colors[k]=o}return o}
   tint(o,c){if(c==null)o.clearTint();else o.setTint(c).setTintMode(Phaser.TintModes.FILL)}
-  fillRect(X,Y,W,H){let[c,al]=this.color(this.fillStyle);al*=this.globalAlpha;if(al<=0||!W||!H)return;let x=Math.floor(Math.min(this.a*X,this.a*(X+W))+this.e+.01),y=Math.floor(Math.min(this.d*Y,this.d*(Y+H))+this.f+.01),w=Math.max(1,Math.round(Math.abs(this.a*W))),h=Math.max(1,Math.round(Math.abs(this.d*H)));
-    const b=this.box;if(b){const r=Math.min(x+w,b[2]),q=Math.min(y+h,b[3]);x=Math.max(x,b[0]);y=Math.max(y,b[1]);w=r-x;h=q-y;if(w<=0||h<=0)return}if(x>=VW||y>=VH||x+w<=0||y+h<=0)return;
-    const o=this.next();if(this.webgl){o.setTexture('dot');this.tint(o,c)}else{const k='c'+c;if(!this.scene.textures.exists(k)){const v=document.createElement('canvas');v.width=v.height=2;const z=v.getContext('2d');z.fillStyle='#'+c.toString(16).padStart(6,'0');z.fillRect(0,0,2,2);this.scene.textures.addCanvas(k,v)}o.setTexture(k)}o.setFlipX(false).setPosition(x,y).setScale(w/2,h/2).setAlpha(Math.min(1,al))}
-  drawImage(im,...v){if(v.length<8)v=[0,0,im.width,im.height,v[0],v[1],v[2]||im.width,v[3]||im.height];let[sx,sy,sw,sh,X,Y,W,H]=v,w=Math.max(1,Math.round(Math.abs(this.a)*W)),h=Math.max(1,Math.round(Math.abs(this.d)*H)),x=Math.floor(this.a*X+this.e+.01),y=Math.floor(this.d*Y+this.f+.01);const flip=this.a<0;if(flip)x-=w;
-    if(x>=VW||y>=VH||x+w<=0||y+h<=0||this.globalAlpha<=0)return;const b=this.box;if(b){const kx=sw/w,ky=sh/h,l=Math.max(0,b[0]-x),t=Math.max(0,b[1]-y),r=Math.max(0,x+w-b[2]),q=Math.max(0,y+h-b[3]);if(l+r>=w||t+q>=h)return;sx+=(flip?r:l)*kx;sy+=t*ky;sw-=(l+r)*kx;sh-=(t+q)*ky;x+=l;y+=t;w-=l+r;h-=t+q}
+  fillRect(X,Y,W,H){let[c,al]=this.color(this.fillStyle);al*=this.globalAlpha;if(al<=0||!W||!H)return;let x=this.gx(Math.min(this.a*X,this.a*(X+W))+this.e),y=Math.floor(Math.min(this.d*Y,this.d*(Y+H))+this.f+.01),w=Math.max(1,Math.round(Math.abs(this.a*W))),h=Math.max(1,Math.round(Math.abs(this.d*H)));
+    const b=this.box;if(b){const r=Math.min(x+w,b[2]),q=Math.min(y+h,b[3]);x=Math.max(x,b[0]);y=Math.max(y,b[1]);w=r-x;h=q-y;if(w<=0||h<=0)return}if(this.out(x,y,w,h))return;
+    const o=this.next();if(this.webgl){o.setTexture('dot');this.tint(o,c)}else{const k='c'+c;if(!this.scene.textures.exists(k)){const v=document.createElement('canvas');v.width=v.height=2;const z=v.getContext('2d');z.fillStyle='#'+c.toString(16).padStart(6,'0');z.fillRect(0,0,2,2);this.scene.textures.addCanvas(k,v)}o.setTexture(k)}this.put(o.setFlipX(false),x,y,w/2,h/2).setAlpha(Math.min(1,al))}
+  drawImage(im,...v){if(v.length<8)v=[0,0,im.width,im.height,v[0],v[1],v[2]||im.width,v[3]||im.height];let[sx,sy,sw,sh,X,Y,W,H]=v,w=Math.max(1,Math.round(Math.abs(this.a)*W)),h=Math.max(1,Math.round(Math.abs(this.d)*H)),x=this.gx(this.a*X+this.e),y=Math.floor(this.d*Y+this.f+.01);const flip=this.a<0;if(flip)x-=w;
+    if(this.out(x,y,w,h)||this.globalAlpha<=0)return;const b=this.box;if(b){const kx=sw/w,ky=sh/h,l=Math.max(0,b[0]-x),t=Math.max(0,b[1]-y),r=Math.max(0,x+w-b[2]),q=Math.max(0,y+h-b[3]);if(l+r>=w||t+q>=h)return;sx+=(flip?r:l)*kx;sy+=t*ky;sw-=(l+r)*kx;sh-=(t+q)*ky;x+=l;y+=t;w-=l+r;h-=t+q}
     if(this.flat!=null&&!this.webgl)im=this.solid(im,this.flat);
-    const k=this.key(im),T=this.scene.textures.get(k),F=sx+','+sy+','+sw+','+sh;if(!T.has(F))T.add(F,0,sx,sy,sw,sh);const o=this.next();o.setTexture(k,F);this.tint(o,this.flat);o.setFlipX(flip).setPosition(x,y).setScale(w/sw,h/sh).setAlpha(Math.min(1,this.globalAlpha))}
+    const k=this.key(im),T=this.scene.textures.get(k),F=sx+','+sy+','+sw+','+sh;if(!T.has(F))T.add(F,0,sx,sy,sw,sh);const o=this.next();o.setTexture(k,F);this.tint(o,this.flat);this.put(o.setFlipX(flip),x,y,w/sw,h/sh).setAlpha(Math.min(1,this.globalAlpha))}
   // shapes: shafts of light, and one rectangular window (clip) for the view through the town gate
   beginPath(){this.path=[]}moveTo(x,y){this.path.push({x:this.a*x+this.e,y:this.d*y+this.f})}lineTo(x,y){this.moveTo(x,y)}
   rect(x,y,w,h){this.clipTo=[Math.round(this.a*x+this.e),Math.round(this.d*y+this.f),Math.round(this.a*(x+w)+this.e),Math.round(this.d*(y+h)+this.f)]}clip(){this.box=this.clipTo}
-  fill(){let s=this.shapes[this.m];if(!s)s=this.shapes[this.m]=this.scene.add.graphics();this.m++;const[c,al]=this.color(this.fillStyle);s.clear().setVisible(true).setDepth(this.n-.5).setBlendMode(this.globalCompositeOperation==='lighter'?Phaser.BlendModes.ADD:Phaser.BlendModes.NORMAL).fillStyle(c,al*this.globalAlpha).fillPoints(this.path,true)}
+  /** a filled shape without dents, row by row, so that its edges are made of the same pixels as everything else */
+  fill(){const P=this.path,Y=P.map(p=>p.y),was=[this.a,this.d,this.e,this.f];this.a=this.d=1;this.e=this.f=0;for(let y=Math.max(0,Math.floor(Math.min(...Y)));y<Math.min(VH,Math.ceil(Math.max(...Y)));y++){let l=1e9,r=-1e9;P.forEach((p,i)=>{const q=P[(i+1)%P.length],m=y+.5;if((p.y<=m)!==(q.y<=m)){const x=p.x+(q.x-p.x)*(m-p.y)/(q.y-p.y);l=Math.min(l,x);r=Math.max(r,x)}});if(r-l>=1)this.fillRect(l,y,Math.round(r-l),1)}[this.a,this.d,this.e,this.f]=was}
 }
 let g=null;   // the painter; set when Phaser is up
 
@@ -494,8 +504,9 @@ function stepZones(dt){sweep('zones',z=>{z.t+=dt;if(z.step)z.step(z,dt);return z
 const drawZones=(back=false)=>W.zones.forEach(z=>z.draw&&!!z.back===back&&z.draw(z));
 // ---- backdrop
 const PAR=[0,.14,.34,.62];
-function drawRoom(){const cx=clamp(Math.round(P.x)-Math.round(P.x-cam.x),0,Math.max(0,W.w-VW)),cy=clamp(Math.round(P.y)-Math.round(P.y-cam.y),0,Math.max(0,W.h-VH));if(DATA.rooms[W.room].fine){const x=cam.x*2;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(IMG.st_sky,0,0);g.drawImage(IMG.st_far,Math.round(-120-x*.12),-30);g.drawImage(IMG.st_back,Math.round(-420-x*.4),-20);g.drawImage(IMG['room_'+W.room],-cx*2,0);g.restore();g.save();g.translate(-cx,-cy);return}if(W.theme!=='set')PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,i?y-im.height+180:0);if(i===2)Forest.mist()});
-  g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room];if(W.tiles){for(const t of W.tiles){if(t.x>cx+VW||t.x+t.w<cx)continue;g.save();g.translate(t.x+(t.flip?t.w:0),0);if(t.flip)g.scale(-1,1);g.drawImage(IMG[t.im],0,0);g.restore()}}else if(W.mirror){g.save();g.translate(W.w,0);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,0,0);
+/** cam.x, cam.y are whole while the picture is painted, cam.fx, cam.fy what is left over (see paint) */
+function drawRoom(){const cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy;if(DATA.rooms[W.room].fine){const x=fx*2;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(IMG.st_sky,0,0);g.slide(IMG.st_far,-120-x*.12,-30);g.slide(IMG.st_back,-420-x*.4,-20);g.slide(IMG['room_'+W.room],-x,0);g.restore();g.save();g.translate(-cx,-cy);g.nudge(-cam.fx,-cam.fy);return}if(W.theme!=='set')PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=(W.h-VH-fy)*f*.6;for(let x=-(fx*f%im.width);x<VW;x+=im.width)g.slide(im,x,i?y-im.height+180:0);if(i===2)Forest.mist()});
+  g.save();g.translate(-cx,-cy);g.nudge(-cam.fx,-cam.fy);const im=IMG['room_'+W.room];if(W.tiles){for(const t of W.tiles){if(t.x>cx+VW+1||t.x+t.w<cx)continue;g.save();g.translate(t.x+(t.flip?t.w:0),0);if(t.flip)g.scale(-1,1);g.drawImage(IMG[t.im],0,0);g.restore()}}else if(W.mirror){g.save();g.translate(W.w,0);g.scale(-1,1);g.drawImage(im,0,0);g.restore()}else g.drawImage(im,0,0);
   for(const[x,y]of W.sails){const a=W.t*.5;for(let k=0;k<4;k++){const t=a+k*Math.PI/2,c=Math.cos(t),s=Math.sin(t);for(let r=4;r<34;r++){const X=x+c*r,Y=y+s*r;if(r>9){g.fillStyle=(r%4)?'#efe4d0':'#8a6a4c';g.fillRect(Math.round(X-s*4),Math.round(Y+c*4),2,2);g.fillRect(Math.round(X-s*2),Math.round(Y+c*2),2,2)}g.fillStyle='#5a3a2c';g.fillRect(Math.round(X),Math.round(Y),2,2)}}g.fillStyle='#3a2620';g.fillRect(x-2,y-2,5,5)}}
 
 // ======== systems/skills.js
@@ -858,7 +869,7 @@ const Feel={
   back(){for(const[x,y,s]of this.room()){if(Math.abs(x-cam.x-160)>190)continue;for(const[c,w,h,q]of[['#a83c28',7,9,0],['#f0803c',5,8,1],['#ffd070',3,5,2],['#fff8d8',1,3,3]]){const n=s>1?w*3:w,H0=s>1?h*2.1:h;for(let i=0;i<n;i++){const u=1-Math.abs(i-(n-1)/2)/(n/2+.5),H=Math.max(1,Math.round(H0*u+Math.sin(W.t*13+i*1.7+x+q)*1.6*u*s));g.fillStyle=c;g.fillRect(Math.round(x-(n-1)/2+i),y+3-H,1,H)}}if(Math.random()<.05*s)parts.push({x:x+rnd(-3,3)*s,y:y-5*s,vx:rnd(-8,8),vy:rnd(-40,-18),t:rnd(.6,1.3),life:1.3,c:pick(['#ffd070','#f0803c']),grav:-8,size:1})}},
   front(){if(!W.lights.length)return;g.save();g.globalCompositeOperation='lighter';for(const[x,y]of DATA.rooms[W.room]?.glow||[])if(Math.abs(x-cam.x-160)<200)this.glow('g',x,y,.5+.14*Math.sin(W.t*2.2+x));for(const[x,y]of this.room())if(Math.abs(x-cam.x-160)<230)this.glow('w',x,y-3,.5+.1*Math.sin(W.t*9+x)+.05*Math.sin(W.t*23+x));for(const z of W.zones)if(z.glow)this.glow(z.glow,z.x,z.y,.6*(1-z.t/z.life));for(const s of W.shots)if(s.team==='hero')this.glow('c',s.x,s.y-8,.45);g.restore()},
   /** what stands between the lens and the fight moves past faster than the fight does */
-  lens(){if(!View.active)Forest.mist(true);const im=IMG['fg_'+W.theme];if(!im)return;const x=Math.round(cam.x)-Math.round(cam.x*1.25),y=Math.round(cam.y),s=Math.max(0,Math.round((W.h-VH-cam.y)*1.25)),w=im.width;g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s)}};
+  lens(){if(!View.active){g.save();g.translate(cam.x,cam.y);g.nudge(cam.fx,cam.fy);Forest.mist(true);g.restore()}const im=IMG['fg_'+W.theme];if(!im)return;const X=(cam.x+cam.fx)*-.25,x=Math.floor(X),y=cam.y,s=Math.max(0,Math.round((W.h-VH-cam.y-cam.fy)*1.25)),w=im.width;g.save();g.nudge(X-x,cam.fy);g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s);g.restore()}};
 /** down + attack in the air: the swordsman's is quick, the soldier's slower and heavier */
 const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,90,70,60],land:2,slam:{dmg:23,r:28},fx:[{at:2,type:'chop'}]}};
 FXS.chop=p=>Feel.slam(p);
@@ -985,8 +996,8 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   close(){if(!this.on)return;this.on=false;this.u=0;this.from=this.k;W.plats=this.plats||[];if(Game.boss)Game.boss.st=null;this.keys()},
   // ---- where things land in the picture
   scale(d){return 1+(d-32)*.0035},
-  dx(x,d){return(x-cam.x-160)*(this.scale(d)-1)*this.k},dy(d){return(d-this.lift)*this.k},
-  at(d,x,fn){g.save();g.translate(Math.round(this.dx(x,d)),Math.round(this.dy(d)));fn();g.restore()},
+  dx(x,d){return(x-cam.x-cam.fx-160)*(this.scale(d)-1)*this.k},dy(d){return(d-this.lift)*this.k},
+  at(d,x,fn){const a=this.dx(x,d),b=this.dy(d),i=Math.round(a),j=Math.round(b);g.save();g.translate(i,j);g.nudge(a-i,b-j);fn();g.restore()},
   // ---- who can reach whom
   off(a,b,r=11){return this.active&&Math.abs((a.dz??b.dz)-(b.dz??a.dz))>r+(b.d&&b.d.boss?8:0)},
   miss(f,r=24){return this.active&&Math.abs((this.src??P.dz)-(f.dz??P.dz))>r+(f.d.boss?8:0)},
@@ -1009,10 +1020,10 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
     if(mz&&!mx&&!P.act&&!P.dash&&P.on&&P.stun<=0)P.vx=P.dir*6;P.dz=clamp(P.dz,this.min,this.max)},
   // ---- drawing
   /** the backdrop goes up, the cut edge of the ground slides down past the lens, and between the two the floor unrolls */
-  room(){const k=this.k,cx=clamp(Math.round(P.x)-Math.round(P.x-cam.x),0,Math.max(0,W.w-VW)),cy=clamp(Math.round(cam.y),0,Math.max(0,W.h-VH)),G=W.ground[0][2],up=this.lift*k,c=W.w/2-cx-160;
-    PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6-up*[.25,.62,.82,1][i]);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,y-im.height+180);if(i===2)Forest.mist()});
-    g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);g.drawImage(im,0,0,im.width,G+2,Math.round(c*(this.scale(0)-1)*k),Math.round(-up),im.width,G+2);
-    const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));g.drawImage(fl,0,v,fl.width,1,Math.round(cx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2),top+r,fl.width,1)}
+  room(){const k=this.k,cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy,G=W.ground[0][2],up=this.lift*k,c=W.w/2-fx-160;
+    PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=(W.h-VH-fy)*f*.6-up*[.25,.62,.82,1][i];for(let x=-(fx*f%im.width);x<VW;x+=im.width)g.slide(im,x,y-im.height+180);if(i===2)Forest.mist()});
+    g.save();g.translate(-cx,-cy);g.nudge(-cam.fx,-cam.fy);const ox=g.ox,im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);{const x=c*(this.scale(0)-1)*k,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(im,0,0,im.width,G+2,i,Math.round(-up),im.width,G+2)}
+    const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));const x=fx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(fl,0,v,fl.width,1,i,top+r,fl.width,1)}g.ox=ox;
     const y=Math.round(cut+(H-this.lift)*k);if(y<cy+VH)g.drawImage(im,0,cut,im.width,im.height-cut,0,y,im.width,im.height-cut)},
   /** a flat round shape on the floor */
   disc(x,y,rx,rz,c,a=1){g.globalAlpha=a;g.fillStyle=c;for(let j=-Math.round(rz);j<=Math.round(rz);j++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(j/(rz+.5))**2)));if(w)g.fillRect(Math.round(x)-w,Math.round(y)+j,w*2,1)}g.globalAlpha=1},
@@ -1088,7 +1099,7 @@ const King={
 SHOT.orb=[-5,-5,5,5];
 const Forest={
   /** fog behind the fighters, and a thin veil in front of their feet */
-  mist(front){const im=IMG['mist_'+W.theme];if(!im)return;const w=im.width,H=W.h-VH-cam.y;for(const[y,v,f,a]of front?[[128+H,11,1.1,.42]]:[[58,4,.3,.9],[96+H*.6,-7,.5,.8]]){const x=(((cam.x*f+W.t*v)%w)+w)%w;g.globalAlpha=a;for(let X=-x;X<VW;X+=w)g.drawImage(im,Math.round(X),Math.round(y));g.globalAlpha=1}},
+  mist(front){const im=IMG['mist_'+W.theme];if(!im)return;const w=im.width,H=W.h-VH-cam.y-cam.fy;for(const[y,v,f,a]of front?[[128+H,11,1.1,.42]]:[[58,4,.3,.9],[96+H*.6,-7,.5,.8]]){const x=((((cam.x+cam.fx)*f+W.t*v)%w)+w)%w;g.globalAlpha=a;for(let X=-x;X<VW;X+=w)g.slide(im,X,y);g.globalAlpha=1}},
   /** what a mushroom leaves: a breath to get away, then two seconds one should not stand in */
   spore(e){const x=e.x,y=W.groundAt(e.x),dz=e.dz,R=25;Sound.fx('puff');W.zones.push({t:0,life:2.9,x,dz,ox:x,next:.6,step(z){if(z.t>=z.next&&z.t<2.6){const in_=Math.abs(P.x-x)<R&&P.y>y-30&&!(View.active&&Math.abs((P.dz??0)-(dz??0))>13);if(in_&&P.inv<=0){z.next=z.t+.7;hurtHero(6,sign(P.x-x)||1,null)}}if(Math.random()<.5)parts.push({x:x+rnd(-R,R),y:y-rnd(0,8),vx:rnd(-6,6),vy:rnd(-26,-10),t:rnd(.4,.9),life:.9,c:pick(['#d8a0e0','#a468c8','#f4d8f0']),grav:0,size:pick([1,2]),dz})},
       draw(z){const u=clamp(z.t/.6,0,1),k=clamp((2.9-z.t)*3,0,1);g.globalAlpha=(z.t<.6?.22:.36)*k;for(let i=0;i<9;i++){const a=i*2.4+W.t*.7,q=u*(R-7)*((i%3+1)/3),X=x+Math.cos(a)*q,Y=y-8-(i%4)*5+Math.sin(W.t*2+i)*2,r=6+i%3*2;g.fillStyle=i%2?'#8c50b0':'#c088d8';for(let j=-r;j<=r;j+=2){const w=Math.round(Math.sqrt(r*r-j*j));g.fillRect(Math.round(X)-w,Math.round(Y)+j,w*2,2)}}g.globalAlpha=k;g.fillStyle=z.t<.6&&(z.t*14&1)?'#ffffff':'#d8a0e0';for(const s of[-1,1])g.fillRect(Math.round(x+s*R*u)-2,y-1,4,2);g.globalAlpha=1}})},
@@ -1196,10 +1207,10 @@ const met=n=>!n.need||Save.data.slain.includes(n.need);
 // a quaver, a pair, a crotchet; each cell once: [x, y, 1 gold | 0 ink around it]
 const NOTES=['..#..|..##.|..#.#|..#..|###..|###..','.######|.######|.#....#|.#....#|##...##|##...##','..#|..#|..#|..#|###|###'].map(s=>{const R=s.split('|'),on=(x,y)=>(R[y]||'')[x]==='#',o=[];for(let y=-1;y<=R.length;y++)for(let x=-1;x<=R[0].length;x++){if(on(x,y))o.push([x,y,1]);else if([-1,0,1].some(a=>[-1,0,1].some(b=>on(x+a,y+b))))o.push([x,y,0])}return o});
 const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
-  /** where the camera has slid the layer at depth y, in whole pixels (two of these units). The wall comes first, and every nearer layer is the wall plus its own extra slide:
-   *  so things only ever drift one way against the wall, and what stands still never trembles on its own floor. What walks (`live`) is rounded once, as a whole, to be steady on the screen */
-  shift(y){const m=this.w/2-cam.x-160;return 2*(Math.round(160+m*.84)+Math.round(m*(dscale(y)-.84)))},
-  sx(x,y,live){return live?2*Math.round((320+(x-cam.x-160)*2*dscale(y))/2):this.shift(y)+2*Math.round((x*2-this.w)*dscale(y)/2)},
+  /** where the camera has slid the layer at depth y, as finely as the screen can show it (the painter is `free` here). What stands still adds a fixed, whole distance to its own layer,
+   *  so it never trembles against the wall or the floor behind it. What walks (`live`) goes by its own place */
+  shift(y){return 320-((cam.x+160)*2-this.w)*dscale(y)},
+  sx(x,y,live){return live?320+(x-cam.x-160)*2*dscale(y):this.shift(y)+2*Math.round((x*2-this.w)*dscale(y)/2)},
   open(id,x,y){const H=this.H=DATA.places[id];this.w=H.w;x=x||H.start[0];y=y||H.start[1];this.props=H.props.filter(met).map(p=>({...p,lay:p.y<119?112:p.y}));   // what leans on the wall moves with the wall
     this.block=H.block.concat(this.props.filter(p=>p.hw).map(p=>[p.x,p.y-(p.hd||3),p.hw,(p.hd||3)+1,p]));
     this.folk=NPCS().filter(n=>n.room===id&&met(n)).map(n=>({...n,ph:Math.random()*6,k:n.k0||0,home:n.x}));this.motes=id==='town'?[]:Array.from({length:34},()=>({x:Math.random()*640,y:Math.random()*300,v:rnd(3,9),p:Math.random()*6}));
@@ -1235,14 +1246,14 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
   dust(n){for(let i=0;i<n;i++)this.motes.push({dust:1,x:this.sx(P.x,P.y)+rnd(-11,11),y:(P.y-P.sup)*2-rnd(0,3),v:0,p:0,t:.4})},
   drink(n){const t=(W.t*1+n.ph)%n.every;return t<.14?4:t<.55?5:t<1.05?6:t<1.2?7:[0,1,1,2,3,3][(W.t*4+n.ph|0)%6]},
   // ---- drawing
-  man(k,f,x,y,flip,z=0,fw=80,live){const X=this.sx(x,y,live),Y=Math.round((y-z)*2),i=IMG[k],n=i.width/fw;g.save();g.translate(X,Y);if(flip)g.scale(-1,1);g.drawImage(i,(f%n|0)*fw,0,fw,i.height,-40,-64,fw,i.height);g.restore()},
+  man(k,f,x,y,flip,z=0,fw=80,live){const X=this.sx(x,y,live),q=(y-z)*2,Y=live?Math.floor(q/2)*2:Math.round(q),i=IMG[k],n=i.width/fw;g.save();g.translate(X,Y);if(live)g.nudge(0,q-Y);if(flip)g.scale(-1,1);g.drawImage(i,(f%n|0)*fw,0,fw,i.height,-40,-64,fw,i.height);g.restore()},
   shade(x,y,w,X=this.sx(x,y)){const Y=Math.round(y*2);g.fillStyle='rgba(24,10,20,.5)';for(const[j,k]of[[-2,.8],[0,1],[2,.7]]){const q=Math.round(w*k/2)*2;g.fillRect(X-q,Y+j,q*2,2)}},
-  glow(x,y,r,a){g.globalAlpha=a;g.drawImage(IMG.f_halo,Math.round(x-r),Math.round(y-r),r*2,r*2);g.globalAlpha=1},
+  glow(x,y,r,a){g.globalAlpha=a;g.drawImage(IMG.f_halo,x-r,Math.round(y-r),r*2,r*2);g.globalAlpha=1},
   /** a layer that slides at `k` of the street's own speed */
-  far(im,k,y=0){g.drawImage(im,Math.round(-(cam.x*2)*k),y)},
+  far(im,k,y=0){g.drawImage(im,-(cam.x*2)*k,y)},
   smoke(x,y,t){for(let i=0;i<7;i++){const q=(t*.16+i/7)%1,r=Math.round(3+q*9);g.globalAlpha=.5*(1-q);g.fillStyle=i%2?'#e8d4cc':'#cdb8bc';const X=Math.round(x+Math.sin(q*5+i)*4+q*q*34),Y=Math.round(y-q*58);g.fillRect(X-r,Y-(r>>1),r*2,r);g.fillRect(X-(r>>1),Y-r,r,r*2);g.globalAlpha=1}},
   /** through the gate: the plain we set out to win back. It slides more slowly than the wall, so the view opens as you walk */
-  vista(wx,t){const X=wx+143;if(X<-80)return;const x=X-44+Math.min(43,Math.max(0,Math.round(-wx*.2))),y=112,px=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h)};g.save();g.beginPath();g.rect(X-4,y,86,112);g.clip();g.drawImage(IMG.st_vista,x,y);
+  vista(at,t){const wx=Math.floor(at/2)*2,X=wx+143;if(X<-80)return;const x=X-44+Math.min(43,Math.max(0,Math.round(-wx*.2))),y=112,px=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(x+a,y+b,w,h)};g.save();g.free=false;g.nudge(at-wx,0);g.beginPath();g.rect(X-4,y,86,112);g.clip();g.drawImage(IMG.st_vista,x,y);
     // sails, chimney smoke, birds, the shadow of a cloud crossing the plain, and now and then a flash over the castle
     const s=t%9.1;if(s<.09||s>.2&&s<.3){g.globalAlpha=.8;px('#fff0e0',92,16,2,6);px('#fff0e0',94,22,2,6);g.globalAlpha=1}
     for(let i=0;i<4;i++){const q=(t*.12+i/4)%1;g.globalAlpha=.7*(1-q);px('#f4ecdc',Math.round((50+q*12)/2)*2,Math.round((60-q*22)/2)*2,q>.5?4:2,2)}
@@ -1250,11 +1261,11 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     for(let k=0;k<4;k++){const a=t*.7+k*1.5708;for(let r=1;r<6;r++)px(r>1?'#fff8e8':'#6a4030',2*Math.round(52+Math.cos(a)*r),2*Math.round(38+Math.sin(a)*r),2,2)}
     for(let i=0;i<3;i++){const a=(t*(6+i)+i*47)%170-20,f=Math.sin(t*9+i*2)>0?0:2,X=Math.round(a/2)*2,Y=30+i*8;px('#3a4058',X,Y+f,2,2);px('#3a4058',X+2,Y+2,2,2);px('#3a4058',X+4,Y+f,2,2)}
     // a flag of ours on every land already won
-    [[66,88],[34,82],[112,86],[52,66],[92,46]].slice(0,Save.data.rank).forEach(([a,b],i)=>{px('#2a2030',a,b-12,2,12);const w=Math.sin(t*4+i)>0?2:0;px('#4a90e0',a+2,b-12,6,4);px('#a8d4ff',a+2,b-12+w,6,2)});g.restore()},
+    [[66,88],[34,82],[112,86],[52,66],[92,46]].slice(0,Save.data.rank).forEach(([a,b],i)=>{px('#2a2030',a,b-12,2,12);const w=Math.sin(t*4+i)>0?2:0;px('#4a90e0',a+2,b-12,6,4);px('#a8d4ff',a+2,b-12+w,6,2)});g.restore();g.free=true},
   backdrop(wx,C,t){const id=W.room;if(id==='town'){g.drawImage(IMG.st_sky,0,0);this.far(IMG.st_far,.12);for(let i=0;i<3;i++){const im=IMG['st_cloud'+i],x=((i*330+t*(3+i)-cam.x*.1)%(660+im.width)+660+im.width)%(660+im.width)-im.width;g.drawImage(im,Math.round(x),10+i*24)}this.far(IMG.st_mid,.28);this.far(IMG.st_back,.55);const X=u=>wx+Math.round((2*u-1040)*.84+926);this.smoke(X(462)+48,16,t);this.smoke(X(620)-22,34,t+2);this.smoke(X(632)+68,14,t+4);this.smoke(X(862)+27,18,t+1)}
     if(id==='town')this.vista(wx,t);g.drawImage(IMG[this.H.wall],wx,0);if(id==='town')for(const[i,x]of[[0,0],[1,44]]){const q=(t+i*2.7)%6.4,f=q<.14?1:q>3&&q<3.5?2:q>4.4&&q<6?(q*4|0)%2*3:0;
       // each horse stands tall in its own stall, between the posts (2..7, 44..49, 88..93) and behind the low half door (its ledge is at 204): head and neck clear of the wood
-      g.drawImage(IMG['f_horse'+i],f*44+8,0,36,42,wx+x+8,162,36,42)}const G=IMG[this.H.floor],gw=G.width,hw=gw/2;let from=0,was=null;for(let y=0;y<=136;y+=2){const o=y<136?this.shift(112+y/2)-hw:null;if(o!==was){if(was!==null)g.drawImage(G,0,from,gw,y-from,was,224+from,gw,y-from);from=y;was=o}}
+      g.drawImage(IMG['f_horse'+i],f*44+8,0,36,42,wx+x+8,162,36,42)}const G=IMG[this.H.floor],gw=G.width,hw=gw/2;let from=0,was=null;for(let y=0;y<=136;y+=2){const o=y<136?Math.round((this.shift(112+y/2)-hw)*g.s/2)*2/g.s:null;if(o!==was){if(was!==null)g.drawImage(G,0,from,gw,y-from,was,224+from,gw,y-from);from=y;was=o}}
     if(id==='hall')g.drawImage(IMG.f_fire,(t*11|0)%8*72,0,72,52,wx+259,170,72,52);
     if(id==='smithy')g.drawImage(IMG.f_fire,(t*11|0)%8*72,0,72,52,wx+267,148,72,52);},
   /** the ring lies on the floor, under everybody; its marks breathe, and wake when he comes near */
@@ -1264,7 +1275,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     for(let i=0;i<14;i++){const u=(t*(q?1.6:.35)+hash(i))%1,a=i*2.4+t*.4;g.globalAlpha=(1-u)*(.35+near*.4+(q?.3:0));g.fillStyle=i%3?'#90dcff':'#ffffff';g.fillRect(Math.round((X+Math.cos(a)*44)/2)*2,Math.round((Y+Math.sin(a)*14-u*(q?120:46))/2)*2,2,i%4?2:4)}
     if(q){const u=clamp(q.t/.55,0,1),v=clamp((q.t-.55)/.5,0,1),w=u*u*34*(1-v*v);for(const[c,k,a]of[['#54a5f4',1,.3],['#a8dcff',.62,.45],['#ffffff',.3,.85]]){g.globalAlpha=a*u;g.fillStyle=c;const m=Math.max(1,Math.round(w*k/2))*2;g.fillRect(X-m,0,m*2,Y+6)}}g.globalAlpha=1},
   draw(){const C=(cam.x+160)*2,t=W.t,id0=W.room,wx=this.shift(112)-(IMG[this.H.wall].width>>1),fl=1+.12*Math.sin(t*9)+.08*Math.sin(t*23);g.save();g.setTransform(1,0,0,1,0,0);
-    this.backdrop(wx,C,t);
+    g.free=true;this.backdrop(wx,C,t);
     // everything standing on the floor, far to near
     if(this.H.ring)this.ringOn(t);
     const L=[];for(const p of this.props)if(p.back)L.push({y:p.y-p.back,d:()=>{const i=IMG['f_'+p.k+'b'];const X=this.sx(p.x,p.lay);this.shade(p.x,p.y-1.5,i.width*.5,X);g.drawImage(i,X-(i.width>>1),Math.round(p.y*2)-i.height+1)}});
@@ -1288,12 +1299,12 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     // the bard's notes: one at a time off the neck of the lute, whole pixels, inked like everything else that matters
     if(!Save.data.quiet)for(const n of this.folk)if(n.sheet==='p_bard')for(let i=0;i<2;i++){const c=t*.3+i*.5,q=c%1,N=NOTES[(Math.floor(c)*2+i)%3],X=Math.round((this.sx(n.x,n.y)+24+q*10+Math.sin(q*6.3)*4)/2)*2,Y=Math.round((n.y*2-50-q*46)/2)*2;g.globalAlpha=clamp((1-q)*5,0,1)*clamp(q*12,0,1);for(const[x,y,k]of N){g.fillStyle=k?'#ffd860':'#14101c';g.fillRect(X+x*2,Y+y*2,2,2)}g.globalAlpha=1}
     // hanging lamps and the dark near edge
-    if(id0==='hall')for(const x of[222,372,520]){const X=Math.round(320+(x*2-C)*1.04+Math.sin(t*.8+x)*1.5);g.drawImage(IMG.f_lamp,X-75,-14);DATA.lamp.forEach(([a,b],i)=>{const h=3+((t*10+i*1.7|0)%3);g.fillStyle='#ff8a28';g.fillRect(X-76+a,b-14-h,3,h+1);g.fillStyle='#ffe890';g.fillRect(X-75+a,b-14-h+1,1,h)});g.globalCompositeOperation='lighter';this.glow(X,24,92,.4);g.globalCompositeOperation='source-over'}
-    if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,Math.round(320+(x*2-C)*1.5)-130,310);
-    if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,Math.round(320+(x*2-C)*1.6)-60,0);
+    if(id0==='hall')for(const x of[222,372,520]){const X=320+(x*2-C)*1.04+Math.sin(t*.8+x)*1.5;g.drawImage(IMG.f_lamp,X-75,-14);DATA.lamp.forEach(([a,b],i)=>{const h=3+((t*10+i*1.7|0)%3);g.fillStyle='#ff8a28';g.fillRect(X-76+a,b-14-h,3,h+1);g.fillStyle='#ffe890';g.fillRect(X-75+a,b-14-h+1,1,h)});g.globalCompositeOperation='lighter';this.glow(X,24,92,.4);g.globalCompositeOperation='source-over'}
+    if(id0==='town')for(const x of[40,330,610,900,1040])g.drawImage(IMG.f_fore,320+(x*2-C)*1.5-130,310);
+    if(id0==='hall')for(const x of[62,538])g.drawImage(IMG.f_lens,320+(x*2-C)*1.6-60,0);
     g.setTransform(2,0,0,2,0,0);if(!UI.modal){for(const n of this.folk)if(n.menu&&!(UI.target&&UI.target.n===n))bubble(this.sx(n.x,n.y)/2,n.y-(n.tall||22)-1,'…',n.ph);}
     if(this.H.ring&&!Town.warp&&!UI.modal&&!(UI.target&&UI.target.ring))arrowMark(this.sx(...this.H.ring)/2,this.H.ring[1]-52);
-    for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.restore()}};
+    for(const d of this.H.doors)if(d.mark)arrowMark(this.sx(d.x,112)/2,d.mark);g.free=false;g.restore()}};
 
 // ======== systems/run.js
 // One expedition: rooms, waves, doors, rewards, shop, dying, winning. Everything it hands out comes from data/.
@@ -1343,7 +1354,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
       if(id==='bat')y-=rnd(50,110);else if(id==='wisp')y-=rnd(30,60);else if(free.length&&(up?Math.random()<.95:(low||L.slice(i+1).some(k=>k!=='bat'&&k!=='wisp'))&&Math.random()<G)){free.sort((q,r)=>q.p.y-r.p.y);const s=up?free[Math.random()*Math.min(2,free.length)|0]:pick(free);s.room--;x=clamp(s.p.x+s.p.w*(s.p.w>100?rnd(.15,.85):.5)+rnd(-10,10),s.p.x+8,s.p.x+s.p.w-8);y=s.p.y}else low++;spawn(id,x,y)}},
   killed(e){const R=this.run;if(!R)return;R.kills++;if(e.d.spore)Forest.spore(e);if(!e.d.boss)Heart.from(e);const n=Math.round(e.d.gold*rnd(.8,1.2)*(1+ST.gold));R.gold+=n;number(e.x,e.y-26,'+'+n,'#ffd860');R.merit+=e.d.boss?0:1;
     if(e.d.boss){if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}this.stop=.25;shake(8);Sound.fx('big');spark(e.x,e.y-24,60,['#fff2b8','#ffc850','#ffffff'],200,.8,120,2);const last=R.idx===STAGE().path.length-1;R.merit+=last?40:15;if(P.dead)return;this.phase='wait';W.zones.push({t:0,life:1.6,step:z=>{if(z.t>1.5&&!z.d&&!P.dead){z.d=1;const N=this.node,go=()=>last?this.won():this.cleared();if(N.after&&this.tells('after '+N.boss))UI.tale(N.after,go,'继续');else go()}}})}},
-  cleared(){if(Studio.end(true))return;if(View.on){View.close();W.shots=[];this.phase='fold';W.zones.push({t:0,life:.8,step:z=>{if(z.t>.74&&!z.d&&!P.dead){z.d=1;View.reset();this.cleared()}}});return}this.phase='clear';Sound.fx('win');this.gates();const R=this.run,x=this.spot();if(this.node.type==='boss'){this.drop('gear',x);this.stone(x-64)}else this.drop(R.reward,x);const boss=this.node.type==='boss',n=boss?3:1,X=boss?W.w*.5:clamp(P.x+P.dir*34,20,W.w-20);for(let i=0;i<n;i++)Heart.drop(X+(i-(n-1)/2)*18,W.groundAt(X)-24,(boss?12:8)+(i?0:ST.clear),View.active?36:undefined,0)},
+  cleared(){if(Studio.end(true))return;if(View.on){View.close();W.shots=[];this.phase='fold';W.zones.push({t:0,life:.8,step:z=>{if(z.t>.74&&!z.d&&!P.dead){z.d=1;View.reset();this.cleared()}}});return}this.phase='clear';Sound.fx('win');this.gates();const R=this.run,x=this.spot();if(this.node.type==='boss'){this.drop('gear',x);this.stone(x-64)}else this.drop(R.reward,x);const boss=this.node.type==='boss',X=boss?W.w*.5:clamp(P.x+P.dir*34,20,W.w-20);Heart.drop(X,W.groundAt(X)-24,(boss?12:8)+ST.clear,View.active?36:undefined,0)},
   // ---- what comes next. The gates come up out of the ground at the far end once everybody is beaten: two before a fight, one before a lord or the market. Nothing is written on them; the light behind them has a colour
   gates(t=0){const N=STAGE().path[this.run.idx+1];if(!N)return;if(N.type==='fight'){const a=this.offer();a.forEach((k,i)=>this.gate(W.w-98+i*62,k,()=>this.next(k),t))}
     else this.gate(W.w-36,N.type==='boss'?'boss':'shop',()=>this.next(null),t);if(!t)Sound.fx('door')},
@@ -1392,7 +1403,9 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
   zoom:4,vx:0,vy:0,lx:172,ly:98,
   /** The world is enlarged by a whole number of screen pixels, never a fraction. One size more is taken if that hides no more than a fourteenth of the picture at the edges.
       The interface has its own whole number (--p). lx, ly: the middle of the logo, in the menu picture's half pixels */
-  fit(){const s=$('stage'),r=devicePixelRatio||1,[aw,ah]=Studio.area(),w=Math.floor(aw*r+.01),h=Math.floor(ah*r+.01),k=Math.min(w/320,h/180),z=this.zoom=Math.max(1,Math.floor(k/.93)),W=Math.min(w,320*z),H=Math.min(h,180*z),p=z<4?z/2:Math.floor(z/2),px=v=>v/r+'px';
+  fit(){const s=$('stage'),r=devicePixelRatio||1,[aw,ah]=Studio.area(),w=Math.floor(aw*r+.01),h=Math.floor(ah*r+.01),k=Math.min(w/320,h/180),z=this.zoom=Math.max(1,Math.floor(k/.93)),W=Math.min(w,320*z),H=Math.min(h,180*z),p=z<4?z/2:Math.floor(z/2),px=v=>v/r+'px',coarse=matchMedia('(pointer:coarse)').matches;
+    // how many canvas dots one pixel of the art gets: what the screen shows if possible, or a whole fraction of it where that would be a very large canvas
+    this.pix=z;for(let d=coarse?3:6;d>1;d--)if(z%d===0){this.pix=d;break}
     this.vx=-Math.floor((320*z-W)/2);this.vy=-Math.floor((180*z-H)/2);s.style.left=px(Math.floor((w-W)/2));s.style.top=px(Math.floor((h-H)/2));s.style.width=px(W);s.style.height=px(H);for(const[n,v]of[['p',p],['vw',320*z],['vh',180*z],['vx',this.vx],['vy',this.vy]])s.style.setProperty('--'+n,px(v));
     this.lz=2*p/z;this.lx=(171*p-this.vx)/z*2;this.ly=(98*p-this.vy)/z*2;this.r=r;this.sized=null},
   setup(){$('bossbg').innerHTML=art('ui_boss')+art('ui_bosst');const r=document.documentElement.style;for(const k of['boss','red','white','panel','tip','btn','btn_on','btn_off','row','row_on','key','banner','rule','pointer'])r.setProperty('--'+k,`url(${SRC['ui_'+k]})`);for(const k of['ui_plate'])r.setProperty('--'+k,`url(${SRC[k]})`);Opt.apply()},
@@ -2236,12 +2249,21 @@ function step(){Input.step(Game.stop>0&&!UI.modal?0:DT);if(wipe>0)wipe-=DT*2.6;i
   // it looks ahead only when he really walks that way, not at every turn of a fight; and a hop does not lift it, only a new floor or a high leap
   if(!P.act&&!P.push&&Math.abs(P.vx)>20)cam.look=lerp(cam.look,sign(P.vx)*18,.04);cam.floor=P.on||P.y>cam.floor?P.y:Math.max(P.y,Math.min(cam.floor,P.y+58));
   const tx=clamp(P.x+actShift()+cam.look-VW/2,0,Math.max(0,W.w-VW)),ty=clamp(cam.floor-112,0,W.h-VH);cam.x+=clamp((tx-cam.x)*.11,-6,6);cam.y+=clamp((ty-cam.y)*.09,-6,6)}
-function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return}if(Hall.on()){Hall.draw();drawWipe();UI.hud();return}const x=cam.x,y=cam.y;cam.x=clamp(Math.round(P.x)-Math.round(P.x-x)+cam.sx,0,Math.max(0,W.w-VW));cam.y=clamp(Math.round(P.y)-Math.round(P.y-y)+cam.sy,0,Math.max(0,W.h-VH));if(View.active)View.room();else drawRoom();
-  Feel.back();if(!View.active)drawZones(true);for(const t of W.things)t.draw();if(View.active){View.people();View.fx()}else{for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx()}Feel.front();Feel.lens();Studio.draw();View.active?View.nums():drawNums();g.restore();cam.x=x;cam.y=y;drawWipe();UI.hud()}
+function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return}if(Hall.on()){Hall.draw();drawWipe();UI.hud();return}// where the camera is gets decided here, once: whole pixels in cam.x, the rest in cam.fx, and every layer and everybody goes by these
+  const x=cam.x,y=cam.y,X=clamp(x+cam.sx,0,Math.max(0,W.w-VW)),Y=clamp(y+cam.sy,0,Math.max(0,W.h-VH));cam.x=Math.floor(X);cam.y=Math.floor(Y);cam.fx=X-cam.x;cam.fy=Y-cam.y;if(View.active)View.room();else drawRoom();
+  Feel.back();if(!View.active)drawZones(true);for(const t of W.things)t.draw();if(View.active){View.people();View.fx()}else{for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx()}Feel.front();Feel.lens();Studio.draw();View.active?View.nums():drawNums();g.restore();cam.x=x;cam.y=y;cam.fx=cam.fy=0;drawWipe();UI.hud()}
 const draw=()=>{g.begin();g.setTransform(2,0,0,2,0,0);paint();g.end()};
-function loop(now){Touch.step();const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film')return}if(Finale.on){Finale.film(d);Sound.step();if(Finale.on)return}acc+=d*Studio.speed;while(acc>=DT){step();acc-=DT}draw();Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
+// Sixty steps a second, but a screen may show 144 pictures. So before a step everybody's place is noted, and a picture that falls between two steps shows them on the way from the one to the other.
+const movers=()=>[P,cam,...W.foes,...W.shots,...parts,...nums,...(Hall.on()?[...Hall.folk,...Hall.birds]:[])];
+function note(){for(const o of movers()){o._x=o.x;o._y=o.y;o._z=o.z;o._d=o.dz}}
+function between(a,fn){const L=[];if(a<1)for(const o of movers()){if(o._x===undefined||Math.abs(o.x-o._x)>30||Math.abs(o.y-o._y)>40)continue;L.push([o,o.x,o.y,o.z,o.dz]);o.x=lerp(o._x,o.x,a);o.y=lerp(o._y,o.y,a);if(o.z!==undefined&&o._z!==undefined&&Math.abs(o.z-o._z)<30)o.z=lerp(o._z,o.z,a);if(o.dz!==undefined&&o._d!==undefined)o.dz=lerp(o._d,o.dz,a)}
+  fn();for(const[o,x,y,z,d]of L){o.x=x;o.y=y;if(z!==undefined)o.z=z;if(d!==undefined)o.dz=d}}
+// whoever moves is drawn whole on the grid, and then slid as one piece by the part of a pixel that is left
+const fine=(o,fn)=>{const x=o.x,y=o.y;o.x=Math.round(x);o.y=Math.round(y);g.save();g.nudge(x-o.x,y-o.y);fn(o);g.restore();o.x=x;o.y=y};
+{const foe=drawFoe,hero=drawHero,shot=drawShot;drawFoe=e=>fine(e,foe);drawHero=()=>fine(P,hero);drawShot=s=>fine(s,shot)}
+function loop(now){Touch.step();const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film')return}if(Finale.on){Finale.film(d);Sound.step();if(Finale.on)return}acc+=d*Studio.speed;while(acc>=DT){note();step();acc-=DT}between(acc/DT,draw);Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
 // ---- Phaser runs the clock and the picture. Sound, keys and text have their own modules, so its own are left off
-class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Studio.on?Studio.open():document.documentElement.dataset.start==='menu'?Opening.menu():Opening.play();this.game.events.once('postrender',()=>Loading.done())}update(){loop(performance.now())}}
+class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Studio.on?Studio.open():document.documentElement.dataset.start==='menu'?Opening.menu():Opening.play();this.game.events.once('postrender',()=>Loading.done())}update(){loop(document.timeline?.currentTime??performance.now())}}
 const CONFIG={type:document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl')?Phaser.WEBGL:Phaser.CANVAS,canvas:cv,width:VW,height:VH,pixelArt:true,backgroundColor:'#0b0912',banner:false,audio:{noAudio:true},input:{keyboard:false,mouse:false,touch:false,gamepad:false},render:{preserveDrawingBuffer:true},scale:{mode:Phaser.Scale.NONE},scene:Play};
 Save.load();UI.fit();Touch.setup();addEventListener('resize',()=>{UI.fit();Opening.fit()});
 // browsers keep a page silent until it is touched

@@ -7,9 +7,9 @@ const SOLE={gking:1,gking2:1,sking:1,orcs:1,wking:1,bking:1,bking2:1,skar:1,sksh
 const frames=k=>IMG[k].width/GEO(k).w|0;
 const loadAll=()=>Promise.all(Object.entries(SRC).map(([k,u])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(new Error('image '+k));i.src=u})));
 function tinted(k,color){const id=k+color;if(WHITE[id])return WHITE[id];const c=document.createElement('canvas'),i=IMG[k];c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return WHITE[id]=c}
-const cam={x:0,y:0,shake:0,sx:0,sy:0,st:0,look:18,floor:0};
+const cam={x:0,y:0,fx:0,fy:0,shake:0,sx:0,sy:0,st:0,look:18,floor:0};
 /** draw frame f of sheet k with its feet at world (x,y) */
-function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
+function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));g.nudge(x-Math.round(x),y-Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
   const put=c=>{g.flat=c?g.color(c)[0]:null;g.drawImage(IMG[k],i*G.w,0,G.w,h,-G.cx,-G.cy,G.w,h);g.flat=null};put(flash?color:null);if(over){g.globalAlpha=over;put(overColor)}g.restore()}
 const stamp=(k,x,y)=>g.drawImage(IMG[k],Math.round(x),Math.round(y));
 // ---- pixel digits for damage numbers

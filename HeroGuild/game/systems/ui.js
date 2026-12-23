@@ -11,7 +11,9 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
   zoom:4,vx:0,vy:0,lx:172,ly:98,
   /** The world is enlarged by a whole number of screen pixels, never a fraction. One size more is taken if that hides no more than a fourteenth of the picture at the edges.
       The interface has its own whole number (--p). lx, ly: the middle of the logo, in the menu picture's half pixels */
-  fit(){const s=$('stage'),r=devicePixelRatio||1,[aw,ah]=Studio.area(),w=Math.floor(aw*r+.01),h=Math.floor(ah*r+.01),k=Math.min(w/320,h/180),z=this.zoom=Math.max(1,Math.floor(k/.93)),W=Math.min(w,320*z),H=Math.min(h,180*z),p=z<4?z/2:Math.floor(z/2),px=v=>v/r+'px';
+  fit(){const s=$('stage'),r=devicePixelRatio||1,[aw,ah]=Studio.area(),w=Math.floor(aw*r+.01),h=Math.floor(ah*r+.01),k=Math.min(w/320,h/180),z=this.zoom=Math.max(1,Math.floor(k/.93)),W=Math.min(w,320*z),H=Math.min(h,180*z),p=z<4?z/2:Math.floor(z/2),px=v=>v/r+'px',coarse=matchMedia('(pointer:coarse)').matches;
+    // how many canvas dots one pixel of the art gets: what the screen shows if possible, or a whole fraction of it where that would be a very large canvas
+    this.pix=z;for(let d=coarse?3:6;d>1;d--)if(z%d===0){this.pix=d;break}
     this.vx=-Math.floor((320*z-W)/2);this.vy=-Math.floor((180*z-H)/2);s.style.left=px(Math.floor((w-W)/2));s.style.top=px(Math.floor((h-H)/2));s.style.width=px(W);s.style.height=px(H);for(const[n,v]of[['p',p],['vw',320*z],['vh',180*z],['vx',this.vx],['vy',this.vy]])s.style.setProperty('--'+n,px(v));
     this.lz=2*p/z;this.lx=(171*p-this.vx)/z*2;this.ly=(98*p-this.vy)/z*2;this.r=r;this.sized=null},
   setup(){$('bossbg').innerHTML=art('ui_boss')+art('ui_bosst');const r=document.documentElement.style;for(const k of['boss','red','white','panel','tip','btn','btn_on','btn_off','row','row_on','key','banner','rule','pointer'])r.setProperty('--'+k,`url(${SRC['ui_'+k]})`);for(const k of['ui_plate'])r.setProperty('--'+k,`url(${SRC[k]})`);Opt.apply()},
