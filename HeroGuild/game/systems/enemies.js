@@ -68,10 +68,10 @@ const BRAIN={
     // the spinning axe: a line on the ground shows how far it reaches, there is time to walk out of it, and he is slower than the hero all the way
     else if(S.n==='spin'){const R0=46,T=950;if(S.i<1){if(!S.k)W.zones.push({t:0,life:T/1000,back:true,draw(z){if(e.st!==S||S.n!=='spin'||e.hp<=0)return;const w=Math.round(R0*Math.min(1,z.t/z.life*2.5));g.fillStyle=z.t/z.life>.7&&(W.t*18|0)%2?'#ffffff':R?'#c060f8':'#ff5a30';g.fillRect(Math.round(e.x)-w,e.y-1,w*2,2)}});
         if(S.k>T)S.i=1;else S.k+=dt*1000;e.pose=[K+'attack02',0];S.spin=0;S.tick=0;return}
-      S.spin+=dt;const f=1+(S.spin*12|0)%9;e.pose=[K+'attack02',f];e.vx=clamp((P.x-e.x)*3,-56,56)*Math.min(1,S.spin*2.5);if((S.tick-=dt)<0){S.tick=.18;strike(e,[-R0,-28,R0,4],7);Sound.fx('swing')}if(S.spin>1.4){e.vx=0;next('tired',1.5)}}
+      S.spin+=dt;const f=1+(S.spin*12|0)%9;e.pose=[K+'attack02',f];e.vx=clamp((P.x-e.x)*3,-56,56)*Math.min(1,S.spin*2.5);if((S.tick-=dt)<0){S.tick=.18;strike(e,[-R0,-28,R0,4],8);Sound.fx('swing')}if(S.spin>1.4){e.vx=0;next('tired',1.5)}}
     else if(S.n==='tired'){e.pose=[K+'attack02',10];if(S.t<0)next('rest',.9)}
     else if(S.n==='leap'){if(!S.up){S.k+=dt*1000*sp;e.pose=[K+'attack03',S.k<160?0:1];if(S.k>430){S.up=1;e.vy=-330;e.on=null;e.dir=sign(P.x-e.x);e.vx=clamp((P.x-e.dir*24-e.x)/.8,-210,210);Sound.fx('leap')}}
-      else if(S.up===1){e.pose=[K+'attack03',e.vy<0?2:3];if(e.on){S.up=2;S.k=0;e.vx=0;strike(e,[-20,-52,66,6],12);Goo.quake(e,e.x+e.dir*36,R,R&&hot)}}
+      else if(S.up===1){e.pose=[K+'attack03',e.vy<0?2:3];if(e.on){S.up=2;S.k=0;e.vx=0;strike(e,[-20,-52,66,6],13.5);Goo.quake(e,e.x+e.dir*36,R,R&&hot)}}
       else{S.k+=dt*1000;e.pose=[K+'attack03',Math.min(8,4+(S.k/110|0))];if(S.k>620){if(--S.left>0){next('leap',9);S.k=250;e.warn=.2}else next('rest',R?1.7:1.4)}}}
     // the crown strikes for him: marks on the ground where the hero stands and where he is running to, then the pillars
     else if(S.n==='crown'){e.vx=0;e.pose=[K+'attack01',2];if(!S.i){S.i=1;S.t=hot?1.9:1.2;Sound.fx('rise');shake(2);Crown.pillars(hot?2:1)}if(S.t<0)next('rest',1.3)}
@@ -81,7 +81,7 @@ const BRAIN={
     else if(S.n==='arcs'){const T=.76,u=S.u+=dt*sp;e.vx=0;if(!S.f){S.f=1;S.at=-1;S.hi=pick(hot?[[0,1,0],[0,0,1],[1,0,1]]:[[0,1],[1,0],[0,0]])}const i=u/T|0,q=u%T;if(i>=S.hi.length){if(u>S.hi.length*T+.15)next('rest',1.6);else e.pose=[K+'attack01',5];return}
       if(q<.5)e.dir=sign(P.x-e.x);e.pose=[K+'attack01',q<.5?2:q<.58?3:4];const y=S.hi[i]?P.y<e.y-30?P.y-9:e.y-36:e.y-10;
       if(q<.5&&S.mk!==i){S.mk=i;const h=S.hi[i];W.zones.push({t:0,life:.5/sp,draw(z){if(e.st!==S)return;const v=z.t/z.life,x=Math.round(e.x+e.dir*26),Y=Math.round(h?e.y-36:e.y-10),w=Math.round(10+v*62);g.globalAlpha=.35+.5*v;g.fillStyle=(z.t*22|0)%2?'#ffffff':'#c060f8';g.fillRect(e.dir>0?x:x-w,Y,w,1);g.fillRect(x-1,Y-3,3,7);g.globalAlpha=1}})}
-      if(q>=.5&&S.at<i){S.at=i;Sound.fx('swing');Sound.fx('slash');shake(3);e.kick={vx:e.dir*60,t:.06};strike(e,[-10,-44,46,4],9);shoot({x:e.x+e.dir*30,y,vx:e.dir*225,kind:'arc',team:'foe',dmg:8,life:2});spark(e.x+e.dir*30,y,8,['#f0c0ff','#b45cf0'],130,.3)}}
+      if(q>=.5&&S.at<i){S.at=i;Sound.fx('swing');Sound.fx('slash');shake(3);e.kick={vx:e.dir*60,t:.06};strike(e,[-10,-44,46,4],10.5);shoot({x:e.x+e.dir*30,y,vx:e.dir*225,kind:'arc',team:'foe',dmg:9.5,life:2});spark(e.x+e.dir*30,y,8,['#f0c0ff','#b45cf0'],130,.3)}}
     else if(S.n==='call'){e.pose=[K+'attack01',2];if(S.t<.4&&!S.i){S.i=1;shake(3);for(const s of[-1,1])spawn(e.phase>1&&s>0?'slinger':'goblin',clamp(P.x+s*90,16,W.w-16),W.groundAt(clamp(P.x+s*90,16,W.w-16)))}if(S.t<0)next('rest',1.5)}}};
 // ---- the crown on the goblin king's head. It does not care for him, only for a body that stands up
 const Crown={
@@ -95,7 +95,7 @@ const Crown={
   /** light out of the ground in an even row: between two rings there is always room to stand. A second row, if there is one, comes up in the gaps of the first */
   pillars(rows){const GAP=64,T=1,x0=P.x;for(let r=0;r<rows;r++)for(let i=-3;i<=3;i++){const x=x0+(i+r*.5)*GAP;if(x<10||x>W.w-10)continue;const y=W.groundAt(x),off=()=>!Game.boss||Game.boss.hp<=0;
       W.zones.push({t:-r*.85,life:T,back:true,draw(z){if(z.t<0||off())return;const u=z.t/T;g.globalAlpha=Math.min(1,u*5);Goo.cell('fx_rune',52,(z.t*(8+u*14)|0)%8,x,y+1,26,6);g.globalAlpha=1;g.fillStyle=u>.75&&(W.t*18|0)%2?'#ffffff':'#d890ff';for(let j=0;j<4;j++){const h=(z.t*46+j*11)%(12+u*30);g.fillRect(Math.round(x-15+j*10),Math.round(y-3-h),1,2+u*3|0)}}});
-      W.zones.push({t:-r*.85-T,life:.46,step(z){if(z.t<0||z.hit||off())return;z.hit=true;if(i===0||x>P.x-GAP/2&&x<P.x+GAP/2){Sound.fx('boom');shake(4)}W.zones.push({t:0,life:.4,glow:'w',x,y:y-24});const B=[x-11,y-110,x+11,y+3];Studio.mark(B,'#ff6060');if(overlap(B,P.box()))hurtHero(9,sign(P.x-x)||1,null)},draw(z){if(z.t>=0&&!off())Goo.cell('fx_beam',60,Math.min(7,z.t/.058|0),x,y+1,30,126)}})}}};
+      W.zones.push({t:-r*.85-T,life:.46,step(z){if(z.t<0||z.hit||off())return;z.hit=true;if(i===0||x>P.x-GAP/2&&x<P.x+GAP/2){Sound.fx('boom');shake(4)}W.zones.push({t:0,life:.4,glow:'w',x,y:y-24});const B=[x-11,y-110,x+11,y+3];Studio.mark(B,'#ff6060');if(overlap(B,P.box()))hurtHero(10.5,sign(P.x-x)||1,null)},draw(z){if(z.t>=0&&!off())Goo.cell('fx_beam',60,Math.min(7,z.t/.058|0),x,y+1,30,126)}})}}};
 function stepFoes(dt){sweep('foes',e=>{e.anim+=dt;e.flash-=dt;e.cd-=dt;e.born+=dt;e.warn=(e.warn||0)-dt;e.freeze-=dt;e.poise=(e.poise||0)-dt;e.held=(e.held||0)-dt;e.down=(e.down||0)-dt;if(e.freeze<=0)e.broken=(e.broken||0)-dt;
     if(e.hp<=0){e.dead+=dt;if(flies(e))moveBody(e,dt);else moveBody(e,dt);return e.dead<(e.d.boss?2.2:.9)}
     if(e.burn>0){const b=e.burn;e.burn-=dt;if(Math.ceil(b*2)!==Math.ceil(e.burn*2)){hurtFoe(e,ST.set('fire',2)?4:2,{dot:true});if(e.hp<=0)return true}if(Math.random()<.15)spark(e.x+rnd(-6,6),e.y-12,1,Fire.COL,20,.4,-80)}
