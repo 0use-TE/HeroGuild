@@ -141,22 +141,101 @@ def dust(n=7):
             if 2<x<164 and 2<y<59: o[y:y+z,x:x+z]=hx('4a2c28');o[y:y+z-1,x:x+z-1]=hx('7c4a34');o[y,x:x+z-1]=hx('dca870')
         F.append(Image.fromarray(o))
     return strip(F)
-def boom():
-    """a goblin's bomb going off: 8 frames of 84x76, ground at y=70"""
-    HOT=[('f08838','ffe890','ffffff','ffffff','ffffff','ffffff'),('a83c28','ffb040','ffd870','fff2b8','ffffff','ffffff'),('702028','e0602c','f89038','ffc850','ffe890','fff8d8'),('4a1c24','a83c28','d85c2c','f08838','ffb848','ffe080'),
-        ('241820','54303a','8c3c30','c0502c','e88038','ffb848'),('201820','3c2c38','54404a','70545a','9c5c44','d87838'),('201820','3c3440','544a56','70646c','8c8088','a89ca0'),('201820','3c3440','544a56','70646c','8c8088','a89ca0')]
+FIRE=('fff8dc','ffe070','ffb038','f0702c','b83c28','6c2028')
+def layers(w,h,sets,ink,floor=None,cut=()):
+    """flat nested shapes, dark rim to white heart, the way the pack paints fire. sets: [(drops, colour), ...] from the outside in"""
+    o=np.zeros((h,w,4),np.uint8);Y,X=np.mgrid[0:h,0:w].astype(float);out=None
+    for drops,c in sets:
+        m=np.zeros((h,w),bool)
+        for x,y,r in drops:
+            if r>=.7: m|=np.hypot(X-x,Y-y)<=r
+        for x,y,r in cut: m&=np.hypot(X-x,Y-y)>r
+        if floor is not None: m&=Y<=floor
+        if out is None: out=m;o[grow(m)]=hx(ink)
+        else: m&=out
+        o[m]=hx(c)
+    if floor is not None: o[floor+1:]=0
+    return o
+def meteor(n=6):
+    """a burning stone out of a catapult, coming down to the left; 84x108, the stone's middle at (20,90)"""
+    F=[];d=(.40,-.917)
+    for i in range(n):
+        t=i/n;S=[]
+        for k,(wd,L,c) in enumerate(((1,1,FIRE[4]),(.8,.86,FIRE[3]),(.6,.7,FIRE[2]),(.42,.52,FIRE[1]),(.24,.36,FIRE[0]))):
+            P=[]
+            for j in range(34):
+                u=j/33;a=math.sin(TAU*(u*1.6-t)+k*.3)*5*u*(1-.25*k*.5);P.append((20+d[0]*u*92*L-d[1]*a,88+d[1]*u*92*L+d[0]*a,(12.5*(1-u)**.75+.6)*wd))
+            for q in range(3):                                                                               # licks that tear off sideways
+                v=(t+q/3)%1;sd=1 if q%2 else -1;P.append((20+d[0]*(20+v*66)-d[1]*sd*(7+v*8),88+d[1]*(20+v*66)+d[0]*sd*(7+v*8),(4.6*(1-v)+.4)*wd))
+            S.append((P,c))
+        o=layers(84,108,S,'3c1018');Y,X=np.mgrid[0:108,0:84].astype(float);r=np.hypot(X-20,Y-90);R=8.4+.9*np.sin(np.arctan2(Y-90,X-20)*5+i*1.2);m=r<=R
+        o[grow(m)&~m]=hx('24101c');o[m]=hx('4a2c30');o[m&((X-20)*.5+(Y-90)<-2.5)]=hx('7c4a3c');o[m&(np.abs(np.sin((X-20)*.55+(Y-90)*.35+i)*3+(Y-90)*.5)<.8)]=hx('ffb038');o[m&((X-20)*-.4+(Y-90)>5.2)]=hx('ffe070')
+        F.append(Image.fromarray(o))
+    return strip(F)
+def boom(n=9):
+    """where it strikes: a flash, a crown of flame, then smoke that rolls up and thins out. 132x104, ground at y=98"""
     F=[]
-    for i,(R,b,lift) in enumerate(((9,.55,0),(17,.6,1),(23,.62,3),(27,.6,6),(29,.5,10),(31,.4,15),(33,.27,20),(35,.13,25))):
-        P=[(42,56-lift,R*.72*(1 if i<5 else 0))]
-        for j in range(11): an=j*TAU/11+.3;P.append((42+math.cos(an)*R*.8,56-lift-math.sin(an)*R*.78*(1 if math.sin(an)>0 else .55),R*b*(.8+.35*((j*5)%4)/3)))
-        cut=[(42+math.cos(j*2.1)*R*.4,58-lift-math.sin(j*2.1)*R*.4,(i-4)*3.6) for j in range(3)] if i>4 else ()
-        f=goo(84,76,P,cut=cut,floor=70,soft=5,pal=HOT[i])
-        if 0<i<6:                                                                                             # the fire inside is a moment younger than its rim
-            for q,z in((.72,1),(.44,2)):
-                if i==5 and z==1: continue
-                k=max(0,i-z);R2=R*q;Q=[(42,58-lift,R2*.7)]+[(42+math.cos(j*TAU/8+i*.5)*R2*.75,58-lift-math.sin(j*TAU/8+i*.5)*R2*.7,R2*.42*(.8+.3*(j%3))) for j in range(8)]
-                n_=np.array(goo(84,76,Q,cut=cut,floor=70,soft=5,pal=(HOT[k][1],)+HOT[k][1:]));b=np.array(f);t=(n_[...,3]>0)&(b[...,3]>0);b[t]=n_[t];f=Image.fromarray(b)
-        F.append(f)
+    for i in range(n):
+        a=i/(n-1);o=np.zeros((104,132,4),np.uint8);im=Image.fromarray(o);g=np.random.default_rng(4)
+        if i>=2:                                                                                             # smoke behind and above the fire
+            b=(i-2)/6;P=[(66+math.cos(j*TAU/9)*(17+17*b)*(1+.12*(j%2)),80-26*b-math.sin(j*TAU/9)*(13+13*b),(13.5-(j%3)*1.6)*(1 if b<.4 else max(0,1-(b-.4)*1.35))) for j in range(9)]
+            for s_ in(-1,1): P+=[(66+s_*(26+j*7+b*20),95-j%2*3-b*4,(7.5-j)*(1-b)) for j in range(4)]
+            cut=[(66+math.cos(j*2.3+1)*16*b,80-26*b-math.sin(j*2.3+1)*14*b,(b-.35)*24) for j in range(3)] if b>.35 else ()
+            im.alpha_composite(goo(132,104,P,cut=cut,floor=98,soft=5,pal=('1c1420','3a2c38','54424c','74605f','9c857c','c4b09c')))
+        if i<7:
+            R=(15,29,36,38,34,27,18)[i];lift=max(0,i-3)*6;S=[]
+            for k in range(5):
+                if i==0 and k<3: continue
+                if i>=4 and k>=(5,4,3)[i-4]: continue
+                q=(1,.8,.6,.41,.22)[k];P=[(66,92-lift,R*.55*q)]
+                for m_,an in enumerate((4,24,47,70,92,113,136,158,176)):
+                    A=math.radians(an+math.sin(m_*2.1+i*.7)*6);L=R*(1.0+.34*((m_*5+i)%3)/2)*q*(1.15 if 40<an<140 else 1.25 if an in(4,176) else .95)
+                    for j in range(14): u=j/13;bend=math.sin(u*3+m_+i*.8)*3.2*u*q;P.append((66+math.cos(A)*u*L+bend*math.sin(A),92-lift-math.sin(A)*u*L+bend*math.cos(A)*.5,(R*.3*(1-u)**.9)*q**.7+.5))
+                S.append((P,FIRE[4-k]))
+            cut=[(66+math.cos(j*2.1+.6)*R*.5,90-lift-abs(math.sin(j*2.1+.6))*R*.6,(i-3)*3.6) for j in range(3)] if i>3 else ()
+            im.alpha_composite(Image.fromarray(layers(132,104,S,'3c1018',floor=98,cut=cut)))
+        o=np.array(im)
+        for _ in range(16):                                                                                  # sparks with tails
+            an=math.radians(g.uniform(12,168));v=g.uniform(46,82);b=min(1,.18+a*1.25);x=66+math.cos(an)*v*b;y=92-math.sin(an)*v*b*1.05+34*b*b;L=int(g.integers(2,6)*(1-a))
+            if 0<i<7:
+                for z in range(L+1):
+                    X=round(x-math.cos(an)*z);Y=round(y+math.sin(an)*z-z*b*.6)
+                    if 0<X<130 and 0<Y<97: o[Y:Y+(2 if z==0 else 1),X:X+(2 if z==0 else 1)]=hx(FIRE[min(4,(0 if z==0 else 1+z//2)+i//3)])
+        F.append(Image.fromarray(o))
+    return strip(F)
+def scorch(n=4):
+    """what stays on the ground: burnt earth that goes out. 56x10, ground line at y=4"""
+    F=[]
+    for i in range(n):
+        Y,X=np.mgrid[0:10,0:56].astype(float);e=((X-28)/(25+np.sin(X*.9)*1.6))**2+((Y-4.5)/3.6)**2;o=np.zeros((10,56,4),np.uint8);o[e<1]=hx('1c1018');o[e<.62]=hx('38201f')
+        v=(e<.75)&(np.abs(np.sin(X*.42)*2.2+4.5-Y)<.7)|(e<.7)&((X*7+Y*3)%23<1)
+        if i<3: o[v]=hx(('ffe070','f0702c','8c3024')[i])
+        F.append(Image.fromarray(o))
+    return strip(F)
+def ring(c1,c2,c3,n=8):
+    """a warning on the ground: a ring that turns, seen flat. 52x14, ground line at y=6"""
+    F=[]
+    for i in range(n):
+        Y,X=np.mgrid[0:14,0:52].astype(float);dx=(X-25.5)/23;dy=(Y-6.5)/5.6;e=np.hypot(dx,dy);a=np.arctan2(dy,dx)/TAU;o=np.zeros((14,52,4),np.uint8)
+        o[e<.98]=hx(c3)[:3]+(120,);b=(e<=1.04)&(e>.8);o[b]=hx(c1);o[b&(((a+i/n/6)*6)%1<.38)]=hx(c2);o[(e<.56)&(e>.42)&(((a-i/n/4)*4)%1<.6)]=hx(c1);F.append(Image.fromarray(o))
+    return strip(F)
+def beam(n=8):
+    """the crown's own light, straight up out of the ground: 60x132, ground at y=126"""
+    C=('2c0c50','7c2cc8','b45cf0','e0a8ff','ffffff');F=[]
+    for i in range(n):
+        W_=(3,13,15,14,12,8,4,0)[i];o=np.zeros((132,60,4),np.uint8);Y,X=np.mgrid[0:132,0:60].astype(float);u=(126-Y)/118
+        if W_:
+            w=W_*(1+.10*np.sin(Y*.33+i*2.1)+.06*np.sin(Y*.9-i*3))*np.clip((1-u)/.24,0,1)**.7*(1+1.0*np.clip(1-u/.10,0,1)**2);d=np.abs(X-29.5-np.sin(Y*.12+i)*.8);m=(d<=w)&(u>=0)&(u<=1)
+            if i>4: m&=np.sin(Y*.42+i*5)>-.75+.45*(i-4)
+            o[grow(m)]=hx(C[0])
+            for q,c in((1,C[1]),(.78,C[2]),(.52,C[3]),(.3,C[4])): o[m&(d<=w*q)]=hx(c)
+            for k in range(4):                                                                               # bands that wind round it
+                y0=126-((k*31+i*13)%112);a=(X-29.5)/(W_+6.5);yy=y0+a*5+np.sqrt(np.clip(1-a*a,0,1))*4;b=(np.abs(a)<1)&(np.abs(Y-yy)<1.3)&(y0>26)&(0<i<6);o[b]=hx(C[3] if k%2 else C[4])
+        g=np.random.default_rng(3);k_=i/(n-1)
+        for q in range(12):
+            an=math.radians(g.uniform(15,165));v=g.uniform(14,30);x=round(29.5+math.cos(an)*v*(.35+k_));y=round(122-math.sin(an)*v*(.4+k_*2.2))
+            if 1<x<57 and 1<y<125 and i: z=2 if i<5 else 1;o[y:y+z,x:x+z]=hx(C[2+q%3])
+        o[127:]=0;F.append(Image.fromarray(o))
     return strip(F)
 def arc(n=4):
     """what flies off the axe: a crescent running to the right, 40x36, its middle at (24,18)"""
@@ -183,9 +262,9 @@ def crown():
                 k=max(q,key=q.get);f.putpixel((x,y),k if k[3] else (0,0,0,0))
         F.append(f)
     return strip(F)
-def everything(): return dict(fx_surge=surge(),fx_splash=splash(True),fx_splat=splash(False),fx_spout=spout(),fx_boil=boil(),fx_crest=crest(),fx_stones=stones(),fx_slab=slabs('own'),fx_slab2=slabs('crown'),fx_dust=dust(),fx_boom=boom(),fx_arc=arc(),fx_crown=crown())
+def everything(): return dict(fx_surge=surge(),fx_splash=splash(True),fx_splat=splash(False),fx_spout=spout(),fx_boil=boil(),fx_crest=crest(),fx_stones=stones(),fx_slab=slabs('own'),fx_slab2=slabs('crown'),fx_dust=dust(),fx_boom=boom(),fx_meteor=meteor(),fx_scorch=scorch(),fx_mark=ring('ff5a30','ffd060','c83c28'),fx_rune=ring('b45cf0','f0c0ff','5a1c98'),fx_beam=beam(),fx_arc=arc(),fx_crown=crown())
 if __name__=="__main__":
     import sys
-    O=everything();w=max(o.width for o in O.values());b=Image.new("RGBA",(w,sum(o.height+4 for o in O.values())),(208,120,90,255));y=0
+    O=everything();O={k:v for k,v in O.items() if len(sys.argv)<3 or k in sys.argv[2].split(',')};w=max(o.width for o in O.values());b=Image.new("RGBA",(w,sum(o.height+4 for o in O.values())),(208,120,90,255));y=0
     for o in O.values(): b.alpha_composite(o,(0,y));y+=o.height+4
     b.resize((b.width*2,b.height*2),0).save(sys.argv[1])
