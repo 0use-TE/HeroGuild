@@ -112,7 +112,7 @@ def slabs(k):
     ink,e1,e2,e3,e4,g1,g2=(hx(c) for c in ROCK[k]);F=[]
     for i,up in enumerate((.42,.9,1.,.96,.6,.22)):
         o=np.zeros((64,46,4),np.uint8);Y,X=np.mgrid[0:64,0:46].astype(float);A=np.zeros((64,46),bool);S_=[]
-        for x,w,h,l in((10,6,25,-5),(35,6.4,29,10),(16,7,41,1),(27,8,50,7)):
+        for x,w,h,l in((13,4.6,14,-3),(32,4.8,17,6),(18,5.4,23,1),(26,6,28,4)):
             h*=up;t=(60-Y)/max(h,1);c=x+l*np.clip(t,0,1);v=np.clip(t,0,1);r_=w*np.where(v<.62,1-.18*v,.89*(1-(v-.62)/.38));m=(t>=0)&(t<=1)&(X-c<=r_)&(c-X<=r_*(1+.25*(v>.4)*(v<.62)));S_.append((m,c,r_,v,h));A|=m
         o[grow(A)]=ink
         for n,(m,c,r_,v,h) in enumerate(S_):
@@ -120,11 +120,11 @@ def slabs(k):
             vein=np.abs(q-.15-.35*np.sin(Y*.45+n*2))<1.3/np.maximum(r_,1);o[m&vein&(v<.72)]=g2 if i in(1,2,3) else e1                                      # it still glows inside
             if i in(1,2): o[m&vein&(v<.34)]=g1
         o[61:]=0
-        glow=(np.abs(X-22)<19*(1-i*.12))&(Y>=58-(2 if i<3 else 0)-np.abs(np.sin(X*1.1+i))*3)&(Y<=60)
+        glow=(np.abs(X-22)<14*(1-i*.12))&(Y>=58-(2 if i<3 else 0)-np.abs(np.sin(X*1.1+i))*3)&(Y<=60)
         if i<4: o[glow]=g2;o[glow&(Y>=59)]=g1
         q=np.random.default_rng(5)
         for _ in range(9):                                                                                    # splinters
-            an=math.radians(q.uniform(25,150));v=q.uniform(16,34)*(.45+i*.2);x=round(24+math.cos(an)*v);y=round(48-math.sin(an)*v+i*i*2.2)
+            an=math.radians(q.uniform(25,150));v=q.uniform(12,24)*(.45+i*.2);x=round(24+math.cos(an)*v);y=round(48-math.sin(an)*v+i*i*2.2)
             if 1<x<43 and 1<y<58 and i<5: o[y:y+2,x:x+2]=e1;o[y,x:x+2]=e3;o[y,x]=e4
         F.append(Image.fromarray(o))
     return strip(F)

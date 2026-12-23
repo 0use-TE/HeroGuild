@@ -22,20 +22,22 @@ function moveBody(b,dt,grav=GRAV){b.wall=false;const dx=b.vx*dt;
 /** step every entry of W[k] and drop the finished ones. What gets added on the way (a boss calling for help, a blast that ends a fight) is kept */
 function sweep(k,fn){const L=W[k],n=L.length,keep=L.filter(fn);if(W[k]===L)W[k]=[...keep,...L.slice(n)]}
 // ---- shots
-const SHOT={crescent:[-9,-24,9,2],arrow:[-9,-3,9,3],moon:[-14,-16,14,16],wave:[-7,-16,7,0],quake:[-10,-24,10,0],arc:[-7,-8,7,10],ball:[-5,-5,5,5],drop:[-2,-8,2,2]};
+const SHOT={crescent:[-9,-24,9,2],arrow:[-9,-3,9,3],moon:[-14,-16,14,16],wave:[-7,-16,7,0],quake:[-28,-24,10,0],arc:[-7,-8,7,10],ball:[-5,-5,5,5],drop:[-2,-8,2,2]};
+/** where a shot hurts. The broken ground reaches back over the stones that still stand, so it depends on the way it runs */
+function shotBox(s){const b=SHOT[s.kind];return s.kind==='quake'&&s.vx<0?[s.x-b[2],s.y+b[1],s.x-b[0],s.y+b[3]]:[s.x+b[0],s.y+b[1],s.x+b[2],s.y+b[3]]}
 function shoot(o){W.shots.push({hit:new Set,vy:0,grav:0,t:0,pierce:1,life:1,...o})}
-function stepShots(dt){sweep('shots',s=>{View.src=s.dz;if(s.team==='foe'&&Game.phase==='wait')return false;s.t+=dt;s.life-=dt;s.vy+=s.grav*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const b=SHOT[s.kind],B=[s.x+b[0],s.y+b[1],s.x+b[2],s.y+b[3]];
+function stepShots(dt){sweep('shots',s=>{View.src=s.dz;if(s.team==='foe'&&Game.phase==='wait')return false;s.t+=dt;s.life-=dt;s.vy+=s.grav*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const B=shotBox(s);
     if(s.team==='hero'){for(const e of W.foes)if(e.hp>0&&!s.hit.has(e)&&!e.gone&&!View.off(s,e,12)&&overlap(B,boxOf(e,e.d.body))){s.hit.add(e);hurtFoe(e,s.dmg,{kb:s.kb,dir:sign(s.vx||e.x-s.x),by:s.by,brk:s.brk,fire:s.fire});if(s.mark)cutInto(e);if(s.daze&&s.hit.size===1)daze(e,s.daze);if(s.stick)QUIVER.into(e,s.x,s.y,sign(s.vx),true);if(s.shake)shake(s.shake);if(--s.pierce<=0){spark(s.x,s.y,4,'#ffffff');return false}}}
     else if(!s.hit.has(P)&&!View.off(s,P,11)&&overlap(B,P.box())){s.hit.add(P);if(hurtHero(s.dmg,sign(s.vx||P.x-s.x),s))return s.kind==='wave'||s.kind==='quake'}
     if(s.kind==='wave'||s.kind==='quake'){s.y=W.groundAt(clamp(s.x,1,W.w-1));if(W.t*60%3<1)puff(s.x,s.y,1)}
     else if(s.kind!=='crescent'&&s.kind!=='moon'&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){if(s.kind==='ball'){spark(s.x,s.y-2,8,['#a0c537','#63ab3f'],70,.3,200,2);Sound.fx('puff')}else puff(s.x,s.y,2);return false}
     if(s.stick&&s.life<=0&&s.x>4&&s.x<W.w-4)QUIVER.add({x:s.x,y:W.groundAt(s.x),dir:sign(s.vx)});
-    return s.life>0&&s.x>-30&&s.x<W.w+30});View.src=null}
+    const o=s.kind==='quake'?48:30;return s.life>0&&s.x>-o&&s.x<W.w+o});View.src=null}
 function drawShot(s){const d=sign(s.vx),fade=clamp(s.life*6,0,1);if(s.kind==='bolt')return drawBolt(s);if(s.kind==='rock')return stamp('fx_rock',s.x-3,s.y-3);
   if(s.kind==='crescent')sprite('fx_crescent',Math.min(5,s.t*16|0),s.x,s.y,{flip:d<0,alpha:fade});
   else if(s.kind==='arrow'){if(s.heavy)streak(s.x-d*62,s.y,64,2.6,d,fade);g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-22,0,12,1);if(s.swift){g.fillRect(-44,0,24,1);g.fillStyle='#ffffff';g.fillRect(-30,-1,18,1);g.fillRect(-24,1,12,1)}g.drawImage(IMG.fx_arrow,-16,-16);g.restore()}
   else if(s.kind==='moon'){g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);for(const[c,r,o]of[['#54a5f4',15,0],['#add8ef',13,1],['#ffffff',11,2]]){g.fillStyle=c;for(let y=-r;y<=r;y++){const w=Math.round(Math.sqrt(r*r-y*y)*.42);g.fillRect(w-3+o,y,4,1)}}g.fillStyle='#ffffff';g.fillRect(-26,0,38,1);g.fillStyle='#add8ef';g.fillRect(-20,-1,24,1);g.fillRect(-20,1,24,1);g.restore()}
-  else if(s.kind==='quake'){const N=22,n=Math.floor(d*s.x/N),end=s.x<6||s.x>W.w-6;g.globalAlpha=1;for(let i=4;i>=0;i--){const m=n-i,x=d*m*N,a=(d*s.x-m*N)/N;if(s.t*Math.abs(s.vx)+6<a*N||x<2||x>W.w-2)continue;const k=Math.min(1,a/.25);Goo.cell(s.dark?'fx_slab2':'fx_slab',46,a<.3?0:a<.9?1:a<1.7?2:a<2.5?3:a<3.4?4:5,x,W.groundAt(x)+1,22,60,d<0)}
+  else if(s.kind==='quake'){const N=18,n=Math.floor(d*s.x/N),end=s.x<6||s.x>W.w-6;g.globalAlpha=1;for(let i=3;i>=0;i--){const m=n-i,x=d*m*N,a=(d*s.x-m*N)/N;if(s.t*Math.abs(s.vx)+6<a*N||a>2.6||x<2||x>W.w-2)continue;Goo.cell(s.dark?'fx_slab2':'fx_slab',46,a<.3?0:a<.8?1:a<1.6?2:a<2?4:5,x,W.groundAt(x)+1,22,60,d<0)}
     // the crack runs a little ahead, and gives it away
     if(!end)for(let j=0;j<16;j+=4){g.fillStyle=(j+(s.t*30|0))%3?(s.dark?'#c060f8':'#f08838'):'#ffffff';g.fillRect(Math.round(s.x+d*(12+j)),Math.round(s.y)-(j%8?1:0),3,1)}}
   else if(s.kind==='arc'){for(const[i,a]of[[2,.18],[1,.35]]){g.globalAlpha=a;Goo.cell('fx_arc',40,0,s.x-d*i*11,s.y,24,18,d<0)}g.globalAlpha=fade;Goo.cell('fx_arc',40,(s.t*18|0)%4,s.x,s.y,24,18,d<0);g.globalAlpha=1}
