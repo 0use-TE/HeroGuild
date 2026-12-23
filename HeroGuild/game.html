@@ -840,9 +840,9 @@ const BRAIN={
         S.last=k;e.vx=0;e.warn=.4;S.f=0;S.u=0;S.left=1;next(k,9)}}
     else if(S.n==='sweep'){if(anim(K+'attack01',[150,170,190,80,80,110,140])){if(R&&hot&&!S.twice){S.twice=true;e.dir=sign(P.x-e.x);e.warn=.25;next('sweep',9);S.i=1;return}S.twice=false;return next('rest',1.35)}if(S.fresh){S.fresh=false;if(S.i===3){e.kick={vx:e.dir*150,t:.12};Sound.fx('swing')}if(S.i===3||S.i===4)strike(e,[-14,-40,62,4])}}
     // the spinning axe: a line on the ground shows how far it reaches, there is time to walk out of it, and he is slower than the hero all the way
-    else if(S.n==='spin'){const R0=46,T=950;if(S.i<1){if(!S.k)W.zones.push({t:0,life:T/1000,back:true,draw(z){if(e.st!==S||S.n!=='spin'||e.hp<=0)return;const w=Math.round(R0*Math.min(1,z.t/z.life*2.5));g.fillStyle=z.t/z.life>.7&&(W.t*18|0)%2?'#ffffff':R?'#c060f8':'#ff5a30';g.fillRect(Math.round(e.x)-w,e.y-1,w*2,2)}});
+    else if(S.n==='spin'){const R0=46,T=800;if(S.i<1){if(!S.k)W.zones.push({t:0,life:T/1000,back:true,draw(z){if(e.st!==S||S.n!=='spin'||e.hp<=0)return;const w=Math.round(R0*Math.min(1,z.t/z.life*2.5));g.fillStyle=z.t/z.life>.7&&(W.t*18|0)%2?'#ffffff':R?'#c060f8':'#ff5a30';g.fillRect(Math.round(e.x)-w,e.y-1,w*2,2)}});
         if(S.k>T)S.i=1;else S.k+=dt*1000;e.pose=[K+'attack02',0];S.spin=0;S.tick=0;return}
-      S.spin+=dt;const f=1+(S.spin*12|0)%9;e.pose=[K+'attack02',f];e.vx=clamp((P.x-e.x)*3,-56,56)*Math.min(1,S.spin*2.5);if((S.tick-=dt)<0){S.tick=.18;strike(e,[-R0,-28,R0,4],8);Sound.fx('swing')}if(S.spin>1.4){e.vx=0;next('tired',1.5)}}
+      S.spin+=dt;const f=1+(S.spin*12|0)%9;e.pose=[K+'attack02',f];e.vx=clamp((P.x-e.x)*3,-80,80)*Math.min(1,S.spin*2.5)*sp;if((S.tick-=dt)<0){S.tick=.18;strike(e,[-R0,-28,R0,4],8);Sound.fx('swing')}if(S.spin>1.7){e.vx=0;next('tired',1.5)}}
     else if(S.n==='tired'){e.pose=[K+'attack02',10];if(S.t<0)next('rest',.9)}
     else if(S.n==='leap'){if(!S.up){S.k+=dt*1000*sp;e.pose=[K+'attack03',S.k<160?0:1];if(S.k>430){S.up=1;e.vy=-330;e.on=null;e.dir=sign(P.x-e.x);e.vx=clamp((P.x-e.dir*24-e.x)/.8,-210,210);Sound.fx('leap')}}
       else if(S.up===1){e.pose=[K+'attack03',e.vy<0?2:3];if(e.on){S.up=2;S.k=0;e.vx=0;strike(e,[-20,-52,66,6],13.5);Goo.quake(e,e.x+e.dir*36,R,R&&hot)}}
