@@ -72,8 +72,9 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     // whoever begins a later chapter straight from the hall has nothing on him yet: here he may choose, three times
     if(gift){for(const x of[112,196,280])this.gearSet(x,3,0);return}
     this.gearSet(135,3,60);
-    for(const x of[182,200])Heart.drop(x,y-20,16,undefined,0);
-    Tools.put(Tools.any(),222,45);this.stone(255,75)},
+    // nothing here is free: whoever wants his life back pays for it
+    for(const x of[190,214])Heart.sell(x);
+    Tools.put(Tools.any(),246,45);this.stone(280,75)},
   bank(){Save.data.run=null;Save.data.merit+=this.run.merit;Save.data.best=Math.max(Save.data.best,this.run.idx+1);Save.write()},
   died(){if(Studio.end(false))return;this.phase='dead';this.bank();W.zones.push({t:0,life:1.7,step:z=>{if(z.t>1.6&&!z.d){z.d=1;UI.summary(false)}}});Sound.play(null)},
   won(){if(Studio.end(true))return;const R0=this.run;this.phase='won';this.run.merit+=20;const up=Save.data.rank<STAGE().rank;if(up)Save.data.rank=STAGE().rank;if(R0.stage<DATA.stages.stages.length-1)delete Save.data.goal;Save.data.wins++;this.bank();const tell=()=>{Sound.play('calm');Sound.fx('win');UI.summary(true,up)};if(this.silent)tell();else Finale.play(tell,STAGE().id)}};

@@ -44,6 +44,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
   /** a trinket, and how far its kind has come */
   setLines(tag,have){const T=DATA.items.tags[tag];return`<p class="sets" style="color:${T.color[1]}">${T.name}系　已有 ${have} 件</p>`+T.set.map(s=>`<p class="${have>=s.n?'lit':'dim'}">${s.n} 件：${s.desc}</p>`).join('')},
   toolCard(D,c){const T=Game.run.tool;return`<div class="card">${art('tb_'+D.id)}<div><h4>${D.name}</h4><p class="lit">带着：${D.keep}</p><p>使用：${D.desc}</p></div></div><p class="dim">${Touch.on?'点右下角的图标':'按 '+Bind.of('tool')} 使用，冷却 ${D.cd} 秒${T?`。会换下${TOOL(T.id).name}`:''}</p>${c?cost('gold',c,Game.run.gold):''}`},
+  heartCard(n,c){return`<div class="card">${art('rw_heart')}<div><h4>爱心</h4><p>恢复 ${Math.round(n*(1+ST.heal))} 点生命</p></div></div>${cost('gold',c,Game.run.gold)}`},
   gearCard(it,c){return`<div class="card">${itemArt(it)}<div><h4>${it.name}</h4><p>${it.desc}</p></div></div>${it.tags.map(t=>this.setLines(t,ST.tags[t]||0)).join('')}${c?cost('gold',c,Game.run.gold):'<p class="dim">只能从中选一件</p>'}`},
   toast(s){const e=$('toast');e.textContent=s;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')},no(s){Sound.fx('no');this.toast(s)},
   banner(a,b,boss){const e=$('banner');e.innerHTML=`<b>${esc(a)}</b><p>${esc(b)}</p>`;e.className='';void e.offsetWidth;e.className='on'+(boss?' boss':'')},
