@@ -19,6 +19,19 @@ const Goo={
       if(Math.random()<.4)spark(c.x,c.y,1,['#ffd860','#e6bf5c'],20,.35);const B=[c.x-9,c.y-6,c.x+9,c.y+6],l=u<.5?0:1;if(!o)Studio.mark(B,'#ff6060');if(leg!==l&&home<.5&&(o?Math.abs(P.x-c.x)<13&&Math.abs(P.dz-c.dz)<8&&P.y>G-15:overlap(B,P.box()))&&hurtHero(dmg,sign(P.x-c.x)||d,null))leg=l},
       draw(z){const by=(x,q)=>x+(o?View.dx(x,q)-View.dx(c.x,c.dz):0);g.fillStyle='rgba(20,14,32,.35)';g.fillRect(Math.round(c.x)-8,Math.round(G)+(o?1:0),16,2);
         old.forEach(([x,y,q],i)=>{if(i%2)return;g.globalAlpha=.5-i*.07;g.fillStyle=i<3?'#ffe9a0':'#e6bf5c';const X=Math.round(by(x,q)),Y=Math.round(y+(o?q-c.dz:0)),w=8-i;g.fillRect(X-w,Y-1,w*2,3);g.globalAlpha=1});Goo.cell('fx_crown',27,(c.t*22|0)%8,c.x,c.y,13,13)}});return c},
+  // ---- the goblin king
+  /** the ground breaks open from where he struck, both ways; under the crown a second line follows the first */
+  quake(e,x,dark,twice){W.zones.push({t:0,life:.52,draw(z){Goo.cell('fx_dust',170,Math.min(6,z.t/.075|0),x,e.y+1,85,60)}});shake(9);Sound.fx('door');Sound.fx('boom');Game.stop=Math.max(Game.stop,.05);
+    const go=()=>{for(const s of[-1,1])shoot({x:x+s*6,y:e.y,vx:s*(dark?200:185),kind:'quake',dark,team:'foe',dmg:15,life:1.7})};
+    // it gathers for a moment under the axe before it runs, and the second line leaves time to land and jump again
+    W.zones.push({t:0,life:.4,step(z){if(z.t>.16&&!z.d){z.d=1;if(e.hp>0&&!e.fall)go()}},draw(z){if(z.d)return;const w=Math.round(6+z.t*110);g.fillStyle=(z.t*40|0)%2?'#ffffff':dark?'#c060f8':'#ffb040';g.fillRect(Math.round(x)-w,e.y-1,w*2,2)}});if(twice)W.zones.push({t:0,life:1.1,step(z){if(z.t>.98&&!z.d){z.d=1;if(e.hp>0&&!e.fall){go();shake(5);Sound.fx('boom')}}}})},
+  /** his people throw from behind the wall: a ring on the ground, the bomb comes down in it, spits for a moment, and goes off */
+  bomb(x,late){const T=.8,F=.38,R=25,y=W.groundAt(x),from=x+(x>cam.x+160?1:-1)*rnd(70,120),alive=()=>Game.boss&&Game.boss.hp>0&&!Game.boss.fall;
+    W.zones.push({t:-late,life:T+F,back:true,draw(z){if(z.t<0||!alive())return;const u=clamp(z.t/T,0,1),hot=z.t>T*.75&&(W.t*18|0)%2,X=Math.round(x);g.fillStyle='rgba(20,14,32,.35)';g.fillRect(X-Math.round(3+u*7),y,Math.round(6+u*14),2);g.fillStyle=hot?'#ffffff':'#ff5040';g.fillRect(X-R,y+1,R*2,1);for(const s of[-1,1])g.fillRect(X+s*R-(s>0?1:0),y-3,1,5);g.globalAlpha=.3;g.fillRect(X-Math.round(R*u),y-2,Math.round(R*2*u),3);g.globalAlpha=1}});
+    W.zones.push({t:-late,life:T+F+.6,step(z){if(z.t<0)return;if(!alive()&&!z.up){z.t=99;return}if(z.t>=T&&!z.in){z.in=1;Sound.fx('land');puff(x,y,3)}if(z.t<T+F&&Math.random()<.5){const q=this.at(z);spark(q[0]+3,q[1]-15,1,['#fff2b8','#ffc850'],34,.22)}
+      if(z.t>=T+F&&!z.up){z.up=1;Sound.fx('boom');shake(5);W.zones.push({t:0,life:.35,glow:'w',x,y:y-14});spark(x,y-10,16,['#fff2b8','#ffc850','#f0803c'],210,.45,160,2);const B=[x-R+3,y-40,x+R-3,y+4];Studio.mark(B,'#ff6060');if(overlap(B,P.box()))hurtHero(14,sign(P.x-x)||1,null)}},
+      at(z){const u=clamp(z.t/T,0,1);return[lerp(from,x,u),lerp(y-190,y,u*u)-Math.sin(u*Math.PI)*24]},
+      draw(z){if(z.t<0)return;if(z.t<T+F){const[a,b]=this.at(z),red=z.t>T&&(z.t*24|0)%2;g.save();stamp('tl_bomb',a-8,b-16);if(red){g.globalAlpha=.6;g.flat=g.color('#ff5030')[0];stamp('tl_bomb',a-8,b-16);g.flat=null}g.restore()}else Goo.cell('fx_boom',84,Math.min(7,(z.t-T-F)/.07|0),x,y+1,42,70)}})},
   /** the wave he pushes before him when he slides */
   bow(e,on){W.zones.push({t:0,life:9,at:null,get ox(){return e.x},get dz(){return e.dz},step(z){if(!on()||e.hp<=0)z.t=99},draw(z){if(z.t<9)Goo.cell('fx_surge',66,(z.t*16|0)%6,e.x+e.dir*54,e.y+1,46,38,e.dir<0)}})},
   /** what he leaves on the ground behind him; `slow`: on the open floor it holds the feet */

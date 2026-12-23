@@ -69,7 +69,7 @@ const King={
     if(T.n==='calm'){e.pose=t<.5?['sking_jump',t<.25?5:6]:['sking_idle',(W.t*7|0)%6];e.dir=sign(P.x-e.x);if(t>1.5)go('rest',{wait:.1});return}
     if(T.n==='rest'){e.pose=['sking_idle',(W.t*7|0)%6];e.dir=sign(P.x-e.x);const w=P.dz-e.dz;if(Math.abs(w)>4)e.dz+=sign(w)*9*dt;if(t<(T.wait||.8))return;
       if(e.phase<3&&e.hp<e.max*.28){e.phase=3;return go('call')}
-      const k=Studio.on&&Studio.only||pick((Math.abs(P.x-e.x)<100?['blade','blade','hop','slam','spit','spout','crown']:['hop','slam','slam','spit','spout','crown','dash','dash']).filter(k=>k!==T.last&&k!==T.old));go(k,{last:k,old:T.last,left:k==='hop'?3:1});if(k==='blade'){e.warn=.8;Sound.fx('rise')}else if(k==='slam')e.warn=.5;else if(k!=='hop'&&k!=='spit'){e.warn=.6;Sound.fx(k==='spout'?'roar':'rise')}return}
+      const k=Studio.choose(['hop','slam','blade','spit','spout','crown','dash'])||pick((Math.abs(P.x-e.x)<100?['blade','blade','hop','slam','spit','spout','crown']:['hop','slam','slam','spit','spout','crown','dash','dash']).filter(k=>k!==T.last&&k!==T.old));go(k,{last:k,old:T.last,left:k==='hop'?3:1});if(k==='blade'){e.warn=.8;Sound.fx('rise')}else if(k==='slam')e.warn=.5;else if(k!=='hop'&&k!=='spit'){e.warn=.6;Sound.fx(k==='spout'?'roar':'rise')}return}
     // the floor opens under the hero, again and again, and beside him too
     if(T.n==='spout'){const n=hot?9:6,q=(t-.45)/.28;T.f=T.f||0;e.pose=['sking_jump',t<.2?0:q>=0&&q<n&&q%1>.55?0:1];if(q>=T.f&&T.f<n){this.spout(P.x,P.dz);if(T.f%2){const a=rnd(0,6.28);this.spout(P.x+Math.cos(a)*62,P.dz+Math.sin(a)*24)}T.f++;shake(2)}if(q>n+2)go('rest',{wait:.5});return}
     // the crown flies round in a loop that passes the hero; the dots show it before he throws
