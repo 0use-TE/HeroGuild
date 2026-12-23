@@ -1,5 +1,5 @@
 // What the player may set, and the pause menu where it is set.
-const Opt={def:{mus:8,sfx:8,shake:2,nums:1,tclear:3,pads:{}},get(k){const v=(Save.data.set||{})[k];return v===undefined?this.def[k]:v},
+const Opt={def:{mus:8,sfx:8,shake:2,nums:1,tclear:5,pads:{}},get(k){const v=(Save.data.set||{})[k];return v===undefined?this.def[k]:v},
   put(k,v){Save.data.set={...Save.data.set,[k]:v};Save.write();this.apply();if(k==='sfx')Sound.fx('blip')},
   /** an old save may still say "muted": that is both volumes at nothing */
   apply(){if(Save.data.muted){Save.data.muted=false;Save.data.set={...Save.data.set,mus:0,sfx:0}}Sound.sv=this.get('sfx')/8;if(Sound.mus)Sound.mus.gain.value=this.get('mus')*.1;cam.k=[0,.5,1][this.get('shake')];digits.off=!this.get('nums');if($('stick'))Touch.lay()},
