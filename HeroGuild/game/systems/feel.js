@@ -27,8 +27,8 @@ const Feel={
     if(Math.abs(a.vx)>70)for(const o of[...W.foes])if(o.hp>0&&!a.hit.has(o)&&!o.d.boss&&Math.abs(o.x-e.x)<13&&Math.abs(o.y-e.y)<16){a.hit.add(o);hurtFoe(o,6,{kb:90,dir:sign(a.vx),by:'left'})}
     if(flies(e)){if(e.stun<.6)e.air=null;return}                                            // what has wings never lands: it catches itself in the air
     if(e.landed||e.on){if(!a.n&&(e.fell||0)>110){a.n=1;e.vy=-e.fell*.38;e.on=null;a.vx*=.55;puff(e.x,e.y,5);Sound.fx('land')}else{e.air=null;e.stun=Math.max(.42,Math.min(e.stun,.5));e.down=e.stun-.12;puff(e.x,e.y,4)}}},
-  // ---- a crowd: only two swing at a time, and nobody stands inside another
-  waits(){return W.foes.filter(f=>f.hp>0&&f.act&&!['archer','slinger','wisp'].includes(f.d.brain)).length>=2},
+  // ---- a crowd: only three swing at a time, and nobody stands inside another
+  waits(){return W.foes.filter(f=>f.hp>0&&f.act&&!['archer','slinger','wisp'].includes(f.d.brain)).length>=3},
   apart(dt){const L=W.foes;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.x-a.x;if(a.hp>0&&b.hp>0&&!a.air&&!b.air&&!a.d.boss&&!b.d.boss&&Math.abs(d)<12&&Math.abs(a.y-b.y)<10){const s=(d<0?-1:1)*(12-Math.abs(d))*3*dt;for(const[o,v]of[[a,-s],[b,s]]){const x=clamp(o.x+v,o.hw,W.w-o.hw);if(W.groundAt(x)>=o.y-2)o.x=x}}}},
   // ---- light. Four hard steps, the same as the shading in the pictures, laid over the scene
   room:()=>W.lights,

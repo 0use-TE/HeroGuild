@@ -11,7 +11,7 @@ function statsOf(){const R=Game.run,G=R?R.gear:[],S={atk:0,hp:0,crit:.05,critd:0
 /** what one blow is multiplied by, and whether it was a lucky one */
 function hitPower(e){let k=1+ST.atk,c=Math.random()<ST.crit;if(e.d.boss&&e.hp<e.max*.3&&ST.has('axe'))k+=.3;if(P.hp<ST.maxHp*.5&&ST.has('mask'))k+=.4;if(e.burn>0&&ST.set('fire',3))k+=.3;if(e.freeze>0&&ST.set('ice',2))k+=.3;return[c?k*(1.5+ST.critd):k,c]}
 /** what the things he wears do to somebody he has just hit */
-function onHit(e,by){if(e.hp<=0||e.d.dummy)return;const sk=by==='skill'||by===MARK;if(sk&&ST.has('tinder'))e.burn=3;if(ST.has('thunder')&&by&&by!=='left')Charm.thunder(e);if(ST.has('frostcore')&&!(P.core>W.t)&&by){P.core=W.t+5;chill(e,1.4)}else if(by==='skill'&&ST.set('ice',3)&&Math.random()<.34)chill(e,1)}
+function onHit(e,by){if(e.hp<=0||e.d.dummy)return;const sk=by==='skill'||by===MARK;if(sk&&ST.has('tinder'))e.burn=3;if(ST.has('thunder')&&by&&by!=='left')Charm.thunder(e,by);if(ST.has('frostcore')&&!(P.core>W.t)&&by){P.core=W.t+5;chill(e,1.4)}else if(by==='skill'&&ST.set('ice',3)&&Math.random()<.34)chill(e,1)}
 /** changing over takes SWAP seconds; every blow that lands takes some off, so attacking is what brings the partner back */
 const SWAP=8,HASTE={combo:.4,skill:.8};
 const ITEM=id=>DATA.items.items.find(i=>i.id===id);let ST=null;
@@ -20,10 +20,10 @@ function healHero(n){const b=P.hp;n*=1+ST.heal;P.hp=Math.min(ST.maxHp,P.hp+n);if
 /** returns true if the blow landed */
 function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
   if(ST.has('guard')&&P.shield<=0){P.shield=12;P.inv=.6;spark(P.x,P.y-10,14,['#eef2f6','#9aa8b8'],110);Sound.fx('parry');return false}
-  n=Math.max(1,Math.round(n*Game.mercy()*Game.bite()*(1-ST.def)*(P.hp<ST.maxHp/3&&ST.set('holy',3)?.65:1)));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=.9;P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
+  n=Math.max(1,Math.round(n*Game.bite()*(1-ST.def)*(P.hp<ST.maxHp/3&&ST.set('holy',3)?.65:1)));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=.9;P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
   if(P.hp<=0&&ST.revive&&!Game.run.risen){Game.run.risen=true;P.hp=Math.round(ST.maxHp*.4);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('星尘盐让你又站了起来');return true}
   if(P.hp<=0){P.hp=0;endAct(true);P.dead=true;P.anim=0;P.vx=0;Sound.fx('die');Game.died();return true}
-  if(ST.has('thorn')){blast(P.x,P.y-9,42,24,{kb:130});dotRing(P.x,P.y-9,40,'#9aa8b8',30,.8);spark(P.x,P.y-9,16,['#eef2f6','#9aa8b8'],170,.3)}if(ST.has('frostmail'))for(const f of W.foes)if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<52+f.d.body[2])chill(f,1.5);
+  if(ST.has('thorn')){blast(P.x,P.y-9,42,16,{kb:130});dotRing(P.x,P.y-9,40,'#9aa8b8',30,.8);spark(P.x,P.y-9,16,['#eef2f6','#9aa8b8'],170,.3)}if(ST.has('frostmail'))for(const f of W.foes)if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<52+f.d.body[2])chill(f,1.5);
   if(!P.act||P.act.kind==='combo'||drawing()){endAct(true);P.push={vx:dir*130,t:.12};P.stun=.18}return true}
 const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.frames[P.act.i]]*P.dir:0;
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
@@ -32,7 +32,7 @@ const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 /** what potions add to every blow */
 const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.hunt&&P.hunt.t>0?P.hunt.n*.1:0);
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
-  if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:12*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
+  if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:8*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   // a bow: the string goes back for as long as the key is down, and he may turn and creep along meanwhile. The skill only counts as used once the arrow is off
   if(drawing()){const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(mv)P.dir=mv;a.pull+=dt;if(!a.full&&a.pull>=a.def.full){a.full=true;Sound.fx('shine');spark(P.x+P.dir*11,P.y-7,8,['#ffffff','#fff2b8'],70,.25)}
     if(a.i===a.def.hold){if(!Input.held('skill'+(a.slot+1))){a.loosed=true;a.i++;a.t=0;a.fresh=true;(P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]))[a.slot]=a.def.cd*(1-ST.cd);blessing()}return}}
@@ -50,7 +50,7 @@ const nextOf=i=>{const s=SP(P.spirit().id).skills[i],c=P.chain;return !s?null:s.
 const drawing=()=>!!(P.act&&P.act.pull!==undefined&&!P.act.loosed);
 function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;if(P.blade&&P.blade.slot===P.cur){Blade.call();return true}const next=nextOf(i);if(next){begin(next,'skill');if(s.chain){P.act.link=i;const c=P.chain;c.queued=false;c.t=s.window;if(++c.n>=s.chain.length)P.chain=null}return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;begin(s,'skill');P.act.slot=i;if(s.hold!==undefined){P.act.pull=0;return true}c[i]=s.cd*(1-ST.cd);if(ST.has('watch')&&(P.beats=(P.beats||0)+1)>=3){P.beats=0;c[i]=.45;Sound.fx('shine');spark(P.x,P.y-12,14,['#fff2b8','#f0c860'],90,.4,-40)}if(s.chain){P.act.link=i;P.chain={slot:P.cur,skill:i,n:0,t:s.window}}blessing();return true}
 /** a trinket that answers every skill */
-function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,32,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}}
+function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,18,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}}
 function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=P.blade=null;P.anim+=dt;P.vx=0;moveBody(P,dt);return}
   P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.comboT-=dt;if(P.chain&&P.act?.link===undefined&&(P.chain.t-=dt)<=0)P.chain=null;P.stun=(P.stun||0)-dt;if(P.hunt)P.hunt.t-=dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
   if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt*2)}

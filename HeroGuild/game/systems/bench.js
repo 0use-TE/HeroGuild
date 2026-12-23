@@ -2,13 +2,13 @@
 // foes: [distance, life (none: cannot fall), kind]. do: [second, key, how long it is held]. hurts: they strike back. life: part of his own life he starts with.
 const BENCH={
   groups:[['冲刺',['phoenix','knifeboot','snowboot']],['普攻',['hammer','ember','galeblade','thunder','frostcore','axe','icebook']],['放技能',['tinder','saintpin','watch']],['换人',['frostring','jack','whistle']],['打倒敌人',['lava','soul','fang']],['受伤',['frostmail','thorn','guard','mask']]],
-  phoenix:{how:'冲刺穿过敌人，看身后的火烧他们',foes:[[26],[44],[62]],do:[[.5,'dash']]},
+  phoenix:{how:'在地上冲刺穿过敌人，看身后的火烧他们。空中冲刺没有火',foes:[[26],[44],[62]],do:[[.5,'dash']]},
   knifeboot:{how:'冲刺，三把刀各找一个敌人扎上去',foes:[[90],[125],[160]],do:[[.5,'dash']]},
   snowboot:{how:'连按三次冲刺，不戴只能连冲两次',foes:[[150]],do:[[.5,'dash'],[.8,'dash'],[1.1,'dash']]},
   hammer:{how:'跳起来按下加攻击，看砸地的范围',foes:[[14],[42],[-40]],do:[[.5,'jump',.3],[.8,'down',.35],[.85,'attack']]},
   ember:{how:'打完一套普攻，最后一击点燃敌人',foes:[[24],[34]],do:[[.5,'attack',.9]]},
   galeblade:{how:'打完一套普攻，最后一击甩出剑气',foes:[[24],[70],[105]],do:[[.5,'attack',.9]]},
-  thunder:{how:'一直打，每打中 8 下劈一道雷',foes:[[24],[32]],do:[[.5,'attack',3.4]]},
+  thunder:{how:'一直打，每打中 8 下劈一道雷。连刺三下才算一下',foes:[[24],[32]],do:[[.5,'attack',3.4]]},
   frostcore:{how:'打一下就冻住，过 5 秒又能冻一次',foes:[[24]],do:[[.5,'attack']]},
   axe:{how:'打残血的重甲兵，一碰就倒。残血首领多受的三成，去「首领」页带着它打',foes:[[26,36,'heavy'],[70]],do:[[.5,'attack',.5]]},
   icebook:{how:'敌人已经冻住，打一下看冰块碎掉。碎了会再冻上',foes:[[24],[34]],ice:true,do:[[.5,'attack']]},

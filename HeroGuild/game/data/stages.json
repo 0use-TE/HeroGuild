@@ -1,8 +1,7 @@
 {"open": 1, "_open": "主线现在开放几章。后面的章节只在工作室里能玩，做好要接上时把这个数加一。",
  "_说明": "关卡流程。path 依次走；fight 从 rooms 里随机抽，waves 是可选的出怪组合（每组依次是各波敌人）。剧情只在首领前后：before 开战前，turn 战斗中途，after 打完以后，每段每个存档只说一次。hp 和 bite 是敌人血量和伤害的倍数：[第一间, 每往后一间加多少]。gift：从协会直接来的人，在这里先选三件饰品。",
- "_heart": "集市和营火卖的爱心：恢复多少生命，要多少金币。休息关不白送回血。", "heart": {"heal": 30, "gold": 30},
  "rewards": {"stone": "英灵石", "gear": "饰品", "gold": "金币", "tool": "道具"},
- "stages": [{"id": "plains", "name": "绿叶平原", "rank": 1, "hp": [1, 0.1], "bite": [0.9, 0.08], "path": [
+ "stages": [{"id": "plains", "name": "绿叶平原", "rank": 1, "hp": [1, 0.1], "bite": [1, 0.08], "path": [
    {"type": "fight", "name": "农田", "sub": "麦子被压平了", "rooms": ["farm"], "waves": [[["slime", "slime", "slime"], ["slime", "bat", "goblin"]], [["slime", "slime", "bat"], ["slime", "slime", "slime", "slime"]], [["slime", "slime", "slime"], ["bat", "slime", "slime", "bat"]]]},
    {"type": "fight", "name": "风车", "sub": "哥布林在搬粮食", "rooms": ["mill"], "waves": [[["goblin", "goblin", "slime"], ["goblin", "slinger", "goblin", "bat"]], [["goblin", "slinger", "goblin"], ["heavy", "goblin", "slinger"]], [["goblin", "goblin", "bat"], ["goblin", "slinger", "goblin", "slinger"]]]},
    {"type": "fight", "name": "旧战场", "sub": "一百年没有人来过", "rooms": ["war"], "waves": [[["goblin", "slime", "slinger", "slime"], ["heavy", "goblin", "slinger"]], [["slime", "slinger", "bat", "goblin"], ["heavy", "slime", "slinger", "slime"]], [["goblin", "goblin", "slinger"], ["heavy", "bat", "slinger", "goblin"]]]},

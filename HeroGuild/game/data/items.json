@@ -13,7 +13,7 @@
   {"id": "plate", "name": "老兵的胸甲", "tags": ["iron", "holy"], "desc": "生命上限 +45", "cost": 0, "stat": {"hp": 45}},
   {"id": "psalter", "name": "旧祷文", "tags": ["holy", "ice"], "desc": "技能冷却 -20%", "cost": 0, "stat": {"cd": 0.2}},
   {"id": "walker", "name": "旅人靴", "tags": ["gale", "fire"], "desc": "移动速度 +18%，换人快 2 秒", "cost": 0, "stat": {"speed": 0.18, "swap": 2}},
-  {"id": "phoenix", "name": "赤羽披风", "tags": ["fire", "gale"], "desc": "冲刺：身后留下一道火焰", "cost": 0},
+  {"id": "phoenix", "name": "赤羽披风", "tags": ["fire", "gale"], "desc": "在地上冲刺：身后留下一道火焰", "cost": 0},
   {"id": "knifeboot", "name": "飞刀靴", "tags": ["crit", "gale"], "desc": "冲刺：甩出三把小刀", "cost": 0},
   {"id": "snowboot", "name": "踏雪靴", "tags": ["ice", "gale"], "desc": "可以连续冲刺三次", "cost": 0},
   {"id": "hammer", "name": "落石锤", "tags": ["iron", "fire"], "desc": "空中下劈：范围大一倍，砸得更重", "cost": 0},

@@ -8,7 +8,8 @@ const reach=(p,b)=>p.dir>0?[p.x+b[0],p.y+b[1],p.x+b[2],p.y+b[3]]:[p.x-b[2],p.y+b
 /** the scene goes dark behind the fighters for a moment */
 const hush=(t,a)=>W.zones.push({t:0,life:t,back:true,full:true,draw(z){g.globalAlpha=a*Math.min(1,z.t/.08,(t-z.t)/.12);g.fillStyle='#0a0c20';g.fillRect(Math.round(cam.x),Math.round(cam.y),VW,VH);g.globalAlpha=1}});
 // ---- the swordsman's idea: cuts that stay on an enemy (three at most, for a while) until something opens them. They stay when he steps back, too
-const CUTS={max:3,keep:8};
+const CUTS={max:3,keep:8,rest:.6};   // rest: what the two skills that open them do to everybody but the nearest
+const nearest=(L,x)=>L.reduce((a,f)=>!a||Math.abs(f.x-x)<Math.abs(a.x-x)?f:a,null);
 const cutsOn=e=>e.hp>0&&e.cuts&&W.t-e.cutAt<CUTS.keep?e.cuts:0;
 function cutInto(e){if(e.hp<=0)return;e.cuts=Math.min(CUTS.max,cutsOn(e)+1);e.cutAt=W.t;const[x,y]=heart(e);spark(x,y,5,['#ffffff','#7cc4f0'],110,.25)}
 /** all of them at once; says how many there were */
@@ -62,19 +63,19 @@ Object.assign(FXS,{
     Object.assign(p,{dir,push:null,dash:null,on:null,inv:Math.max(p.inv,.45),blink:{x0,y0,x1,y1,t:0,turn},home:h?null:{x:x0,y:y0,t:SP(p.spirit().id).skills[1].again.for,slot}});Studio.mark(B,'#7cf0a0');Sound.fx('dash');Sound.fx('slash');puff(x0,y0,5,-dir);
     W.zones.push({t:0,life:.32,back:true,draw(z){const u=z.t/.32;for(let i=0;i<4;i++){const q=(i+.5)/4,a=.6*(1-u)-(1-q)*.2;if(a>0)sprite('sw_blink',4,lerp(x0,x1,q),lerp(y0,y1,q)-1,{flip:dir<0,flash:1,color:'#54a5f4',alpha:a})}streak(x0,(y0+y1)/2-9,Math.abs(x1-x0),3*(1-u),dir,1-u)}});
     const cut=(f,dmg,kb,by)=>hurtFoe(f,dmg*k,{kb,dir:turn&&!h?-dir:dir,by,brk:e.brk});
-    if(!hit.length)return;Game.stop=Math.max(Game.stop,.05);let most=0;
-    for(const f of hit){cut(f,e.dmg,0,MARK);const n=openCuts(f),N=e.cuts+n*2;most=Math.max(most,n);
+    if(!hit.length)return;Game.stop=Math.max(Game.stop,.05);let most=0;const first=nearest(hit,x0);
+    for(const f of hit){const q=f===first?1:CUTS.rest;cut(f,e.dmg*q,0,MARK);const n=openCuts(f),N=e.cuts+n*2;most=Math.max(most,n);
       W.zones.push({t:0,life:2,i:0,step(z){if(f.hp<=0){z.t=9;return}if(!f.d.boss)f.stun=Math.max(f.stun,.2);const[x,y]=heart(f);
-        while(z.i<N&&z.t>=.11+z.i*.042){z.i++;const s=f.d.boss?1.7:1;gash(x+rnd(-7,7)*s,y+rnd(-6,6)*s,rnd(20,30)*s,rnd(-.9,.9)+(z.i%2?0:1.57),2*s);cut(f,e.each,0,MARK);shake(1.5);if(z.i%2)Sound.fx('swing');if(f.hp<=0)return}
-        if(z.i>=N&&z.t>=.17+N*.042){z.t=9;W.zones.push({t:0,life:.27,draw(q){sprite('fx_cuts',q.t/.054|0,x,y)}});if(n)Feel.play('fxb_burst',x,y,dir,38);Feel.light(x,y,'c',.28);cut(f,e.last+n*e.per,e.kb,'skill');Game.stop=Math.max(Game.stop,.1+n*.03);shake(4+n*1.5);Sound.fx('big')}}})}
+        while(z.i<N&&z.t>=.11+z.i*.042){z.i++;const s=f.d.boss?1.7:1;gash(x+rnd(-7,7)*s,y+rnd(-6,6)*s,rnd(20,30)*s,rnd(-.9,.9)+(z.i%2?0:1.57),2*s);cut(f,e.each*q,0,MARK);shake(1.5);if(z.i%2)Sound.fx('swing');if(f.hp<=0)return}
+        if(z.i>=N&&z.t>=.17+N*.042){z.t=9;W.zones.push({t:0,life:.27,draw(q){sprite('fx_cuts',q.t/.054|0,x,y)}});if(n)Feel.play('fxb_burst',x,y,dir,38);Feel.light(x,y,'c',.28);cut(f,(e.last+n*e.per)*q,e.kb,'skill');Game.stop=Math.max(Game.stop,.1+n*.03);shake(4+n*1.5);Sound.fx('big')}}})}
     if(most===CUTS.max)hush(.8,.4)},
-  /** swordsman: a wall of thrusts. Small foes are drawn onto the point and held there */
-  flurry(p,e,k){p.inv=Math.max(p.inv,.16);const B=reach(p,[-2,-36,e.reach,6]),dir=p.dir,x=p.x,y=p.y;Studio.mark(B,'#7cf0a0');for(let i=0;i<3;i++){const s={x:x+dir*rnd(10,e.reach-46),y:y-rnd(2,30),L:rnd(34,52),h:rnd(1.4,3)};W.zones.push({t:0,life:.11,draw(z){streak(s.x+dir*z.t*160,s.y,s.L*(1-z.t*3),s.h*(1-z.t*5),dir)}})}
-    const L=caught(B);for(const f of L){hurtFoe(f,e.dmg*k,{kb:0,dir,by:MARK,brk:e.brk});if(f.hp>0&&!f.d.boss&&!f.d.dummy){f.stun=Math.max(f.stun,.3);f.kick={vx:clamp((x+dir*46-f.x)*7,-170,170),t:.05};if(!f.on)f.vy=-60}}
+  /** swordsman: a wall of thrusts. Small foes are drawn onto the point and held there, unless their own blow is already on its way: nothing shields him before the last thrust */
+  flurry(p,e,k){const B=reach(p,[-2,-36,e.reach,6]),dir=p.dir,x=p.x,y=p.y;Studio.mark(B,'#7cf0a0');for(let i=0;i<3;i++){const s={x:x+dir*rnd(10,e.reach-46),y:y-rnd(2,30),L:rnd(34,52),h:rnd(1.4,3)};W.zones.push({t:0,life:.11,draw(z){streak(s.x+dir*z.t*160,s.y,s.L*(1-z.t*3),s.h*(1-z.t*5),dir)}})}
+    const L=caught(B),first=nearest(L,x);for(const f of L){hurtFoe(f,e.dmg*k*(f===first?1:CUTS.rest),{kb:0,dir,by:MARK,brk:e.brk});if(f.hp>0&&!f.d.boss&&!f.d.dummy&&!(f.act&&f.act.i>=1)){f.stun=Math.max(f.stun,.3);f.kick={vx:clamp((x+dir*46-f.x)*7,-170,170),t:.05};if(!f.on)f.vy=-60}}
     if(L.length){Game.stop=Math.max(Game.stop,.02);shake(1.5)}Sound.fx('swing')},
   /** ... and the one they were leading up to */
   pierce(p,e,k){const dir=p.dir,x=p.x,y=p.y-10,B=reach(p,[-6,-34,e.reach,6]);Studio.mark(B,'#7cf0a0');p.inv=Math.max(p.inv,.4);W.zones.push({t:0,life:.34,draw(z){const u=z.t/.34;streak(x+dir*(4+u*36),y,e.reach*(1.12-u*.35),11*(1-u)**1.4+.6,dir);if(u<.5)for(const[r,o]of[[17,52],[11,96]]){g.fillStyle='#add8ef';for(let i=0;i<30;i++){const a=i/30*6.283,q=r*(.5+u*1.6);g.fillRect(Math.round(x+dir*(o+u*30)+Math.cos(a)*q*.3),Math.round(y+Math.sin(a)*q),1,2)}}}});
-    const L=caught(B);for(const f of L)hurtFoe(f,e.dmg*k,{kb:260,dir,by:'skill',brk:e.brk});Game.stop=Math.max(Game.stop,L.length?.17:.05);shake(8);for(const o of[30,90])W.zones.push({t:0,life:.3,glow:'c',x:x+dir*o,y});spark(x+dir*60,y,26,['#ffffff','#add8ef','#54a5f4'],230,.4,0,2);p.push={vx:-dir*70,t:.08};puff(x-dir*8,p.y,8,-dir);Sound.fx('big');Sound.fx('slash')},
+    const L=caught(B),first=nearest(L,x);for(const f of L)hurtFoe(f,e.dmg*k*(f===first?1:CUTS.rest),{kb:260,dir,by:'skill',brk:e.brk});Game.stop=Math.max(Game.stop,L.length?.17:.05);shake(8);for(const o of[30,90])W.zones.push({t:0,life:.3,glow:'c',x:x+dir*o,y});spark(x+dir*60,y,26,['#ffffff','#add8ef','#54a5f4'],230,.4,0,2);p.push={vx:-dir*70,t:.08};puff(x-dir*8,p.y,8,-dir);Sound.fx('big');Sound.fx('slash')},
   /** how long he goes on depends on what he has prepared: a few thrusts, and more for every cut on the enemy. The timeline is written here, when it is known */
   lunges(p,e,k){const a=p.act,near=caught(reach(p,[-2,-36,e.reach,6])),n=Math.max(0,...near.map(cutsOn)),N=e.n+n*e.per,F=[5,7,9,10,11,6,8],i0=a.i,one={type:'flurry',reach:e.reach,dmg:e.dmg,brk:e.brk};for(const f of near)if(openCuts(f)){const[x,y]=heart(f);W.zones.push({t:0,life:.27,draw(q){sprite('fx_cuts',q.t/.054|0,x,y)}})}if(n===CUTS.max)hush(N*.05+.5,.4);
     a.def={...a.def,frames:[...a.def.frames.slice(0,i0),...Array.from({length:N},(_,i)=>F[i%7]),2,10,11],ms:[...a.def.ms.slice(0,i0),...Array(N).fill(46),70,80,90],fx:[...Array.from({length:N-1},(_,i)=>({at:i0+1+i,...one})),{at:i0+N+1,type:'pierce',...e.last}]};FXS.flurry(p,one,k)},
