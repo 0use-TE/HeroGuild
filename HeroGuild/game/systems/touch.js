@@ -1,5 +1,5 @@
 // Playing with thumbs: a stick on the left, buttons on the right, and the whole screen. Shown only where a finger has touched the page.
-// Every button stands for a key, so the rest of the game cannot tell the difference. Places are counted in hundredths of the screen's shorter side, from the bottom right corner.
+// Every button stands for an action, so the rest of the game cannot tell the difference. Places are counted in hundredths of the screen's shorter side, from the bottom right corner.
 const root=document.documentElement;
 const Full={
   get able(){return!!(root.requestFullscreen||root.webkitRequestFullscreen)},get on(){return!!(document.fullscreenElement||document.webkitFullscreenElement)},
@@ -10,7 +10,7 @@ const Full={
   tell(){$('fulltip').hidden=false}};
 const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
   //      name     key       side, from there, from the bottom, how wide, picture (tc_*; a rim is laid over what changes), what it is called while it is being moved
-  PADS:[['attack','KeyJ','r',16,16,20,'attack','攻击'],['jump','Space','r',35.5,10.5,15.5,'jump','跳跃'],['dash','ShiftLeft','r',33.5,27,15.5,'dash','冲刺'],['s0','Digit1','r',18.5,37.5,15,'rim','技能 1'],['s1','Digit2','r',35,43.5,15,'rim','技能 2'],['s2','Digit3','r',50,24,15,'rim','技能 3'],['tool','KeyF','r',51,8.5,13,'rim2','道具'],['swap','KeyQ','r',6.8,30,12,'rim2','换人'],['use','KeyE','r',17,55,16,'hand','互动'],['alt','KeyR','r',33,60,14,'break','打碎']],
+  PADS:[['attack','@attack','r',16,16,20,'attack','攻击'],['jump','@jump','r',35.5,10.5,15.5,'jump','跳跃'],['dash','@dash','r',33.5,27,15.5,'dash','冲刺'],['s0','@skill1','r',18.5,37.5,15,'rim','技能 1'],['s1','@skill2','r',35,43.5,15,'rim','技能 2'],['s2','@skill3','r',50,24,15,'rim','技能 3'],['tool','@tool','r',51,8.5,13,'rim2','道具'],['swap','@swap','r',6.8,30,12,'rim2','换人'],['use','@use','r',17,55,16,'hand','互动'],['alt','@alt','r',33,60,14,'break','打碎']],
   STICK:['l',21,21,30],
   // ---- where everything is: his own places are kept with the settings, whatever he never moved stays where it was meant to be
   el:n=>$(n==='stick'?n:'t_'+n),
@@ -55,9 +55,9 @@ const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
   show(v){if(v===this.on||v&&Studio.on)return;this.on=v;document.body.classList.toggle('touch',v);UI.sized=null;$('skip').textContent=v?'点一下跳过':'按任意键跳过';if(!v)this.free()},
   pull(v){const s=this.stick,dx=v.clientX-s.x,dy=v.clientY-s.y,l=Math.hypot(dx,dy)||1,k=Math.min(1,s.r/l);$('stick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;this.lean(dx/s.r,dy/s.r)},
   /** in the houses and the street there is depth to walk into; in a fight up means nothing, so that nobody jumps by accident */
-  lean(x,y){const K=this.keys=new Set;if(x<-.28)K.add('KeyA');if(x>.28)K.add('KeyD');if(y>(View.on?.35:.55))K.add('KeyS');if(y<-.4&&(Hall.on()||View.on))K.add('KeyW');this.hold()},
-  hold(){for(const c of['KeyA','KeyD','KeyS','KeyW']){const w=this.keys.has(c);if(w&&!down.has(c))keyDown(c);else if(!w&&down.has(c))keyUp(c)}},
-  free(){this.stick=null;this.keys=new Set;for(const[,k]of this.PADS)keyUp(k);for(const c of['KeyA','KeyD','KeyS','KeyW'])keyUp(c);for(const e of $('touch').querySelectorAll('.in'))e.classList.remove('in');$('stick').style.transform='';$('stick').firstChild.style.transform=''},
+  lean(x,y){const K=this.keys=new Set;if(x<-.28)K.add('@left');if(x>.28)K.add('@right');if(y>(View.on?.35:.55))K.add('@down');if(y<-.4&&(Hall.on()||View.on))K.add('@up');this.hold()},
+  hold(){for(const c of['@left','@right','@down','@up']){const w=this.keys.has(c);if(w&&!down.has(c))keyDown(c);else if(!w&&down.has(c))keyUp(c)}},
+  free(){this.stick=null;this.keys=new Set;for(const[,k]of this.PADS)keyUp(k);for(const c of['@left','@right','@down','@up'])keyUp(c);for(const e of $('touch').querySelectorAll('.in'))e.classList.remove('in');$('stick').style.transform='';$('stick').firstChild.style.transform=''},
   /** every frame: which buttons mean something just now, and how long the skills still need */
   step(){if(!this.on)return;const turn=innerHeight>innerWidth;if($('turn').hidden===turn)$('turn').hidden=!turn;if(turn&&Game.playing())UI.pause();
     if(this.edit)return;

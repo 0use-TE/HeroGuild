@@ -40,3 +40,7 @@
 body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
 
 .pause .opt .go{justify-self:start;color:var(--hi)}.pause .opt .go::after{content:' ›'}
+.binds{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(8,23u);gap:0 14u;padding:3u 10u 0}.binds>div{display:grid;grid-template-columns:52u 1fr 1fr;gap:4u;align-items:center;border-bottom:1u solid var(--line)}.binds b{color:inherit}
+.binds button,.binds span{text-align:center!important;height:19u;line-height:19u!important}.binds button{background:var(--off)!important}.binds button:hover{background:#4a4260!important}.binds button:focus{box-shadow:0 0 0 1u var(--fill)}.binds button.on{background:var(--fill)!important;color:#2a1a10}.binds .undo{grid-column:1/-1;color:var(--hi)}
+.pause .tips{margin:6u 10u 0;color:var(--dim)}.pause .tips b{color:var(--hi)}
+.turned{display:inline-block;transform:rotate(var(--t))}

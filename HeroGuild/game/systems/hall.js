@@ -20,16 +20,16 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
   top(x,y){const b=this.hits(x,y).find(b=>b[4]&&b[4].h);return b?b[4]:null},
   free(x,y,z=0){return x>this.H.bounds[0]+(172-y)*-.05&&x<this.H.bounds[1]&&y>115&&y<173&&this.hits(x,y).every(b=>b[4]&&b[4].h&&z>=b[4].h-.5&&y>=b[4].y-b[4].d)},
   // ---- walking on two axes, and a height (P.z) above the floor for jumps
-  walk(dt){P.anim+=dt;P.inv=0;const raw=(...k)=>k.some(c=>down.has(c)),pad=navigator.getGamepads&&[...navigator.getGamepads()].find(p=>p&&p.connected),ay=pad?pad.axes[1]:0;
-    const mx=(Input.held('right')?1:0)-(Input.held('left')?1:0),my=(Input.held('down')||ay>.4?1:0)-(raw('KeyW','ArrowUp')||ay<-.4?1:0),n=mx&&my?.8:1,sp=84*n;
+  walk(dt){P.anim+=dt;P.inv=0;const pad=navigator.getGamepads&&[...navigator.getGamepads()].find(p=>p&&p.connected),ay=pad?pad.axes[1]:0;
+    const mx=(Input.held('right')?1:0)-(Input.held('left')?1:0),my=(Input.held('down')||ay>.4?1:0)-(pressed('up')||ay<-.4?1:0),n=mx&&my?.8:1,sp=84*n;
     // Shift is the same dash as in the fights, in all directions; holding it dashes again as soon as a charge is back
     if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge>.6){P.recharge=0;P.charges++}}else P.charges=ST.dashes;P.gap=(P.gap||0)-dt;
     if(!P.dash&&P.charges>0&&P.gap<=0&&(Input.hit('dash')||Input.held('dash'))){const q=mx||my?Math.hypot(mx,my):1;if(mx)P.dir=mx;P.dash={t:0,x:(mx||my?mx:P.dir)/q,y:my/q};P.charges--;P.recharge=0;Sound.fx('dash');this.dust(6)}
     if(P.dash){P.dash.t+=dt;P.vx=P.dash.x*285;P.vy=P.dash.y*160;P.trail.push({x:P.x,y:P.y,z:P.z,t:.16,f:Math.min(5,1+(P.dash.t/.2*5|0)),flip:P.dir<0});if(P.dash.t>.2){P.dash=null;P.gap=.12;P.vx=mx*sp;P.vy=my*sp*.56}}
     else{P.vx=lerp(P.vx,mx*sp,.35);P.vy=lerp(P.vy,my*sp*.56,.35);if(mx)P.dir=mx}P.trail=P.trail.filter(q=>(q.t-=dt)>0);
     const nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;if(this.free(nx,P.y,P.z))P.x=nx;else P.vx=0;if(this.free(P.x,ny,P.z))P.y=ny;else P.vy=0;P.on='ground';
-    // W also means "jump" in the fights, so here only the space bar (or the pad's A) counts
-    const jb=raw('Space')||!!(pad&&pad.buttons[0].pressed),T=this.top(P.x,P.y),was=P.z>P.sup+.01;P.sup=T?T.h:0;Input.hit('jump');
+    // W also means "jump" in the fights, so here only a jump key that does not walk up (or the pad's A) counts
+    const jb=down.has('@jump')||KEYS.jump.some(k=>down.has(k)&&!KEYS.up.includes(k))||!!(pad&&pad.buttons[0].pressed),T=this.top(P.x,P.y),was=P.z>P.sup+.01;P.sup=T?T.h:0;Input.hit('jump');
     if(jb&&!P.jb&&(!was||P.hops<2)){P.vz=was?165:185;P.hops=was?2:1;P.landT=0;Sound.fx('jump');this.dust(4)}P.jb=jb;
     if(P.vz>70&&!jb)P.vz-=900*dt;if(P.dash&&P.z>P.sup){P.vz=0}else{P.vz-=720*dt;P.z+=P.vz*dt}P.landT-=dt;
     if(P.z<=P.sup){if(was){P.landT=.1;Sound.fx('land');this.dust(5);if(T&&P.stood!==T){const say={counter:['接待员：请从柜台上下来。'],acounter:['炼金师：脚！瓶子！脚！'],barrel:['木桶晃了一下，还站得住。'],cart:['麦草软软的，差点陷进去。'],hay:['草垛很结实。']}[T.k]||(T.k.startsWith('table')?['酒客们：好！再来一个！','矮人矿工：放心踩，扛过食人魔的。','侍女：别踩到奶酪！']:null);if(say)UI.toast(pick(say))}}P.stood=T;P.z=P.sup;P.vz=0;P.hops=0}else if(!was&&P.vz<0&&P.hops===0)P.hops=1;P.air2=P.z>P.sup+.01;P.moving=Math.hypot(P.vx,P.vy)>9;
