@@ -37,6 +37,6 @@ const Charm={
   jack(){Sound.fx('coin');for(const i of[-1,0,1]){const b={x:P.x,y:P.y-14,vx:i*62+P.dir*18,vy:-215-(i?0:35)};W.zones.push({t:0,life:2.4,step(z,dt){b.vy+=520*dt;b.x=clamp(b.x+b.vx*dt,5,W.w-5);b.y+=b.vy*dt;z.ox=b.x;if(b.vy>0&&(b.y>=under(b.x,b.y-3)-3||caught([b.x-6,b.y-6,b.x+6,b.y+6]).length)){z.t=9;Sound.fx('boom');shake(3);spark(b.x,b.y-4,22,['#fff2b8','#ffc850','#c89cf4','#8c5cd0'],150,.4,90,2);Feel.play('fxb_star',b.x,b.y-4,1,34);blast(b.x,b.y-4,30,16*powerUp(),{kb:150,brk:8,fire:true})}},
       draw(z){const x=Math.round(b.x),y=Math.round(b.y),s=Math.round(Math.sin(z.t*20)*2);g.fillStyle='#14101c';g.fillRect(x-4,y-4,8,8);g.fillStyle='#c83c44';g.fillRect(x-3,y-3,6,6);g.fillStyle='#ffc8b8';g.fillRect(x-2,y-3,2,2);g.fillStyle='#ffc850';g.fillRect(x-1+s,y-7,2,3)}})}},
   /** a tooth for everyone he brings down */
-  tooth(){const h=P.hunt;P.hunt={n:Math.min(4,(h&&h.t>0?h.n:0)+1),t:5};number(P.x,P.y-30,'+'+P.hunt.n*10,'#ffb070');spark(P.x,P.y-10,8,['#ffc850','#f07060'],70,.35,-40)},
+  tooth(){const h=P.hunt;P.hunt={n:Math.min(4,(h&&h.t>0?h.n:0)+1),t:5};number(P.x,P.y-30,'+'+P.hunt.n*6,'#ffb070');spark(P.x,P.y-10,8,['#ffc850','#f07060'],70,.35,-40)},
   /** badly hurt, a small one falls to any blow */
   axe(e){if(e.hp>0&&!e.d.boss&&!e.d.dummy&&e.hp<e.max*.2){Feel.play('fxb_burst',e.x,e.y-9,P.dir,40);number(e.x,e.y-30,'!','#ff8c70',2);return true}return false}};

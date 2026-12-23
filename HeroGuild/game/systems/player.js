@@ -9,7 +9,7 @@ function statsOf(){const R=Game.run,G=R?R.gear:[],S={atk:0,hp:0,crit:.05,critd:0
   for(const id of G){const i=ITEM(id);add(i.stat);for(const t of i.tags)n[t]=(n[t]||0)+1}for(const t in n)for(const s of DATA.items.tags[t].set)if(n[t]>=s.n)add(s.stat);
   return{...S,def:Math.min(.6,S.def),cd:Math.min(.5,S.cd),has:id=>G.includes(id),set:(t,k)=>(n[t]||0)>=k,tags:n,maxHp:Math.max(20,100+Save.data.rank*10+S.hp),dashes:G.includes('snowboot')?3:2}}
 /** what one blow is multiplied by, and whether it was a lucky one */
-function hitPower(e){let k=1+ST.atk,c=Math.random()<ST.crit;if(e.d.boss&&e.hp<e.max*.3&&ST.has('axe'))k+=.3;if(P.hp<ST.maxHp*.5&&ST.has('mask'))k+=.4;if(e.burn>0&&ST.set('fire',3))k+=.3;if(e.freeze>0&&ST.set('ice',2))k+=.3;return[c?k*(1.5+ST.critd):k,c]}
+function hitPower(e){let k=1+ST.atk,c=Math.random()<ST.crit;if(e.d.boss&&e.hp<e.max*.3&&ST.has('axe'))k+=.2;if(P.hp<ST.maxHp*.5&&ST.has('mask'))k+=.25;if(e.burn>0&&ST.set('fire',3))k+=.2;if(e.freeze>0&&ST.set('ice',2))k+=.2;return[c?k*(1.5+ST.critd):k,c]}
 /** what the things he wears do to somebody he has just hit */
 function onHit(e,by){if(e.hp<=0||e.d.dummy)return;const sk=by==='skill'||by===MARK;if(sk&&ST.has('tinder'))e.burn=3;if(ST.has('thunder')&&by&&by!=='left')Charm.thunder(e,by);if(ST.has('frostcore')&&!(P.core>W.t)&&by){P.core=W.t+5;chill(e,1.4)}else if(by==='skill'&&ST.set('ice',3)&&Math.random()<.34)chill(e,1)}
 /** changing over takes SWAP seconds; every blow that lands takes some off, so attacking is what brings the partner back */
@@ -30,7 +30,7 @@ function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const 
 function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 /** what potions add to every blow */
-const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.hunt&&P.hunt.t>0?P.hunt.n*.1:0);
+const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.hunt&&P.hunt.t>0?P.hunt.n*.06:0);
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:8*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   // a bow: the string goes back for as long as the key is down, and he may turn and creep along meanwhile. The skill only counts as used once the arrow is off

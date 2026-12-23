@@ -28,21 +28,21 @@
   {"id": "trainer", "room": "yard", "name": "教官", "x": 74, "y": 150, "sheet": "p_trainer", "lines": ["稻草人不会疼，你可以放心打。会挥棒的那个，会疼的是你。", "先学会不挨打，再学打人。顺序别反了。", "这里喘口气就能再放技能。外面可没这种好事。"], "menu": [{"say": "教我用冲刺躲攻击", "do": "dash"}, {"say": "我想试试别的英灵", "do": "trial"}]}
  ],
  "brews": [
-  {"id": "force", "pot": "power", "name": "狮心酒", "desc": "攻击 +4%", "each": {"atk": 0.04}, "top": {"brk": 0.3}, "best": "击破重甲和首领更快"},
-  {"id": "life", "pot": "heal", "name": "橡木心", "desc": "生命上限 +8", "each": {"hp": 8}, "top": {"clear": 8}, "best": "每打完一关掉落的爱心多回 8 点"},
-  {"id": "haste", "pot": "haste", "name": "雨燕露", "desc": "技能冷却 -3%", "each": {"cd": 0.03}, "top": {"swap": 1.5}, "best": "换人冷却减少 1.5 秒"},
-  {"id": "ward", "pot": "revive", "name": "星尘盐", "desc": "受到的伤害 -3%", "each": {"def": 0.03}, "top": {"revive": 1}, "best": "每次出门，倒下时能站起来一次"}
+  {"id": "force", "pot": "power", "name": "狮心酒", "desc": "攻击 +3%", "each": {"atk": 0.03}, "top": {"brk": 0.3}, "best": "击破重甲和首领更快"},
+  {"id": "life", "pot": "heal", "name": "橡木心", "desc": "生命上限 +4", "each": {"hp": 4}, "top": {"clear": 4}, "best": "每打完一关掉落的爱心多回 4 点"},
+  {"id": "haste", "pot": "haste", "name": "雨燕露", "desc": "技能冷却 -2%", "each": {"cd": 0.02}, "top": {"swap": 1.5}, "best": "换人冷却减少 1.5 秒"},
+  {"id": "ward", "pot": "revive", "name": "星尘盐", "desc": "受到的伤害 -2%", "each": {"def": 0.02}, "top": {"revive": 1}, "best": "每次出门，倒下时能站起来一次"}
  ],
  "brewCost": [15, 25, 40, 60, 90],
- "meal": {"cost": 5, "hp": 15},
+ "meal": {"cost": 5, "hp": 8},
  "cards": [
-  {"id": "sun", "name": "太阳", "good": "生命上限 +25", "bad": "", "stat": {"hp": 25}},
+  {"id": "sun", "name": "太阳", "good": "生命上限 +12", "bad": "", "stat": {"hp": 12}},
   {"id": "star", "name": "星星", "good": "暴击率 +8%", "bad": "", "stat": {"crit": 0.08}},
-  {"id": "strength", "name": "力量", "good": "攻击 +18%", "bad": "受到的伤害 +10%", "stat": {"atk": 0.18, "def": -0.1}},
+  {"id": "strength", "name": "力量", "good": "攻击 +12%", "bad": "受到的伤害 +10%", "stat": {"atk": 0.12, "def": -0.1}},
   {"id": "hermit", "name": "隐者", "good": "技能冷却 -15%", "bad": "移动速度 -8%", "stat": {"cd": 0.15, "speed": -0.08}},
   {"id": "chariot", "name": "战车", "good": "移动速度 +15%，换人快 1 秒", "bad": "", "stat": {"speed": 0.15, "swap": 1}},
   {"id": "fool", "name": "愚者", "good": "捡到的金币多六成", "bad": "生命上限 -15", "stat": {"gold": 0.6, "hp": -15}},
-  {"id": "devil", "name": "恶魔", "good": "攻击 +30%", "bad": "生命上限 -30", "stat": {"atk": 0.3, "hp": -30}},
-  {"id": "death", "name": "死神", "good": "暴击率 +18%", "bad": "爱心恢复的生命少一半", "stat": {"crit": 0.18, "heal": -0.5}}
+  {"id": "devil", "name": "恶魔", "good": "攻击 +22%", "bad": "生命上限 -30", "stat": {"atk": 0.22, "hp": -30}},
+  {"id": "death", "name": "死神", "good": "暴击率 +14%", "bad": "爱心恢复的生命少一半", "stat": {"crit": 0.14, "heal": -0.5}}
  ]
 }
