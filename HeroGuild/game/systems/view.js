@@ -81,9 +81,9 @@ const King={
       if(e.x<=40||e.x>=W.w-40){shake(7);Sound.fx('door');Goo.splash(e.x+e.dir*30,G,false,T.lane+1);if(hot&&!T.again)go('dash',{again:1});else go('rest',{wait:1.2})}return}
     // four of them, from four corners
     if(T.n==='call'){e.pose=['sking_spit',t<.4?1:2];if(t>.45&&!T.did){T.did=1;shake(4);Sound.fx('splat');for(const[a,b]of[[-1,12],[1,12],[-1,54],[1,54]]){const f=spawn('slime',clamp(P.x+a*92,16,W.w-16),G);f.dz=b}}if(t>1.1)go('rest');return}
-    // three hops, each to where the hero is standing when he takes off
-    if(T.n==='hop'){const D=.56,c=.26;if(t<c){e.pose=['sking_jump',t<c/2?0:1];return}if(!T.to){T.to=[clamp(P.x,40,W.w-40),P.dz];T.x=e.x;T.z=e.dz;e.dir=sign(T.to[0]-e.x)||e.dir;Sound.fx('leap');const[a,b]=T.to;this.mark({x:a,dz:b,life:D/sp,draw:z=>this.warn(z,a,34,12)})}
-      const u=Math.min(1,(t-c)/D);e.x=lerp(T.x,T.to[0],u);e.dz=lerp(T.z,T.to[1],u);e.y=G-Math.sin(u*Math.PI)*52;e.vy=0;e.pose=['sking_jump',u<.4?2:u<.6?3:4];if(u===1){this.land(e,36,13,15,false);T.left--;go(T.left>0?'hop':'rest',{wait:.75})}return}
+    // three slams, quick, slow, quick, each at the hero but never close to the last one
+    if(T.n==='hop'){const slow=T.left===2,D=slow?.9:.56,c=T.left===3?.3:slow?.9:.62;if(t<c){const q=c-t;e.pose=['sking_jump',T.left<3&&t<.36?(t<.2?5:6):q>c*.3?0:1];return}if(!T.to){T.to=[slamSpot(e,slow?220:170),P.dz];T.x=e.x;T.z=e.dz;e.dir=sign(T.to[0]-e.x)||e.dir;Sound.fx('leap');const[a,b]=T.to;this.mark({x:a,dz:b,life:D/sp,draw:z=>this.warn(z,a,34,12)})}
+      const u=Math.min(1,(t-c)/D);e.x=lerp(T.x,T.to[0],u);e.dz=lerp(T.z,T.to[1],u);e.y=G-Math.sin(u*Math.PI)*(slow?86:52);e.vy=0;e.pose=['sking_jump',u<.4?2:u<.6?3:4];if(u===1){this.land(e,36,13,15,false);T.left--;go(T.left>0?'hop':'rest',{wait:.75})}return}
     // out of sight, and his shadow comes after the hero; it stops for a moment before he falls
     if(T.n==='slam'){if(t<.45){e.pose=['sking_jump',t<.25?0:1];return}if(!T.up){T.up=1;Sound.fx('leap');puff(e.x,G,10)}
       if(t<.85){e.pose=['sking_jump',2];e.y=G-(t-.45)*620;e.vy=0;return}e.gone=true;e.y=-200;e.vy=0;

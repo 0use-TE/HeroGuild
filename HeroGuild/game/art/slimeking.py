@@ -54,7 +54,7 @@ def king(W,H,lean=0,tail=16,core=(0,.66,.62,.27),crown=0,tilt=0,arm=None,sword=N
         a=np.array(p).astype(float);v=a[...,3]>0;c=np.array(hx(G['l'])[:3],float);a[v,:3]=a[v,:3]*(1-k)+c*k*.8;P=Image.fromarray(a.astype(np.uint8));x,y=round(x),round(y);box=Image.new("RGBA",(W_,H_));box.alpha_composite(P,(max(0,x),max(0,y)));z=np.array(box);z[~_shrink(m,2)]=0;im.alpha_composite(Image.fromarray(z))
     if not melt:
         sunk(SKULL,Cx-7+(skull or 0),Cy-3)
-        sunk(HELM,64-W*.62+lean*.2,B_-H*.30,.55);sunk(BONE,64+W*.30,B_-H*.24,.5)
+        sunk(BONE,64+W*.30,B_-H*.24,.5)
     if not melt and (not sword or arm is None):                                                               # the hilt stands out of his back until he needs it
         z=np.zeros((H_,W_,4),np.uint8);hy=B_-H*.70;hx_=64-W*.62+lean*.5;blade(z,hx_,hy,math.pi*.36+tilt*.02,24);P=np.array(im);z[int(B_-H*.45):]=0;z[_shrink(m,1)]=0;P[z[...,3]>0]=z[z[...,3]>0];im=Image.fromarray(P)
     if not open_:
@@ -72,8 +72,8 @@ def _shrink(m,n):
     for _ in range(n): m=~grow(~m)
     return m
 def everything(ROOT):
-    global SKULL,HELM,BONE
-    C=ROOT+"/BaseAsset/Characters(100x100 split)/";f=load(C+"Skeleton/Skeleton/Skeleton_Idle.png").crop((0,0,100,100));b=f.getbbox();SKULL=f.crop((b[0]+4,b[1],b[0]+17,b[1]+11));h=load(C+"Armored Skeleton/Armored Skeleton/Armored Skeleton_Idle.png").crop((0,0,100,100));b=h.getbbox();HELM=h.crop((b[0],b[1]+4,b[0]+14,b[1]+13))
+    global SKULL,BONE
+    C=ROOT+"/BaseAsset/Characters(100x100 split)/";f=load(C+"Skeleton/Skeleton/Skeleton_Idle.png").crop((0,0,100,100));b=f.getbbox();SKULL=f.crop((b[0]+4,b[1],b[0]+17,b[1]+11))
     BONE=Image.new("RGBA",(11,5))
     for x,y in [(i,2) for i in range(2,9)]+[(1,1),(1,3),(2,1),(2,3),(8,1),(8,3),(9,1),(9,3)]: BONE.putpixel((x,y),hx('e2dcd4'))
     K=king
