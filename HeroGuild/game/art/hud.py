@@ -117,9 +117,11 @@ def small():
         for x in range(8,w-8):
             for y in range(4,h-4): I.im.putpixel((x,y),hx('2c1420' if y<h/2 else '3a1a28'))
         return I.im
-    b=Image.new("RGBA",(312,34));b.paste(trough(300,18),(6,12));I=Ic(312,34);c=156
-    for s in(-1,1): I.part(poly((c+s*4,9),(c+s*20,7),(c+s*30,1),(c+s*27,11),(c+s*14,15),(c+s*4,15)),GOLD);I.part(poly((c+s*146,21),(c+s*152,13),(c+s*155,21),(c+s*152,29)),RED)
-    skull(I,1.15,c-8,1);b.alpha_composite(I.im);O["ui_boss"]=b
+    # a phone has the hero's plate at the top as well, so there it is a shorter one
+    for k,w in(("ui_boss",312),("ui_bosst",232)):
+        b=Image.new("RGBA",(w,34));b.paste(trough(w-12,18),(6,12));I=Ic(w,34);c=w//2
+        for s in(-1,1): I.part(poly((c+s*4,9),(c+s*20,7),(c+s*30,1),(c+s*27,11),(c+s*14,15),(c+s*4,15)),GOLD);I.part(poly((c+s*(c-10),21),(c+s*(c-4),13),(c+s*(c-1),21),(c+s*(c-4),29)),RED)
+        skull(I,1.15,c-8,1);b.alpha_composite(I.im);O[k]=b
     def fill(cols):
         im=Image.new("RGBA",(8,10))
         for y in range(10):
@@ -216,6 +218,7 @@ def touch():
     corner("pause",lambda I:[I.part(poly((x,7.6),(x+4,7.6),(x+4,20.4),(x,20.4)),CR) for x in(8,16)])
     L=lambda x,y,u,v:poly((x,y),(x+5.4*u,y),(x+5.4*u,y+2.4*v),(x+2.4*u,y+2.4*v),(x+2.4*u,y+5.4*v),(x,y+5.4*v))
     corner("full",lambda I:[I.part(L(14+u*8,14+v*8,-u,-v),CR) for u in(-1,1) for v in(-1,1)])
+    corner("close",lambda I:[I.part(poly((14-u*7.6,8.6),(14-u*5.4,6.4),(14+u*7.6,19.4),(14+u*5.4,21.6)),CR) for u in(-1,1)])
     corner("unfull",lambda I:[I.part(L(14+u*2,14+v*2,u,v),CR) for u in(-1,1) for v in(-1,1)])
     return O
 def everything(here):

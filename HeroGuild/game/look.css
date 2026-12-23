@@ -46,3 +46,9 @@ body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
 .turned{display:inline-block;transform:rotate(var(--t))}
 
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8u}.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 8u}#about{font-size:11u;line-height:15u}
+
+/* the life of a boss is at the top, also on a phone, between the hero's plate and the purse */
+#bossbg .px+.px{display:none}.touch #bossbg .px{display:none}.touch #bossbg .px+.px{display:block}.touch #boss{width:232u;margin-left:-116u}
+/* the cross that closes a menu */
+.frame{position:relative;display:grid;min-width:0}#shut{position:absolute;right:10u;top:10u;width:28u;height:28u;background:0 0/100% 100%;image-rendering:pixelated;cursor:pointer}#shut:hover{filter:brightness(1.35)}#shut:active{transform:translateY(1u)}#shut::after{content:'';position:absolute;inset:-6u}
+.pause #shut{right:auto;left:100%;top:0;margin-left:6u}.touch #shut{width:36u;height:36u}
