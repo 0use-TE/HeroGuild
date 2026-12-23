@@ -4,7 +4,7 @@ const LAST=42, TEASE=34, LAST_LINES=[
  [11,14.2,'哥布林','orc','跑啊！回山里去！再也不下来了！'],
  [16.2,18.6,'农夫','villager','粮车！粮车回来了！'],[18.8,21.4,'见习剑士','sw','都在这儿了，一袋也没少！……应该吧。'],
  [25.4,29.4,'？？？','','……有人在那儿吗？'],
- [30.9,34,'','','第一章　绿叶平原　完'],[35.4,42,'','','第二章　迷雾森林\n敬请期待']];
+ [30.9,34,'','','第一章　绿叶平原　完'],[35.4,42,'','','第二章　迷雾森林']];
 FACE.archer=['archer_idle',0];
 const tile=(k,x,y=0)=>{const i=IMG[k],w=i.width;for(let X=-(((Math.round(x)%w)+w)%w);X<320;X+=w)g.drawImage(i,X,y)};
 const beast=(k,f,x,y,flip)=>{g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(IMG[k],f*200,0,200,200,-100,-112,200,200);g.restore()};
@@ -37,7 +37,7 @@ function last4(t){full('#07040e');const D=160,H=132,wake=at(t,1,2.2);for(let i=0
   const y=lerp(44,24,out(at(t,.4,3)))+Math.sin(t*1.6)*1.4;g.globalAlpha=.35+.65*wake;pic('fiend',D-65,y);g.globalAlpha=1;for(let i=0;i<34;i++){const u=(t*.3+hash(i))%1;rect(['#1a0a24','#5a1b3c','#b45cf0'][i%3],D-70+hash(i*5)*140+Math.sin(t+i)*3,150-u*70,i%3===2?1:2,i%3===2?1:2)}
   if(wake>0)for(const q of[-9,4]){const p=.75+.25*Math.sin(t*9);glow(D+q+2,y+37,7,'255,50,40',.35*wake*p);rect('#ff4a3a',D+q,y+36,6,Math.max(1,2*wake));rect('#ffe0b0',D+q+2,y+36,2,1)}
   rect('#07040e',0,150,320,30);fade(1-at(t,0,.8));fade(at(t,6.8,7.6))}
-function last5(t){full('#05030a');const k=at(t,.2,1.2);for(let i=0;i<8;i++){const on=i<2,x=110+i*14.5,y=78;g.globalAlpha=k;if(on)stone(x,y,t+i,6);else g.drawImage(tinted('stone','#2c2440'),Math.round(x-3),y-4);g.globalAlpha=1}const w=Math.round(100*ease(k));rect('#7a4c24',160-w,96,w*2,1);rect('#e6bf5c',160-w,97,w*2,1);rect('#7a4c24',160-w,98,w*2,1)}
+function last5(t,lit=2){full('#05030a');const k=at(t,.2,1.2);for(let i=0;i<8;i++){const on=i<lit,x=110+i*14.5,y=78;g.globalAlpha=k;if(on)stone(x,y,t+i,6);else g.drawImage(tinted('stone','#2c2440'),Math.round(x-3),y-4);g.globalAlpha=1}const w=Math.round(100*ease(k));rect('#7a4c24',160-w,96,w*2,1);rect('#e6bf5c',160-w,97,w*2,1);rect('#7a4c24',160-w,98,w*2,1)}
 /** what comes next: firs in the fog, row behind row, and far in among them the light of a third stone. Something else in there has eyes */
 const fir=(c,x,b,h)=>{for(let k=0;k<4;k++){const y=b-h+k*h*.2,l=h*.3;for(let j=0;j<l;j+=2)rect(c,Math.round(x-(j*.34+k*1.6)-1),Math.round(y+j),Math.round((j*.34+k*1.6)*2+3),2)}rect(c,Math.round(x-1),Math.round(b-h*.2),3,Math.ceil(h*.2)+1)};
 function last6(t){full('#16262e');[['#1b2f38',0,44],['#213a44',44,34],['#284853',78,30]].forEach(([c,y,h])=>rect(c,0,y,320,h+60));glow(230,40,30,'200,226,226',.12);glow(230,40,13,'226,240,232',.5);
@@ -47,4 +47,4 @@ function last6(t){full('#16262e');[['#1b2f38',0,44],['#213a44',44,34],['#284853'
   const e=at(t,3.4,3.8)*(1-at(t,6.2,6.5))*(t%2.3>.12?1:0);if(e>0)for(const x of[60,67]){glow(x+1,137,5,'255,210,90',.3*e);rect('#ffd860',x,136,3,2);rect('#6a3a10',x+1,136,1,2)}
   rect('#0a161c',0,172,320,8);rect('rgba(5,3,10,.42)',0,44,320,62);fade(1-at(t,0,1.1))}
 const LASTS=[[0,10.2,last1],[10.2,15.2,last2],[15.2,22.6,last3],[22.6,30.4,last4],[30.4,TEASE,last5],[TEASE,LAST,last6]];
-function paintLast(t){t=clamp(t,0,LAST-.001);const s=LASTS.find(q=>t>=q[0]&&t<q[1]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;full('#05030a');s[2](t-s[0]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1}
+function paintLast(t,L=LASTS){t=clamp(t,0,L.at(-1)[1]-.001);const s=L.find(q=>t>=q[0]&&t<q[1]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;full('#05030a');s[2](t-s[0]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1}

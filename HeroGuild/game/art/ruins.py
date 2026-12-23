@@ -164,15 +164,17 @@ def seat(R):
     for x,y,*o in R["lights"]: logs(f,x,g) if o else torch(f,x,y,g)
     for x in(40,W-48): skull(f,x,g-5)
     back=p.bake([(x,y,r,k*.9,w) for x,y,r,k,w in L],-.7,BACK["den"],(1.35,.92,.62),4,back=.4);return things.tall(back,f.bake(L,-.3,AIR["den"],WARM,4),W,H,0,R,gy,2.9,lambda s:s.bake(L,-.35,AIR["den"],WARM,4))
+def wagon(p,f,g):
+    k=p.poly([(36,g-24),(36,g-58),(46,g-68),(100,g-68),(110,g-58),(110,g-24)]);p.edge(k);p.put(k,'plast',4.4);p.add(k&(p.X>96),-1);[p.add(k&(p.X==x),-1.2) for x in(54,73,92)];p.put(k&(p.Y>g-34),'red',3.4);p.slab(32,g-26,84,9,'wood',3);wheel(p,50,g-9,9);wheel(p,96,g-9,9)
+    f.slab(112,g-4,140,4,'wood',2.8);[f.add(f.box(x,g-4,1,4),-1.3) for x in range(122,250,12)];barrel(f,18,g);crate(f,264,g);sack(f,288,g);sack(f,300,g)
+    p.post(118,g-66,3,66,'wood',2.8);p.post(246,g-66,3,66,'wood',2.8)
+    for i,x in enumerate(range(112,256,12)): k=p.box(x,g-74,12,12+(x//12%2)*0)|p.ell(x+6,g-62,6,4);p.put(k,'red' if i%2 else 'plast',3.4 if i%2 else 4.8);p.edge(k&(p.Y>g-62))
 def market(R,night):
     """the merchant's wagon, unhitched for the night, everything he has on the tailboard"""
     W,H=R["w"],R["h"];g=R["ground"][0][2];L=[(x,y,(74,120)[len(o)>0],1.3,1) for x,y,*o in R["lights"]];p=Flat(W,H,71+night);f=Flat(W,H,73+night);t="rampart" if night else "den"
     if night: merlon(p,0,g,150,72,40);merlon(p,280,g,120,64)
     else: p.tree(26,g,74,'gold',2.4);p.tree(372,g,84,'gold',2.4);[p.post(x,g-14,3,14,'wood',2.6) for x in range(250,360,14)];p.slab(250,g-11,102,2,'wood',3)
-    k=p.poly([(36,g-24),(36,g-58),(46,g-68),(100,g-68),(110,g-58),(110,g-24)]);p.edge(k);p.put(k,'plast',4.4);p.add(k&(p.X>96),-1);[p.add(k&(p.X==x),-1.2) for x in(54,73,92)];p.put(k&(p.Y>g-34),'red',3.4);p.slab(32,g-26,84,9,'wood',3);wheel(p,50,g-9,9);wheel(p,96,g-9,9)
-    f.slab(112,g-4,140,4,'wood',2.8);[f.add(f.box(x,g-4,1,4),-1.3) for x in range(122,250,12)];barrel(f,18,g);crate(f,264,g);sack(f,288,g);sack(f,300,g)
-    p.post(118,g-66,3,66,'wood',2.8);p.post(246,g-66,3,66,'wood',2.8)
-    for i,x in enumerate(range(112,256,12)): k=p.box(x,g-74,12,12+(x//12%2)*0)|p.ell(x+6,g-62,6,4);p.put(k,'red' if i%2 else 'plast',3.4 if i%2 else 4.8);p.edge(k&(p.Y>g-62))
+    wagon(p,f,g)
     gy=floor(f,W,H,R["ground"],t,f.q)
     for x,y,*o in R["lights"]:
         if o: logs(f,x,g)

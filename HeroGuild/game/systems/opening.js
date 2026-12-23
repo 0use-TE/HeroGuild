@@ -1,7 +1,7 @@
 // The opening film (made in HeroGuild/src, drawn by film/scenes.js and art/film.py) and the cut that takes the screen from one picture to the next.
 const FILM=(()=>{const reel=document.createElement('canvas'),$=()=>reel;reel.width=320;reel.height=180;
 /*FILM*/
-return{reel,paint,last:paintLast,TEASE,lastLines:LAST_LINES,LAST,cue:cueSound,sound:runSound,lines:LINES,face:FACE,img:IM}})();
+return{reel,paint,ends:ENDS,cue:cueSound,sound:runSound,lines:LINES,face:FACE,img:IM}})();
 const FILM_CUT=82,FILM_TITLE=82.2,SLAM=1.15,BRIDGE=3.85,DASH=1.25,HIT=.6,STRIKE=BRIDGE+HIT,GAP=170,CLIMB=360+GAP;                         // leave the film just before its own title; the menu lands its logo on the same drum
 const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
   fit(){const m=UI.zoom,k=m*4/3,c=$('reel');if(c.width!==320*m){c.width=320*m;c.height=180*m}this.k=k},

@@ -8,7 +8,7 @@ const Feel={
   chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;begin(C,'combo');P.act.hit=new Set;P.vy=-70;P.push=null;P.step=0;Sound.fx('leap');return true},
   /** while he drops, whatever is under the blade is carried down with him */
   hero(){const a=P.act;if(!a||!a.def.slam)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);hurtFoe(e,12,{dir:P.dir,by:'combo',brk:8});if(!e.d.boss&&e.hp>0)e.vy=300}}},
-  slam(p){const S=p.act.def.slam,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',brk:8});},
+  slam(p){const S0=p.act.def.slam,S=ST.has('hammer')?{r:S0.r*2,dmg:S0.dmg*1.8}:S0,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',brk:8});},
   // ---- what a blow does to the one it hits
   /** a shield held towards the blow stops it. Swap, the breaking cut and the chop from above split it; plain blows wear it down */
   block(e,dir,by,brk,dot){if(!e.d.shield||e.bare||dot||e.stun>0||e.freeze>0)return false;const a=e.act;if(a&&a.i>0&&a.i<5||dir===e.dir)return false;const last=P.act&&P.act.last;e.wear=(e.wear||0)+(by==='combo'?last?3:1:3);if(HASTE[by])P.swapCd=Math.max(0,P.swapCd-HASTE[by]);
@@ -21,14 +21,14 @@ const Feel={
     if(e.hp<=0){Game.stop=Math.max(Game.stop,W.foes.some(f=>f.hp>0)?.07:.2);this.bones(e.x,e.y,e.d.bony?18:8,dir,e.d.bony?undefined:['#ffffff','#add8ef']);e.vx=dir*rnd(120,190);e.vy=-rnd(130,190);e.on=null;return}
     if(e.d.armor&&!(e.broken>0))return;
     if(heavy){Game.stop=Math.max(Game.stop,.1);shake(4);e.air={vx:dir*rnd(150,215),hit:new Set([e])};e.vy=-rnd(170,215);e.on=null;e.kick=null;e.act=null;e.stun=1.2}
-    else if(!e.on&&e.d.brain!=='fly'){e.vy=-125;e.stun=Math.max(e.stun,.4);if(e.air)e.air.vx=dir*30;else e.air={vx:dir*30,hit:new Set([e])}}},
+    else if(!e.on&&!flies(e)){e.vy=-125;e.stun=Math.max(e.stun,.4);if(e.air)e.air.vx=dir*30;else e.air={vx:dir*30,hit:new Set([e])}}},
   /** thrown foes knock over the others, bounce off walls and floor, lie there a moment and get up */
   fly(e){const a=e.air;if(e.wall&&Math.abs(a.vx)>60){a.vx*=-.45;spark(e.x,e.y-8,8,'#ffffff',90,.25);puff(e.x,e.y-6,4);Sound.fx('land')}
     if(Math.abs(a.vx)>70)for(const o of[...W.foes])if(o.hp>0&&!a.hit.has(o)&&!o.d.boss&&Math.abs(o.x-e.x)<13&&Math.abs(o.y-e.y)<16){a.hit.add(o);hurtFoe(o,6,{kb:90,dir:sign(a.vx),by:'left'})}
-    if(e.d.brain==='fly'){if(e.stun<.6)e.air=null;return}                                            // what has wings never lands: it catches itself in the air
+    if(flies(e)){if(e.stun<.6)e.air=null;return}                                            // what has wings never lands: it catches itself in the air
     if(e.landed||e.on){if(!a.n&&(e.fell||0)>110){a.n=1;e.vy=-e.fell*.38;e.on=null;a.vx*=.55;puff(e.x,e.y,5);Sound.fx('land')}else{e.air=null;e.stun=Math.max(.42,Math.min(e.stun,.5));e.down=e.stun-.12;puff(e.x,e.y,4)}}},
   // ---- a crowd: only two swing at a time, and nobody stands inside another
-  waits(){return W.foes.filter(f=>f.hp>0&&f.act&&!['archer','slinger'].includes(f.d.brain)).length>=2},
+  waits(){return W.foes.filter(f=>f.hp>0&&f.act&&!['archer','slinger','wisp'].includes(f.d.brain)).length>=2},
   apart(dt){const L=W.foes;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.x-a.x;if(a.hp>0&&b.hp>0&&!a.air&&!b.air&&!a.d.boss&&!b.d.boss&&Math.abs(d)<12&&Math.abs(a.y-b.y)<10){const s=(d<0?-1:1)*(12-Math.abs(d))*3*dt;for(const[o,v]of[[a,-s],[b,s]]){const x=clamp(o.x+v,o.hw,W.w-o.hw);if(W.groundAt(x)>=o.y-2)o.x=x}}}},
   // ---- light. Four hard steps, the same as the shading in the pictures, laid over the scene
   room:()=>W.lights,
@@ -37,7 +37,7 @@ const Feel={
   back(){for(const[x,y,s]of this.room()){if(Math.abs(x-cam.x-160)>190)continue;for(const[c,w,h,q]of[['#a83c28',7,9,0],['#f0803c',5,8,1],['#ffd070',3,5,2],['#fff8d8',1,3,3]]){const n=s>1?w*3:w,H0=s>1?h*2.1:h;for(let i=0;i<n;i++){const u=1-Math.abs(i-(n-1)/2)/(n/2+.5),H=Math.max(1,Math.round(H0*u+Math.sin(W.t*13+i*1.7+x+q)*1.6*u*s));g.fillStyle=c;g.fillRect(Math.round(x-(n-1)/2+i),y+3-H,1,H)}}if(Math.random()<.05*s)parts.push({x:x+rnd(-3,3)*s,y:y-5*s,vx:rnd(-8,8),vy:rnd(-40,-18),t:rnd(.6,1.3),life:1.3,c:pick(['#ffd070','#f0803c']),grav:-8,size:1})}},
   front(){if(!W.lights.length)return;g.save();g.globalCompositeOperation='lighter';for(const[x,y]of DATA.rooms[W.room]?.glow||[])if(Math.abs(x-cam.x-160)<200)this.glow('g',x,y,.5+.14*Math.sin(W.t*2.2+x));for(const[x,y]of this.room())if(Math.abs(x-cam.x-160)<230)this.glow('w',x,y-3,.5+.1*Math.sin(W.t*9+x)+.05*Math.sin(W.t*23+x));for(const z of W.zones)if(z.glow)this.glow(z.glow,z.x,z.y,.6*(1-z.t/z.life));for(const s of W.shots)if(s.team==='hero')this.glow('c',s.x,s.y-8,.45);g.restore()},
   /** what stands between the lens and the fight moves past faster than the fight does */
-  lens(){const im=IMG['fg_'+W.theme];if(!im)return;const x=Math.round(cam.x)-Math.round(cam.x*1.25),y=Math.round(cam.y),s=Math.max(0,Math.round((W.h-VH-cam.y)*1.25)),w=im.width;g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s)}};
+  lens(){if(!View.active)Forest.mist(true);const im=IMG['fg_'+W.theme];if(!im)return;const x=Math.round(cam.x)-Math.round(cam.x*1.25),y=Math.round(cam.y),s=Math.max(0,Math.round((W.h-VH-cam.y)*1.25)),w=im.width;g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s)}};
 /** down + attack in the air: the swordsman's is quick, the soldier's slower and heavier */
 const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,90,70,60],land:2,slam:{dmg:23,r:28},fx:[{at:2,type:'chop'}]}};
 FXS.chop=p=>Feel.slam(p);

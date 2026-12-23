@@ -44,3 +44,5 @@ body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
 .binds button,.binds span{text-align:center!important;height:19u;line-height:19u!important}.binds button{background:var(--off)!important}.binds button:hover{background:#4a4260!important}.binds button:focus{box-shadow:0 0 0 1u var(--fill)}.binds button.on{background:var(--fill)!important;color:#2a1a10}.binds .undo{grid-column:1/-1;color:var(--hi)}
 .pause .tips{margin:6u 10u 0;color:var(--dim)}.pause .tips b{color:var(--hi)}
 .turned{display:inline-block;transform:rotate(var(--t))}
+
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8u}.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 8u}#about{font-size:11u;line-height:15u}

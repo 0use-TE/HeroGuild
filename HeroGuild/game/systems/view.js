@@ -34,14 +34,14 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   // ---- drawing
   /** the backdrop goes up, the cut edge of the ground slides down past the lens, and between the two the floor unrolls */
   room(){const k=this.k,cx=clamp(Math.round(P.x)-Math.round(P.x-cam.x),0,Math.max(0,W.w-VW)),cy=clamp(Math.round(cam.y),0,Math.max(0,W.h-VH)),G=W.ground[0][2],up=this.lift*k,c=W.w/2-cx-160;
-    PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6-up*[.25,.62,.82,1][i]);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,y)});
+    PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=Math.round((W.h-VH-cy)*f*.6-up*[.25,.62,.82,1][i]);for(let x=-(Math.round(cx*f)%im.width);x<VW;x+=im.width)g.drawImage(im,x,y-im.height+180);if(i===2)Forest.mist()});
     g.save();g.translate(-cx,-cy);const im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);g.drawImage(im,0,0,im.width,G+2,Math.round(c*(this.scale(0)-1)*k),Math.round(-up),im.width,G+2);
     const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));g.drawImage(fl,0,v,fl.width,1,Math.round(cx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2),top+r,fl.width,1)}
     const y=Math.round(cut+(H-this.lift)*k);if(y<cy+VH)g.drawImage(im,0,cut,im.width,im.height-cut,0,y,im.width,im.height-cut)},
   /** a flat round shape on the floor */
   disc(x,y,rx,rz,c,a=1){g.globalAlpha=a;g.fillStyle=c;for(let j=-Math.round(rz);j<=Math.round(rz);j++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(j/(rz+.5))**2)));if(w)g.fillRect(Math.round(x)-w,Math.round(y)+j,w*2,1)}g.globalAlpha=1},
   /** only its edge */
-  hoop(x,y,rx,rz,c,w=2,a=1){g.globalAlpha=a;g.fillStyle=c;const R=Math.round(rz);let last=0;for(let j=-R;j<=R;j++){const o=Math.round(rx*Math.sqrt(Math.max(0,1-(j/(rz+.5))**2))),i=Math.abs(j)>=R?0:Math.round(rx*Math.sqrt(Math.max(0,1-((Math.abs(j)+1)/(rz+.5))**2))),n=Math.max(w,o-i);g.fillRect(Math.round(x)-o,Math.round(y)+j,n,1);g.fillRect(Math.round(x)+o-n,Math.round(y)+j,n,1)}g.globalAlpha=1},
+  hoop(x,y,rx,rz,c,w=2,a=1,top=-1e9){g.globalAlpha=a;g.fillStyle=c;const R=Math.round(rz);for(let j=Math.max(-R,Math.ceil(top-y));j<=R;j++){const o=Math.round(rx*Math.sqrt(Math.max(0,1-(j/(rz+.5))**2))),i=Math.abs(j)>=R?0:Math.round(rx*Math.sqrt(Math.max(0,1-((Math.abs(j)+1)/(rz+.5))**2))),n=Math.max(w,o-i);g.fillRect(Math.round(x)-o,Math.round(y)+j,n,1);g.fillRect(Math.round(x)+o-n,Math.round(y)+j,n,1)}g.globalAlpha=1},
   people(){const G=W.ground[0][2],Z=(z,fn)=>z.full?fn():this.at(z.dz??32,z.ox??P.x,fn),L=[];for(const z of W.zones)if(z.floor)Z(z,()=>z.draw(z));
     for(const f of W.foes)if(!(f.hp<=0&&f.dead>.6)&&!f.gone){const u=clamp((G-f.y)/140,0,.6);this.at(f.dz,f.x,()=>this.disc(f.x,G+1,(f.d.boss?30:9)*(1-u),(f.d.boss?8:3)*(1-u),'#140e20',.42))}this.at(P.dz,P.x,()=>this.disc(P.x,G+1,9-clamp((G-P.y)/22,0,4),3,'#140e20',.45));
     for(const z of W.zones)if(z.draw&&z.back&&!z.floor)Z(z,()=>z.draw(z));

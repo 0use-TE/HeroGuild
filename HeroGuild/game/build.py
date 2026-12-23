@@ -2,12 +2,12 @@
 import sys,os,io,base64,json,glob,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));sys.path.insert(0,HERE+"/art");sys.dont_write_bytecode=True
 from PIL import Image
-import sprites,ui,gates,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,film as filmset
+import sprites,trinkets,beasts,woods,ui,gates,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,film as filmset
 def paint():
     """every picture in the game, as data URIs"""
-    O=sprites.sheets(ROOT);O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(ruins.everything());O.update(slinger.everything(ROOT));O.update(slimeking.everything(ROOT));O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
+    O=sprites.sheets(ROOT);O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(ruins.everything());O.update(slinger.everything(ROOT));O.update(slimeking.everything(ROOT));O.update(beasts.everything(ROOT));O.update(woods.everything());O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
     O.update({k:hires.coarse(v) for k,v in O.items() if k.startswith('p_')})
-    O.update(ui.everything(HERE+"/art"));O.update(gates.everything());O.update(hud.everything(HERE+"/art"))
+    O.update(ui.everything(HERE+"/art"));O.update(gates.everything());O.update(hud.everything(HERE+"/art"));O.update(trinkets.everything())
     O.update(filmset.everything(open(HERE+"/../index.html",encoding="utf8").read()))
     O.update(places.everything(O,[filmset.still(O["fm_"+k+"_idle"]) for k in("soldier","archer","priest","wizard","templar","axeman")]))
     G=ROOT+"/NewAnimations/";O["npc_merchant"]=Image.open(G+"Townsfolk/Merchant/Merchant/Merchant_Idle.png");O["npc_smith"]=Image.open(G+"Townsfolk/Blacksmith/Blacksmith/Blacksmith_Forge.png")
@@ -28,11 +28,11 @@ synth=open(HERE+"/../src/sound.js",encoding="utf8").read().split("// [start, eig
 # the opening: scenes in film/scenes.js, pictures from art/film.py; cues for effects, lines and the old hero's finishing blow are shared with the first cut (../index.html)
 cut1=open(HERE+"/../index.html",encoding="utf8").read();between=lambda a,b:cut1[cut1.index(a):cut1.index(b,cut1.index(a))]
 u=json.load(open(ROOT+"/NewAnimations/Swordsman/Swordsman_Ultimate.json"))
-film="const IM=new Proxy({},{get:(_,k)=>IMG['fm_'+k]});\n"+rd("film/scenes.js").replace("/*ULT*/",json.dumps({k:u[k] for k in("ms","dim","flash","body")}))+between("// [start, eighth","// [from, to, speaker")+between("const LINES=","const ap=")+rd("film/last.js")
+film="const IM=new Proxy({},{get:(_,k)=>IMG['fm_'+k]});\n"+rd("film/scenes.js").replace("/*ULT*/",json.dumps({k:u[k] for k in("ms","dim","flash","body")}))+between("// [start, eighth","// [from, to, speaker")+between("const LINES=","const ap=")+rd("film/last.js")+rd("film/fog.js")
 # the film keeps its cues for effects, but its beeping score and drums give way to the recorded one (music/build.py -> audio/)
 for a,b in(("TR.forEach(","[].forEach("),("const DRUM=(a,b,q,pat)=>{","const DRUM=(a,b,q,pat)=>{return;")): assert film.count(a)==1,a;film=film.replace(a,b)
 AUDIO=dict(at=json.load(open(HERE+"/audio/audio.json")),mp3={os.path.basename(p)[:-4]:base64.b64encode(open(p,"rb").read()).decode() for p in sorted(glob.glob(HERE+"/audio/*.mp3"))})
-ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/skills.js","systems/player.js","systems/arts.js","systems/enemies.js","systems/feel.js","systems/tools.js","systems/slinger.js","systems/view.js","systems/town.js","systems/hall.js","systems/run.js","systems/ui.js","systems/menu.js","systems/studio.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
+ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/skills.js","systems/player.js","systems/arts.js","systems/enemies.js","systems/feel.js","systems/tools.js","systems/trinkets.js","systems/slinger.js","systems/view.js","systems/forest.js","systems/town.js","systems/hall.js","systems/run.js","systems/ui.js","systems/menu.js","systems/studio.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
 h=rd("page.html").replace("/*GAME*/",js)
 txt="".join(map(chr,range(33,127)))+"".join(c for c in rd("page.html")+js+json.dumps(data,ensure_ascii=False) if ord(c)>127 and ord(c)<0xffff)

@@ -1,6 +1,6 @@
-{"_说明": "关卡流程。path 依次走；fight 从 rooms 里随机抽，waves 是可选的出怪组合（每组依次是各波敌人）。剧情只在首领前后：before 开战前，turn 战斗中途，after 打完以后，每段每个存档只说一次。",
+{"_说明": "关卡流程。path 依次走；fight 从 rooms 里随机抽，waves 是可选的出怪组合（每组依次是各波敌人）。剧情只在首领前后：before 开战前，turn 战斗中途，after 打完以后，每段每个存档只说一次。hp 和 bite 是敌人血量和伤害的倍数：[第一间, 每往后一间加多少]。gift：从协会直接来的人，在这里先选三件饰品。",
  "rewards": {"stone": "英灵石", "gear": "饰品", "gold": "金币", "tool": "道具"},
- "stages": [{"id": "plains", "name": "绿叶平原", "rank": 1, "path": [
+ "stages": [{"id": "plains", "name": "绿叶平原", "rank": 1, "hp": [1, 0.1], "bite": [1, 0.145], "path": [
    {"type": "fight", "name": "农田", "sub": "麦子被压平了", "rooms": ["farm"], "waves": [[["slime", "slime", "slime"], ["slime", "bat", "goblin"]], [["slime", "slime", "bat"], ["slime", "slime", "slime", "slime"]], [["slime", "slime", "slime"], ["bat", "slime", "slime", "bat"]]]},
    {"type": "fight", "name": "风车", "sub": "哥布林在搬粮食", "rooms": ["mill"], "waves": [[["goblin", "goblin", "slime"], ["goblin", "slinger", "goblin", "bat"]], [["goblin", "slinger", "goblin"], ["heavy", "goblin", "slinger"]], [["goblin", "goblin", "bat"], ["goblin", "slinger", "goblin", "slinger"]]]},
    {"type": "fight", "name": "旧战场", "sub": "一百年没有人来过", "rooms": ["war"], "waves": [[["goblin", "slime", "slinger", "slime"], ["heavy", "goblin", "slinger"]], [["slime", "slinger", "bat", "goblin"], ["heavy", "slime", "slinger", "slime"]], [["goblin", "goblin", "slinger"], ["heavy", "bat", "slinger", "goblin"]]]},
@@ -10,5 +10,19 @@
    {"type": "fight", "name": "残堡大厅", "sub": "晚饭只吃了一半", "rooms": ["feast"], "waves": [[["skel", "skel", "skar", "skel"], ["sksh", "skel", "skar", "skel", "skel"]], [["sksh", "skel", "skel", "skar"], ["sksh", "skel", "skel", "skar", "skel"]], [["skel", "skar", "skel", "skel"], ["sksh", "sksh", "skel", "skar"]]]},
    {"type": "fight", "name": "哥布林营地", "sub": "抢来的粮食都在这儿", "rooms": ["den"], "waves": [[["goblin", "slinger", "goblin", "goblin"], ["heavy", "goblin", "slinger", "goblin", "bat"]], [["goblin", "goblin", "bat", "slinger"], ["heavy", "goblin", "heavy", "slinger"]], [["heavy", "goblin", "slinger"], ["goblin", "slinger", "goblin", "goblin", "heavy"]]]},
    {"type": "shop", "name": "墙根的营火", "sub": "喘口气，前面就是大王", "rooms": ["rest"]},
-   {"type": "boss", "rooms": ["goblin"], "boss": "gking", "title": "抢来王冠的大王", "before": [["gking", "又来一个！看见没有？王冠！戴上它，谁都得怕我！"], ["sw", "你们平时见了人就跑，怎么敢去打镇子？"], ["gking", "是它说的……它说，戴上它，就再也不用逃了。"], ["soldier", "王冠上嵌着英灵石，已经黑透了。小心。"]], "turn": [["gking", "不打了！我不打了！粮食还你们……咦？摘不下来……摘不下来！"], ["crown", "我没准你倒下。"]], "after": [["gking", "……头好轻。你们的粮食都在后面，我一粒都没敢多吃。"], ["sw", "回山里去吧。别再捡别人的王冠戴了。"], ["soldier", "等等。王冠里的石头在发光。"]]}]}],
+   {"type": "boss", "rooms": ["goblin"], "boss": "gking", "title": "抢来王冠的大王", "before": [["gking", "又来一个！看见没有？王冠！戴上它，谁都得怕我！"], ["sw", "你们平时见了人就跑，怎么敢去打镇子？"], ["gking", "是它说的……它说，戴上它，就再也不用逃了。"], ["soldier", "王冠上嵌着英灵石，已经黑透了。小心。"]], "turn": [["gking", "不打了！我不打了！粮食还你们……咦？摘不下来……摘不下来！"], ["crown", "我没准你倒下。"]], "after": [["gking", "……头好轻。你们的粮食都在后面，我一粒都没敢多吃。"], ["sw", "回山里去吧。别再捡别人的王冠戴了。"], ["soldier", "等等。王冠里的石头在发光。"]]}]},
+  {"id": "woods", "name": "迷雾森林", "rank": 2, "hp": [1.1, 0.11], "bite": [1.05, 0.1], "path": [
+   {"type": "shop", "name": "林边小摊", "sub": "再往前，路就看不清了", "rooms": ["edge"], "gift": true},
+   {"type": "fight", "name": "林间小路", "sub": "雾里有东西在跑", "rooms": ["grove"], "waves": [[["wolf", "shroom", "shroom"], ["wolf", "wolf", "shroom"]], [["shroom", "shroom", "bat", "shroom"], ["wolf", "wolf", "wisp"]], [["wolf", "wolf"], ["shroom", "wolf", "shroom", "wisp"]]]},
+   {"type": "fight", "name": "伐木场", "sub": "斧头还插着，人都跑光了", "rooms": ["lumber"], "waves": [[["wolf", "wisp", "wolf"], ["bear", "wolf", "shroom"]], [["shroom", "wolf", "wisp", "shroom"], ["wolf", "wolf", "wolf", "bat"]], [["bear", "shroom", "wisp"], ["wolf", "wolf", "shroom", "wisp"]]]},
+   {"type": "fight", "name": "雾中空地", "sub": "四面都是脚步声", "rooms": ["glade"], "waves": [[["wolf", "wolf", "shroom", "shroom"], ["wolf", "wolf", "wolf", "wisp"]], [["shroom", "shroom", "shroom", "wolf"], ["bear", "wolf", "wolf", "shroom"]], [["wolf", "shroom", "wisp", "wolf"], ["wolf", "wolf", "bear", "wisp"]]]},
+   {"type": "boss", "rooms": ["ledge"], "boss": "wking", "title": "月亮底下的狼嚎"},
+   {"type": "shop", "name": "树根下的小摊", "sub": "行商说，他只是迷了路", "rooms": ["lodge"]},
+   {"type": "fight", "name": "老树根", "sub": "这里从来没有天亮过", "rooms": ["root"], "waves": [[["wisp", "shroom", "wisp", "wolf"], ["bear", "wolf", "wisp", "shroom"]], [["wolf", "wolf", "wisp"], ["wolf", "bear", "shroom", "wisp", "shroom"]], [["shroom", "shroom", "wisp", "wolf"], ["wolf", "wolf", "wolf", "wisp"]]]},
+   {"type": "fight", "name": "狼群小路", "sub": "它们一直跟在后面", "rooms": ["trail"], "waves": [[["wolf", "wolf", "wolf"], ["wolf", "wolf", "wisp", "wolf"], ["bear", "wolf", "wolf"]], [["wolf", "shroom", "wolf", "wisp"], ["wolf", "wolf", "wolf", "wolf"], ["bear", "bear"]]]},
+   {"type": "fight", "name": "熊人的林子", "sub": "树上全是爪印", "rooms": ["root", "lumber"], "waves": [[["bear", "wisp", "shroom"], ["bear", "wolf", "bear", "wisp"]], [["wolf", "bear", "wolf"], ["bear", "wisp", "shroom", "bear"]], [["shroom", "bear", "wisp", "shroom"], ["wolf", "bear", "wolf", "bear"]]]},
+   {"type": "boss", "rooms": ["hollow"], "boss": "bking", "title": "守着老树不肯睡的熊",
+    "before": [["bking", "站住！又是来砍树的？"], ["sw", "不是！大家进了雾就走不出来，这雾是你弄的？"], ["bking", "它说，戴上它，雾就不会散。没有人能进来，我的家就还在。"]],
+    "turn": [["bking", "我好累……让我睡一会儿……"], ["crown2", "你一睡着，家就没了。"]],
+    "after": [["bking", "雾散了……树都还在。一棵也没少。"], ["sw", "以后镇上只捡掉下来的树枝。说好了。"], ["bking", "那……蜂蜜分你们一罐。"]]}]}],
  "ranks": ["F","E","D","C","B","A","S"]}
