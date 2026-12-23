@@ -144,6 +144,23 @@ def whirl(front,n=8,cx=50,cy=47,rx=31,ry=12):
                 if 1-w<r<=1.02: (F if dy>0 else B)[x,y]=(183,165,155,255) if u>.6 else (255,255,255,255)
         back.alpha_composite(front if math.cos(math.radians(h))>=0 else front.transpose(Image.FLIP_LEFT_RIGHT));back.alpha_composite(near);out.append(back)
     return strip(out)
+def thrown(f,R=12):
+    """his own sword let go of and turning in the air: only ever upright or level, so the blade stays straight, with the ring its two ends draw. 40x40 a frame, the middle of the sword in the middle"""
+    s=Image.new("RGBA",(100,100));q,p=s.load(),f.load()
+    for x in range(56,72):
+        for y in range(52,60):
+            if p[x,y][3] and p[x,y]!=SHADOW: q[x,y]=p[x,y]
+    s=s.crop((52,46,72,66));q=s.load()                      # guard at x 4, blade to the right of it, steel on rows 9 and 10
+    for x in(1,2,3): q[x,9]=q[x,10]=(128,81,33,255);q[x,8]=q[x,11]=(0,0,0,255)
+    q[0,9]=q[0,10]=(0,0,0,255);out=[]
+    for i in range(4):
+        o=Image.new("RGBA",(40,40));c=o.load();h=i*90
+        for y in range(40):
+            for x in range(40):
+                r=math.hypot(x-19.5,y-19.5);u=((h-math.degrees(math.atan2(y-19.5,x-19.5)))%180)/150
+                if u<1 and R-4.6*(1-u)**.8<r<=R+.2: c[x,y]=(183,165,155,255) if u>.55 else (255,255,255,255)
+        o.alpha_composite(s.rotate(-h),(10,10));out.append(o)
+    return strip(out)
 def rising(f,part,cx=50,cy=44,R=27):
     """a cut from the floor in front of him up over his head: grey and thin where it began, full where the sword is now"""
     l=Image.new("RGBA",f.size);q=l.load()
@@ -182,6 +199,11 @@ def sheets(ROOT):
         p=f"{N}{c}/{c}";os.makedirs(p,exist_ok=True);strip(D[k]).save(f"{p}/{c}_Dash.png");O[k+"_jump"].save(f"{p}/{c}_Jump.png")
     c=cut(O["soldier_attack02"]);c[3],c[4]=trail(c[5],0),trail(c[5],1);O["soldier_attack02"]=strip(c)
     a=cut(O["soldier_attack01"]);O["soldier_sweep"]=strip([a[1],a[2],sweep(a[5],0),sweep(a[5],1),a[5]])
+    bare=c[5].copy();q=bare.load()                         # the same stroke with the hand empty
+    for x in range(56,100):
+        for y in range(53,60): q[x,y]=(0,0,0,0)
+    for y in(53,54,55): q[56,y]=(0,0,0,255)
+    O["soldier_throw"]=strip([a[1],a[2],bare,bare]);O["fx_blade"]=thrown(c[5])
     O["soldier_whirl"]=whirl(c[5]);O["soldier_lift"]=strip([c[5],rising(c[1],0),rising(c[1],1),c[1],c[0]])
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])

@@ -39,6 +39,19 @@ const QUIVER={keep:7,ground:26,foe:8,
         draw(q){const fast=q.t>=s.at,c=Math.cos(s.a),n=Math.sin(s.a);for(let j=0;j<(fast?26:13);j++){g.fillStyle=j<3?'#ffffff':j<11?j>8?'#d85048':'#c08850':j<18?'#add8ef':'#54a5f4';const w=j===2||j>8&&j<11?2:1;g.fillRect(Math.round(s.x-c*j),Math.round(s.y-n*j),w,w)}}})});if(L.length)Sound.fx('bow');return L.length}};
 /** one quick cut across somebody, at any angle */
 function gash(x,y,L,a,h=2){const c=Math.cos(a),n=Math.sin(a);W.zones.push({t:0,life:.15,draw(z){const u=z.t/.15,l=L*(.55+u*.6),w=h*(1-u);for(const[k,q]of[['#54a5f4',1],['#ffffff',.5]]){g.fillStyle=k;for(let i=-l;i<=l;i++){const e=Math.max(0,Math.round(w*q*(1-Math.abs(i)/l)*2));g.fillRect(Math.round(x+c*i),Math.round(y+n*i-e/2),1,e+1)}}}})}
+/** the soldier's sword while it is out of his hand: it flies off, stays turning at the farthest enemy on its way, and comes back when he calls it or when it has turned long enough. P.blade is the sword; without it he cannot strike */
+const Blade={
+  go(p,e,k){const D=caught(reach(p,[4,-28,e.far+12,4])).map(f=>(f.x-p.x)*p.dir),b=p.blade={e,k,x:p.x+p.dir*12,y:p.y-11,dir:p.dir,from:p.x,st:'out',v:430,t:0,a:0,far:D.length?clamp(Math.max(...D)+4,30,e.far):e.far,hit:new Set,tick:0,slot:p.cur};Sound.fx('slash');Sound.fx('dash');
+    W.zones.push({t:0,life:99,step:(z,dt)=>{if(P.blade!==b){z.t=99;return}z.ox=b.x;this.step(b,dt)},draw:z=>P.blade===b&&this.draw(b)})},
+  call(){const b=P.blade;if(b&&b.st!=='back'){b.st='back';b.v=120;b.hit.clear();Sound.fx('swing')}},
+  cut(b,dmg,o){const r=b.e.r,B=[b.x-r,b.y-r,b.x+r,b.y+r];Studio.mark(B,'#7cf0a0');const L=caught(B).filter(f=>!b.hit.has(f));for(const f of L){b.hit.add(f);hurtFoe(f,dmg*b.k,{kb:0,dir:b.dir,by:'skill',...o})}return L.length},
+  step(b,dt){b.a+=dt;b.t+=dt;const e=b.e;
+    if(b.st==='out'){const go=b.v*dt;b.x+=b.dir*go;b.v=Math.max(150,b.v-620*dt);if(this.cut(b,e.dmg))Game.stop=Math.max(Game.stop,.03);
+      const gone=Math.abs(b.x-b.from),wall=W.groundAt(b.x+b.dir*12)<b.y+6||b.x<14||b.x>W.w-14;if(wall||gone>=b.far){b.st='stay';b.t=0;b.tick=.12}}
+    else if(b.st==='stay'){if((b.tick-=dt)<=0){b.tick=.2;b.hit.clear();this.cut(b,e.spin);Sound.fx('swing')}if(b.t>=e.stay)this.call()}
+    else{const dx=P.x-b.x,dy=P.y-11-b.y,d=Math.hypot(dx,dy);b.v=Math.min(560,b.v+1500*dt);b.dir=sign(dx)||b.dir;if(this.cut(b,e.back,{kb:90,brk:6}))Game.stop=Math.max(Game.stop,.05);
+      if(d<=b.v*dt+9){P.blade=null;Sound.fx('door');if(!P.dead&&P.cur===b.slot&&!P.act&&!P.dash&&P.stun<=0)begin({anim:'soldier_throw',frames:[0],ms:[110],fx:[]},'combo');return}b.x+=dx/d*b.v*dt;b.y+=dy/d*b.v*dt}},
+  draw(b){const f=(b.a/.035|0)%4,x=Math.round(b.x),y=Math.round(b.y);if(b.st!=='stay')for(const[i,a]of[[2,.2],[1,.4]]){g.globalAlpha=a;const s=b.st==='out'?b.dir:sign(P.x-b.x);g.drawImage(IMG.fx_blade,f*40,0,40,40,x-20-s*i*9,y-20,40,40)}g.globalAlpha=1;g.drawImage(IMG.fx_blade,f*40,0,40,40,x-20,y-20,40,40)}};
 Object.assign(FXS,{
   /** swordsman: gone, and standing behind them, already turned round. Then the cuts come, one after another, more of them for every cut an enemy carried, and a last one that throws. A kill earns nothing: the wait is always the same.
    *  Pressed a second time it is the same step back to where he was */
@@ -65,6 +78,8 @@ Object.assign(FXS,{
     a.def={...a.def,frames:[...a.def.frames.slice(0,i0),...Array.from({length:N},(_,i)=>F[i%7]),2,10,11],ms:[...a.def.ms.slice(0,i0),...Array(N).fill(46),70,80,90],fx:[...Array.from({length:N-1},(_,i)=>({at:i0+1+i,...one})),{at:i0+N+1,type:'pierce',...e.last}]};FXS.flurry(p,one,k)},
   /** soldier: one step forward, or as much of it as there is room for before the enemy */
   step(p,e){const d=room(p,e.far);if(d>1)p.push={vx:p.dir*d/e.t,t:e.t}},
+  /** soldier: lets go of the sword */
+  hurl(p,e,k){Blade.go(p,e,k)},
   /** soldier: turning with the sword out, he can still walk where he likes, a little slower */
   spin(p,e){const m=(Input.held('right')?1:0)-(Input.held('left')?1:0);p.push={vx:m*e.vx,t:.06};if(e.snd)Sound.fx('swing')},
   /** soldier: a cut upwards. Whoever is light enough goes up with it and hangs there long enough for the next blow */

@@ -67,9 +67,8 @@ def skills():
     mk("thrusts",'2c60a8','0e1838',f)
     def f(I): I.part(moon(9,13,13,-6,11.5),BLUE);I.part(poly((1,24),(3,22),(20,7),(25,1),(20,9),(4,25)),STEEL)
     mk("break",'a04a34','240e14',f)
-    def f(I):
-        for x,h,r in((1,9,BLUE),(7,14,BLUE),(14,21,STEEL)): I.part(poly((x,24),(x+h*.42,24-h*.62),(x+h*.5+1,24-h),(x+h*.42+4,24-h*.5),(x+4,24)),r)
-    mk("march",'5a6c8c','161a2c',f)
+    def f(I): I.part(arc(13,13,10.5,150,265,2.6),BLUE,False);I.part(arc(13,13,10.5,-30,85,2.6),BLUE,False);I.part(poly((5,23),(6.5,18.5),(19,6),(23,3),(20,7),(7.5,19.5)),STEEL);I.part(poly((5,15.5),(6.5,14),(12,19.5),(10.5,21)),GOLD,False)
+    mk("throw",'5a6c8c','161a2c',f)
     def f(I): I.part(arc(13,13,10,-150,130,3),BLUE);I.part(poly((8,12),(20,11.4),(25,13),(20,14.6),(8,14)),STEEL);I.part(poly((7,9.5),(9,9.5),(9,16.5),(7,16.5)),GOLD,False)
     mk("whirl",'5a6c8c','161a2c',f)
     def f(I): I.part(arc(5,16,16,-75,25,3),BLUE);I.part(poly((11,23),(11,8),(13,2),(15,8),(15,23)),STEEL);I.part(poly((8,19),(18,19),(18,21),(8,21)),GOLD,False)
