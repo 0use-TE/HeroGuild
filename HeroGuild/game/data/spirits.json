@@ -16,7 +16,7 @@
      "again": {"for": 1.5, "anim": "sw_blink", "frames": [4, 5, 6], "ms": [50, 50, 35], "fx": [{"at": 0, "type": "blink", "home": true, "reach": 150, "dmg": 4, "cuts": 2, "each": 2, "last": 6, "per": 3, "kb": 170, "brk": 6}]}},
     {"name": "连影突刺", "desc": "连刺五剑，敌人身上每有一道剑痕就多刺三剑", "icon": "thrusts", "cd": 14, "anim": "sw_thrusts", "frames": [1, 2, 3, 4, 5], "ms": [35, 45, 40, 30, 46], "fx": [{"at": 4, "type": "push", "vx": 45, "t": 0.3}, {"at": 4, "type": "lunges", "n": 5, "per": 3, "reach": 84, "dmg": 3, "brk": 2, "last": {"reach": 104, "dmg": 12, "brk": 16}}]}],
    "swap": {"name": "跃空斩", "anim": "sw_whirl", "frames": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], "ms": 45, "inv": [0, 8], "power": true, "fx": [{"at": 0, "type": "hit", "box": [-32, -26, 32, 4], "dmg": 9, "kb": 0, "brk": 10}, {"at": 2, "type": "hit", "box": [-32, -30, 32, 4], "dmg": 9, "kb": 0, "brk": 10}, {"at": 4, "type": "hit", "box": [-32, -38, 32, 4], "dmg": 9, "kb": 0, "brk": 10}, {"at": 7, "type": "hit", "box": [-34, -42, 34, 6], "dmg": 16, "kb": 160, "shake": 3, "brk": 10}], "desc": "腾空旋斩身边的敌人"},
-   "leave": {"name": "留剑", "desc": "留下一把剑，稍后炸开", "kind": "sword", "t": 0.9, "dmg": 25, "r": 44}},
+   "leave": {"name": "留剑", "desc": "落下一把剑炸开，同伴从剑光里现身", "kind": "sword", "t": 0.22, "veil": 0.38, "dmg": 13, "r": 44}},
   "soldier": {"name": "士兵", "q": 0, "style": "剑能掷出去，再叫回手里", "speed": 88,
    "combo": [
     {"anim": "soldier_attack01", "frames": [1, 2, 3, 4, 5], "ms": [45, 50, 65, 60, 60], "fx": [{"at": 2, "type": "hit", "box": [-14, -22, 36, 4], "dmg": 12, "kb": 80}]},

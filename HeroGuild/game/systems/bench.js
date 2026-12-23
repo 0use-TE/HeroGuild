@@ -27,7 +27,7 @@ const BENCH={
   mask:{how:'现在生命不到一半，看打出来的数字，再摘下来比一比',foes:[[24]],life:.45,do:[[.5,'attack',.9]]},
   /** puts him on level ground with these people round him */
   set(foes,o={}){const flat=x=>{const y=W.groundAt(x-45);for(let i=-45;i<=130;i+=5)if(W.groundAt(x+i)!==y)return false;return true},x=[...Array(50)].map((_,i)=>55+i*5).find(flat)||130;endAct();
-    Object.assign(P,{x,y:W.groundAt(x),vx:0,vy:0,dir:1,push:null,dash:null,chain:null,blade:null,home:null,blink:null,hunt:null,buffs:[],cds:[],step:0,comboT:0,swapCd:0,shield:0,inv:0,stun:0,core:0,bolts:0,beats:0,charges:ST.dashes});Input.clear();
+    Object.assign(P,{x,y:W.groundAt(x),vx:0,vy:0,dir:1,push:null,dash:null,chain:null,veil:0,blade:null,home:null,blink:null,hunt:null,buffs:[],cds:[],step:0,comboT:0,swapCd:0,shield:0,inv:0,stun:0,core:0,bolts:0,beats:0,charges:ST.dashes});Input.clear();
     Game.phase='fight';Game.pause=0;Game.waves=[];W.foes=[];this.at=x;this.foes=foes;this.o=o;this.t=0;foes.forEach((_,i)=>this.foe(i))},
   foe(i){const[dx,hp,id='goblin']=this.foes[i],x=clamp(this.at+dx,14,W.w-14),f=spawn(id,x,W.groundAt(x));f.born=1;f.cd=.4;f.at=x;f.dir=dx<0?1:-1;f.weak=!!hp;if(!hp)f.hp=f.max=9999;else f.hp=hp;if(this.o.burn&&hp)f.burn=99;if(this.o.ice)f.freeze=99},
   /** what has been used up comes back, so that he can go on trying */
