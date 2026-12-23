@@ -19,6 +19,8 @@ const heart=e=>[e.x,e.y+(e.d.boss?-20:(e.d.body[1]+e.d.body[3])/2)];
 function drawCuts(e){const n=cutsOn(e);if(!n)return;const left=CUTS.keep-(W.t-e.cutAt);if(left<1.5&&(W.t*12|0)%2)return;const boss=e.d.boss,L=boss?4:3,gap=boss?12:7,full=n===CUTS.max,lit=full&&(W.t*8|0)%2,fresh=W.t-e.cutAt<.12,x=Math.round(e.x),y=Math.round(e.y+e.d.body[1]-(boss?e.warn>0?44:24:e.warn>0?29:19));
   for(let i=0;i<CUTS.max;i++){const X=x+(i-1)*gap,on=i<n,up=on&&fresh&&i===n-1?1:0;for(const pass of[0,1,2])for(let j=-L;j<=L;j++){const tip=Math.abs(j)===L,px=X-j,py=y+j-up;if(pass===0){g.fillStyle='#14101c';g.fillRect(px-(tip?1:2),py-1,tip?3:5,3)}else if(pass===1){g.fillStyle=on?lit?'#ffffff':'#54a5f4':'#3c4868';g.fillRect(px-(tip?0:1),py,tip?1:3,1)}else if(on&&!tip){g.fillStyle='#ffffff';g.fillRect(px,py,1,1)}}}}
 // ---- the soldier's idea: his helmet. Whoever is butted into a wall or into a comrade sees stars, and the heavy cut hurts him more
+/** how far he can go before he stands in front of somebody */
+const room=(p,far)=>Math.min(far,...W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(f,p,14)&&(f.x-p.x)*p.dir>-4&&Math.abs(f.y-p.y)<30).map(f=>Math.max(0,(f.x-p.x)*p.dir-f.d.body[2]-9)));
 const dazed=e=>e.hp>0&&e.daze>W.t;
 function daze(e,t){if(e.hp<=0||e.d.boss)return;const on=dazed(e);e.daze=W.t+t;e.stun=Math.max(e.stun,t);e.act=null;e.warn=0;if(on)return;Sound.fx('parry');
   W.zones.push({t:0,life:9,step(z){if(!dazed(e))z.t=99},draw(z){const x=e.x,y=e.y+e.d.body[1]-13;for(let i=0;i<3;i++){const a=z.t*6+i*2.094,X=Math.round(x+Math.cos(a)*8),Y=Math.round(y+Math.sin(a)*2.5);g.fillStyle='#14101c';g.fillRect(X-2,Y-1,5,3);g.fillRect(X-1,Y-2,3,5);g.fillStyle='#ffd860';g.fillRect(X-1,Y,3,1);g.fillRect(X,Y-1,1,3);g.fillStyle='#ffffff';g.fillRect(X,Y,1,1)}}})}
@@ -61,12 +63,10 @@ Object.assign(FXS,{
   /** how long he goes on depends on what he has prepared: a few thrusts, and more for every cut on the enemy. The timeline is written here, when it is known */
   lunges(p,e,k){const a=p.act,near=caught(reach(p,[-2,-36,e.reach,6])),n=Math.max(0,...near.map(cutsOn)),N=e.n+n*e.per,F=[5,7,9,10,11,6,8],i0=a.i,one={type:'flurry',reach:e.reach,dmg:e.dmg,brk:e.brk};for(const f of near)if(openCuts(f)){const[x,y]=heart(f);W.zones.push({t:0,life:.27,draw(q){sprite('fx_cuts',q.t/.054|0,x,y)}})}if(n===CUTS.max)hush(N*.05+.5,.4);
     a.def={...a.def,frames:[...a.def.frames.slice(0,i0),...Array.from({length:N},(_,i)=>F[i%7]),2,10,11],ms:[...a.def.ms.slice(0,i0),...Array(N).fill(46),70,80,90],fx:[...Array.from({length:N-1},(_,i)=>({at:i0+1+i,...one})),{at:i0+N+1,type:'pierce',...e.last}]};FXS.flurry(p,one,k)},
-  /** soldier: comes down with the blade; everybody around the spot feels it */
-  cleave(p,e,k){const dir=p.dir,B=reach(p,e.box),L=caught(B);Studio.mark(B,'#7cf0a0');let good=false;for(const f of L){const D=dazed(f);good=good||D;hurtFoe(f,e.dmg*k*(D?e.dazed:1),{kb:e.kb,dir,by:'skill',brk:e.brk||0});if(D&&f.hp>0)f.daze=0}Sound.fx('slash');Sound.fx('land');for(const s of[-1,1])puff(p.x+dir*16+s*8,p.y,5,s);p.push=null;shake(good?5:4);if(L.length)Game.stop=Math.max(Game.stop,good?.12:.07)},
-  /** soldier: off the ground and down in front of whoever is next, if he is within reach */
-  leap(p,e){const T=2*-e.vy/GRAV,L=W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(f,p,14)&&(f.x-p.x)*p.dir>0&&(f.x-p.x)*p.dir<e.far+26&&Math.abs(f.y-p.y)<60).map(f=>(f.x-p.x)*p.dir-f.d.body[2]-12),d=L.length?clamp(Math.min(...L),0,e.far):e.far*.8;p.push={vx:p.dir*d/T,t:T};p.vy=e.vy;p.on=null;puff(p.x,p.y,6,-p.dir);Sound.fx('jump')},
-  /** soldier: one step up to the enemy, never through him */
-  step(p,e){const L=W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(f,p,14)&&(f.x-p.x)*p.dir>-4&&Math.abs(f.y-p.y)<30).map(f=>(f.x-p.x)*p.dir-f.d.body[2]-9),d=Math.min(e.far,Math.max(0,...(L.length?[Math.min(...L)]:[e.far])));if(d>1)p.push={vx:p.dir*d/e.t,t:e.t};puff(p.x-p.dir*5,p.y,2,-p.dir)},
+  /** soldier: one step forward, or as much of it as there is room for before the enemy */
+  step(p,e){const d=room(p,e.far);if(d>1)p.push={vx:p.dir*d/e.t,t:e.t}},
+  /** soldier: runs with the sword up, as many strides as there is way to go; the cut follows at once. n: strides in the sheet, ms: how long one takes */
+  rush(p,e){const a=p.act,D=a.def,d=room(p,e.far),n=clamp(Math.ceil(d/e.far*e.n),1,e.n),cut=L=>[...L.slice(0,n),...L.slice(e.n)];a.def={...D,frames:cut(D.frames),ms:cut(D.ms),fx:D.fx.filter(f=>f!==e).map(f=>({...f,at:f.at-e.n+n}))};const T=n*D.ms[0]/1000;p.push={vx:p.dir*d/T,t:T};Sound.fx('dash')},
   /** soldier: the arrow he has been drawing. A quick press looses a plain one; drawn right back it goes through everybody and leaves the first one reeling */
   loose(p,e,k){const a=p.act,u=clamp((a.pull-.2)/(a.def.full-.2),0,1),f=!!a.full;shoot({...how(p,e),x:p.x+p.dir*14,y:p.y-7,kind:'arrow',team:'hero',dmg:lerp(e.dmg,e.top,u)*k,vx:p.dir*lerp(320,470,u),life:.7,pierce:f?4:1,kb:lerp(80,150,u),swift:f,daze:f?e.daze:0,shake:f?2:0});p.push={vx:-p.dir*(f?80:40),t:.08};Sound.fx('bow');if(f){puff(p.x-p.dir*6,p.y,3,-p.dir);Sound.fx('slash')}},
   /** soldier: the ground bursts open in a line, each pillar higher than the last, and throws up whoever stands there */
