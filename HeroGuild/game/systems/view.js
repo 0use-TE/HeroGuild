@@ -19,7 +19,7 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   near(){if(!this.active)return;const own=o=>{let m=null,b=1e9;for(const f of W.foes){const q=Math.abs(f.x-o.x);if(q<b){b=q;m=f}}return m?m.dz:P.dz};for(const L of[parts,nums,W.shots,W.zones])for(const o of L)if(o.dz===undefined&&o.x!==undefined){const d=own(o);if(L===W.zones)continue;o.dz=d;o.ox=o.x}this.tag(P.dz)},
   // ---- one step
   step(dt){if(!this.active)return;this.slow-=dt;if(this.k!==(this.on?1:0)){this.u+=dt/(this.on?.95:.6);const u=Math.min(1,this.u),v=u-1,e=this.on?1+2.1*v*v*v+1.1*v*v:u*u*(3-2*u);this.k=u===1?(this.on?1:0):lerp(this.from,this.on?1:0,e)}
-    if(!this.on)return;const L=W.foes;for(const e of L){e.dz=e.dz??clamp((Game.boss?Game.boss.dz:32)+rnd(-22,22),this.min,this.max);if(e.d.boss||e.hp<=0||e.born<.45||e.stun>0||e.air||e.act||P.dead)continue;const w=P.dz+(e.max*7%9-4)-e.dz;if(Math.abs(w)>3)e.dz+=sign(w)*24*dt}
+    if(!this.on)return;const L=W.foes;for(const e of L){e.dz=e.dz??(e.d.boss?30:clamp((Game.boss?.dz??32)+rnd(-22,22),this.min,this.max));if(e.d.boss||e.hp<=0||e.born<.45||e.stun>0||e.air||e.act||P.dead)continue;const w=P.dz+(e.max*7%9-4)-e.dz;if(Math.abs(w)>3)e.dz+=sign(w)*24*dt}
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.dz-a.dz;if(a.hp>0&&b.hp>0&&!a.d.boss&&!b.d.boss&&Math.abs(a.x-b.x)<16&&Math.abs(d)<8){const s=(d<0?-1:1)*16*dt;a.dz-=s;b.dz+=s}}
     for(const e of L)e.dz=clamp(e.dz,this.min,this.max);this.near()},
   /** up and down walk. A blow lines him up with whoever he is about to hit, so what looks like a hit is one */

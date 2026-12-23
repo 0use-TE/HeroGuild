@@ -1,4 +1,21 @@
 // Trinkets that answer something he does. The plain numbers are added up in player.js (statsOf); what sits inside another rule (burning, freezing, a shield) is asked for there with ST.has(id).
+// Fire: tongues that run together. A tongue is [x, foot, size, seed, how far it has sunk]; every shape of all of them is laid down before the next smaller one, so many make one body
+const Fire={CELL:{s:[16,20],m:[22,34],l:[28,48]},COL:['#ffc568','#ed984b','#d95e38'],
+  draw(L,t){for(let k=0;k<5;k++)for(const[x,y,s,q,low=0]of L){const[w,h]=this.CELL[s],c=Math.round(h-low);if(c>1)g.drawImage(IMG['fx_fire_'+s],((t*13+q*3|0)%8+(q&1)*8)*w,k*h,w,c,Math.round(x-w/2),Math.round(y)-c,w,c)}},
+  /** what a tongue looks like at its age: it leaps up, burns, and sinks */
+  grow(age,life,big){const s=age<.05?'s':age<.1||!big?'m':'l',h=this.CELL[s][1];return[s,Math.max(0,age-life+.5)/.5*h]},
+  /** on somebody who burns: the fire stands behind him, and only licks at his feet in front, so that what he is about to do can still be seen */
+  on(e,front){const b=e.d.body,big=e.d.boss,w=Math.max(6,b[2]),y=Math.min(e.y,e.y+b[3])+1,out=Math.max(0,1-e.burn/.35);
+    if(front)return this.draw((big?[-.9,-.3,.4,.9]:[-.8,.75]).map((q,i)=>[e.x+q*w,y+1,'s',i*3+2,10+out*10]),W.t);
+    this.draw((big?[-1,-.5,0,.5,1]:[-.7,0,.75]).map((q,i)=>[e.x+q*w,y-(big?8:i===1?5:0),big?'l':'m',i*3+1,(big?6:6)+out*30]),W.t)},
+  /** goes up all at once */
+  burst(x,y,n=5,gap=11){const L=[...Array(n)].map((_,i)=>[x+(i-(n-1)/2)*gap,(i+.3)*7|0,Math.abs(i-(n-1)/2)*.045]);W.zones.push({t:0,life:.62,x,step(){},draw(z){Fire.draw(L.filter(q=>z.t>q[2]).map(([X,q,o],i)=>{const[s,low]=Fire.grow(z.t-o,.6-o,i>0&&i<n-1);return[X,under(X,y-4)+1,s,q,low]}),z.t)}},{t:0,life:.4,glow:'w',x,y:y-12});spark(x,y-10,18,this.COL,130,.5,60,2)}};
+/** the burning trail behind a dash: one wall of fire behind the fighters and a low row in front of them */
+function fireTrail(){const D=[],hit=new Map,life=1.5,wall=(z,front)=>Fire.draw(D.filter((_,i)=>!front||i%2).map(([x,y,b],i)=>{const[s,low]=Fire.grow(z.t-b,life-b*.6,i%3===1);return front?[x+3,y+3,'s',i*5+2,Math.max(low,z.t-b<.06?13:8)]:[x,y+1,s,i*3+(i>>1),low]}),z.t);
+  W.zones.push({t:0,life,back:true,step(z){if(z.t<.24&&P.dash&&(!D.length||Math.abs(D.at(-1)[0]-P.x)>7)){const y=under(P.x,P.y);D.push([P.x,y,z.t]);if(D.length%3===1)W.zones.push({t:0,life:1.3,glow:'w',x:P.x,y:y-9});spark(P.x,y-8,3,Fire.COL,60,.45,-60)}
+    if(D.length&&Math.random()<.22){const[x,y]=pick(D);spark(x,y-14,1,Fire.COL,18,.5,-70)}
+    for(const f of W.foes)if(f.hp>0&&z.t-(hit.get(f)??-9)>.45&&z.t<life-.2&&D.some(([x,y])=>Math.abs(f.x-x)<f.d.body[2]+4&&f.y>y-22&&f.y<y+6)){hit.set(f,z.t);Feel.still=true;hurtFoe(f,6,{by:'left',fire:true});Feel.still=false;spark(f.x,f.y-9,6,Fire.COL,90,.35,-30)}},draw(z){wall(z)}},
+    {t:0,life,step(){},draw(z){wall(z,true)}})}
 const Charm={
   /** three knives, one after another out of the dash. Each looks for somebody of its own; with nobody there they fan out */
   knives(){const dir=P.dir,L=W.foes.filter(f=>f.hp>0&&!f.gone&&(f.x-P.x)*dir>4&&(f.x-P.x)*dir<205&&Math.abs(f.y-P.y)<80).sort((a,b)=>(a.x-b.x)*dir).slice(0,3);

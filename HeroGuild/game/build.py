@@ -2,10 +2,10 @@
 import sys,os,io,base64,json,glob,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));sys.path.insert(0,HERE+"/art");sys.dont_write_bytecode=True
 from PIL import Image
-import sprites,trinkets,beasts,woods,ui,gates,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,film as filmset
+import sprites,trinkets,flames,beasts,woods,ui,gates,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,film as filmset
 def paint():
     """every picture in the game, as data URIs"""
-    O=sprites.sheets(ROOT);O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(ruins.everything());O.update(slinger.everything(ROOT));O.update(slimeking.everything(ROOT));O.update(beasts.everything(ROOT));O.update(woods.everything());O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
+    O=sprites.sheets(ROOT);O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(ruins.everything());O.update(slinger.everything(ROOT));O.update(slimeking.everything(ROOT));O.update(beasts.everything(ROOT));O.update(woods.everything());O.update(flames.everything());O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
     O.update({k:hires.coarse(v) for k,v in O.items() if k.startswith('p_')})
     O.update(ui.everything(HERE+"/art"));O.update(gates.everything());O.update(hud.everything(HERE+"/art"));O.update(trinkets.everything())
     O.update(filmset.everything(open(HERE+"/../index.html",encoding="utf8").read()))
