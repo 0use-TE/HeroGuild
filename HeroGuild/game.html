@@ -736,7 +736,7 @@ function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false}={}){if(e.hp
   if(!dot){const E=hitPower(e);crit=E[1];dmg*=rnd(.94,1.06)*E[0];if(fire)e.burn=3;if(e.freeze>0&&ST.has('icebook')){e.freeze=0;dmg+=20;shard=true;spark(e.x,e.y-10,24,['#ffffff','#e4f8ff','#7cc4f0'],150,.45,240,2);Sound.fx('glass')}
     if(open)dmg*=1.35;else if(iron&&!brk)dmg*=.4;
     if(e.d.boss&&!open)e.guard=(e.guard||0)+(brk||(by==='skill'?4:by==='combo'?1.5:.8));if(HASTE[by])P.swapCd=Math.max(0,P.swapCd-HASTE[by])}
-  dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;if(e.d.dummy){e.hp=e.max;kb=0}e.flash=.08;const big=!dot&&(open||shard||crit);if(by===MARK)tally(e,e.x,e.y+e.d.body[1]-10,dmg,open?'#ffd850':'#a8dcff',big?2:1,big?'!':'');else number(e.x,e.y+e.d.body[1]-4,dmg+(big?'!':''),dot?'#ffa050':shard?'#a8e8ff':crit?'#ff8c70':open?'#ffd850':iron&&!brk?'#9aa8b8':by==='combo'?'#ffffff':'#a8dcff',big?2:1);if(!dot){spark(e.x-dir*3,e.y+e.d.body[1]/2,5,iron&&!brk?['#c8d4e0','#ffffff']:['#ffffff','#ffe8b0'],110,.25);Sound.fx('hit');Game.stat.dmg+=dmg}
+  const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;Game.stat.dmg+=had-Math.max(0,e.hp);if(e.d.dummy){e.hp=e.max;kb=0}e.flash=.08;const big=!dot&&(open||shard||crit);if(by===MARK)tally(e,e.x,e.y+e.d.body[1]-10,dmg,open?'#ffd850':'#a8dcff',big?2:1,big?'!':'');else number(e.x,e.y+e.d.body[1]-4,dmg+(big?'!':''),dot?'#ffa050':shard?'#a8e8ff':crit?'#ff8c70':open?'#ffd850':iron&&!brk?'#9aa8b8':by==='combo'?'#ffffff':'#a8dcff',big?2:1);if(!dot){spark(e.x-dir*3,e.y+e.d.body[1]/2,5,iron&&!brk?['#c8d4e0','#ffffff']:['#ffffff','#ffe8b0'],110,.25);Sound.fx('hit')}
   if(e.hp>0&&(iron&&brk||e.d.boss&&!open&&(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0]))crack(e);
   // once his arm is up only a heavy blow stops him, and lighter ones hardly move him; and whoever has been hit twice in a row pulls himself together and strikes back
   if(!e.d.boss&&!dot){const set=e.act&&e.act.i>=1&&kb<180;if(!e.d.dummy&&!iron&&!set&&(kb>=180||!(e.poise>0))){e.act=null;e.stun=Math.max(e.stun,.24);if((e.combo=(e.combo||0)+1)>=2){e.combo=0;e.poise=1.3;e.cd=Math.min(e.cd,.1)}}e.kick={vx:dir*kb*(iron||set?.35:1),t:.12};if(flies(e))e.vy=-40}
@@ -1553,7 +1553,7 @@ const BENCH={
   galeblade:{how:'打完一套普攻，最后一击甩出剑气',foes:[[24],[70],[105]],do:[[.5,'attack',.9]]},
   thunder:{how:'一直打，每打中 8 下劈一道雷。连刺三下才算一下',foes:[[24],[32]],do:[[.5,'attack',3.4]]},
   frostcore:{how:'打一下就冻住，过 5 秒又能冻一次',foes:[[24]],do:[[.5,'attack']]},
-  axe:{how:'打残血的重甲兵，一碰就倒。残血首领多受的两成，去「首领」页带着它打',foes:[[26,36,'heavy'],[70]],do:[[.5,'attack',.5]]},
+  axe:{how:'打残血的重甲兵，一碰就倒。残血首领多受的两成，去「首领」页带着它打',foes:[[26,30,'heavy'],[70]],do:[[.5,'attack',.5]]},
   icebook:{how:'敌人已经冻住，打一下看冰块碎掉。碎了会再冻上',foes:[[24],[34]],ice:true,do:[[.5,'attack']]},
   tinder:{how:'放任意技能，打中的敌人都会着火',foes:[[28],[46],[64]],do:[[.5,'skill1']]},
   saintpin:{how:'放任意技能，看落下来的圣光',foes:[[40]],do:[[.5,'skill1']]},
@@ -1589,7 +1589,7 @@ const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:
   open(){Save.write=()=>{};Object.assign(Save.data,{seen:Object.keys(DATA.spirits.spirits),runs:0,wins:0,rank:0});this.speed=1;$('studio').hidden=false;UI.fit();this.start();this.panel()},
   start(){const S=this.scene,path=DATA.stages.stages[this.stage].path;UI.close();const C=S.k==='charm'&&BENCH[S.id];this.plan=null;Save.data.team=[...(C&&C.team||this.team)];Game.mode='run';Game.fresh();Game.god=this.god&&!C;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});Game.run.gear=C?this.bare?[]:[S.id]:this.gear.slice(0,DATA.items.slots);Tools.give(this.tool);refresh();P.hp=ST.maxHp;this.over=0;this.marks=[];View.reset();
     if(C)this.charm(C);
-    else if(S.k==='whole'){Game.run.idx=-1;Game.next('stone')}
+    else if(S.k==='whole'){Game.run.idx=-1;Game.next('gear')}
     else if(S.k==='keep'){Game.run.idx=5;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{room:'keep',waves:KEEP,mirror:false})}
     else if(S.k==='foe'){Game.run.idx=0;Game.begin({type:'fight',rooms:['farm'],waves:[[[S.id]]]},{room:this.room||(this.stage?S.deep?'glade':'grove':FOE(S.id).bony?'keep':'farm'),mirror:false})}
     else{Game.run.idx=S.i;const N=path[S.i];Game.begin(N,N.type==='fight'?{room:this.room||undefined,waves:N.waves[this.set]}:{});if(Game.boss&&S.from){const b=Game.boss;if(S.from==='half'||b.id==='sking')b.hp=Math.round(b.max*.5);if(b.id==='sking'&&S.from==='raged'){b.hp--;b.phase=1;P.dz=40;b.dz=24;View.open();View.k=1}else if(S.from==='half');else Object.assign(b,{raged:true,max:Math.round(b.max*.72),hp:Math.round(b.max*.72),st:{n:'rest',t:.9,last:'crown'}})}}

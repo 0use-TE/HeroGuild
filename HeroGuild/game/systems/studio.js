@@ -10,7 +10,7 @@ const Studio={on:location.hash==='#studio',speed:1,still:false,boxes:false,free:
   open(){Save.write=()=>{};Object.assign(Save.data,{seen:Object.keys(DATA.spirits.spirits),runs:0,wins:0,rank:0});this.speed=1;$('studio').hidden=false;UI.fit();this.start();this.panel()},
   start(){const S=this.scene,path=DATA.stages.stages[this.stage].path;UI.close();const C=S.k==='charm'&&BENCH[S.id];this.plan=null;Save.data.team=[...(C&&C.team||this.team)];Game.mode='run';Game.fresh();Game.god=this.god&&!C;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});Game.run.gear=C?this.bare?[]:[S.id]:this.gear.slice(0,DATA.items.slots);Tools.give(this.tool);refresh();P.hp=ST.maxHp;this.over=0;this.marks=[];View.reset();
     if(C)this.charm(C);
-    else if(S.k==='whole'){Game.run.idx=-1;Game.next('stone')}
+    else if(S.k==='whole'){Game.run.idx=-1;Game.next('gear')}
     else if(S.k==='keep'){Game.run.idx=5;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{room:'keep',waves:KEEP,mirror:false})}
     else if(S.k==='foe'){Game.run.idx=0;Game.begin({type:'fight',rooms:['farm'],waves:[[[S.id]]]},{room:this.room||(this.stage?S.deep?'glade':'grove':FOE(S.id).bony?'keep':'farm'),mirror:false})}
     else{Game.run.idx=S.i;const N=path[S.i];Game.begin(N,N.type==='fight'?{room:this.room||undefined,waves:N.waves[this.set]}:{});if(Game.boss&&S.from){const b=Game.boss;if(S.from==='half'||b.id==='sking')b.hp=Math.round(b.max*.5);if(b.id==='sking'&&S.from==='raged'){b.hp--;b.phase=1;P.dz=40;b.dz=24;View.open();View.k=1}else if(S.from==='half');else Object.assign(b,{raged:true,max:Math.round(b.max*.72),hp:Math.round(b.max*.72),st:{n:'rest',t:.9,last:'crown'}})}}
