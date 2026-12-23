@@ -67,7 +67,7 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.on?.22:.75);
   else{P.vx=mv*sp;if(mv)P.dir=mv}
   if(P.stun>0&&!P.push)P.vx=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&P.vy>0;if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt}
-function drawHero(){if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y+1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
+function drawHero(){if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y-1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
   if(P.dead){k=id+'_death';f=Math.min(3,P.anim*5|0)}
   else if(P.act){k=P.act.def.anim;f=P.act.def.frames[P.act.i]}
   else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/.2*5|0))}
@@ -76,5 +76,5 @@ function drawHero(){if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite
   else if(Math.abs(P.vx)>5){k=id+'_walk';f=(P.anim*11|0)%8}
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!P.act&&!P.dash&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
-  sprite(k,f,P.x,P.y+1,{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length||P.banner>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
+  sprite(k,f,P.x,P.y-lift(k),{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length||P.banner>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
   if(ST.has('guard')&&P.shield<=0){g.fillStyle='rgba(200,220,240,.7)';for(let i=0;i<14;i++){const a=i/14*6.283+P.anim;g.fillRect(Math.round(P.x+Math.cos(a)*13),Math.round(P.y-9+Math.sin(a)*13),1,1)}}}
