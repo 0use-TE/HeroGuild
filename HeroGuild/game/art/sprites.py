@@ -213,6 +213,8 @@ def sheets(ROOT):
     for y in(53,54,55): q[56,y]=(0,0,0,255)
     O["soldier_throw"]=strip([a[1],a[2],bare,bare]);O["fx_blade"]=thrown(c[5])
     O["soldier_whirl"]=whirl(c[5]);O["soldier_slash"]=strip([shift(a[5],-1),shift(a[5],-2),c[5],c[5]])
+    # his third blow: the sword drawn back behind him, then the first cut the other way round, from behind him to the front
+    M=lambda f:f.transpose(Image.FLIP_LEFT_RIGHT);O["soldier_third"]=strip([shift(a[5],-1),shift(a[5],-2)]+[M(sweep(M(c[5]),i,44)) for i in(0,1)]+[c[5]])
     O["fxb_slash"]=stroke(84,80,66,20,-205,38,.52,.08,False)
     O["fxb_slash2"]=stroke(60,72,98,24,-172,32,.3,.12,True)                                  # drawn right back: his feet at x=60
     # the blade alone, white with a pale gold line: it lights up when a blow is drawn right back. One frame held up, one behind him
