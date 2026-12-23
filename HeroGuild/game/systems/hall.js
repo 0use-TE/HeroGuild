@@ -1,6 +1,8 @@
 // Places seen in 2.5D (guild hall, street, shops), counted in 640x360 and shown at 320x180 (see core/stage.js). What stands where is in data/places.json. Floor position is (x, y): y 112 at the wall .. 180 at the lens; everything
 // at depth y slides by dscale(y), which is what makes the room feel deep. Pictures come from art/places.py and patrons.py.
 const dscale=y=>.84+.3*(y-112)/68;
+/** may people speak of it yet? By boss, or 'woods' for what is said on the way into the second chapter. Nobody speaks of a chapter that is not open */
+const heard=k=>k==='woods'?REACHED()>0:Save.data.slain.includes(k)&&DATA.stages.stages.findIndex(s=>s.path.some(n=>n.boss===k))<DATA.stages.open;
 const met=n=>!n.need||Save.data.slain.includes(n.need);
 // a quaver, a pair, a crotchet; each cell once: [x, y, 1 gold | 0 ink around it]
 const NOTES=['..#..|..##.|..#.#|..#..|###..|###..','.######|.######|.#....#|.#....#|##...##|##...##','..#|..#|..#|..#|###|###'].map(s=>{const R=s.split('|'),on=(x,y)=>(R[y]||'')[x]==='#',o=[];for(let y=-1;y<=R.length;y++)for(let x=-1;x<=R[0].length;x++){if(on(x,y))o.push([x,y,1]);else if([-1,0,1].some(a=>[-1,0,1].some(b=>on(x+a,y+b))))o.push([x,y,0])}return o});

@@ -4,7 +4,7 @@ const LAST=42, TEASE=34, LAST_LINES=[
  [11,14.2,'哥布林','orc','跑啊！回山里去！再也不下来了！'],
  [16.2,18.6,'农夫','villager','粮车！粮车回来了！'],[18.8,21.4,'见习剑士','sw','都在这儿了，一袋也没少！……应该吧。'],
  [25.4,29.4,'？？？','','……有人在那儿吗？'],
- [30.9,34,'','','第一章　绿叶平原　完'],[35.4,42,'','','第二章　迷雾森林']];
+ [30.9,34,'','','第一章　绿叶平原　完'],[35.4,42,'','','第二章　迷雾森林\n敬请期待']];
 FACE.archer=['archer_idle',0];
 const tile=(k,x,y=0)=>{const i=IMG[k],w=i.width;for(let X=-(((Math.round(x)%w)+w)%w);X<320;X+=w)g.drawImage(i,X,y)};
 const beast=(k,f,x,y,flip)=>{g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(IMG[k],f*200,0,200,200,-100,-112,200,200);g.restore()};

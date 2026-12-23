@@ -1,7 +1,7 @@
 // One expedition: rooms, waves, doors, rewards, shop, dying, winning. Everything it hands out comes from data/.
 const STAGE=()=>DATA.stages.stages[Game.run&&Game.run.stage||0];
-/** how far the road is open: a chapter is reached once the one before it has been won */
-const REACHED=()=>{const S=DATA.stages.stages;let n=0;while(n<S.length-1&&Save.data.slain.includes(S[n].path.at(-1).boss))n++;return n};
+/** how far the road is open: a chapter is reached once the one before it has been won, and once it belongs to the story ("open" in stages.json) */
+const REACHED=()=>{const S=DATA.stages.stages;let n=0;while(n<Math.min(S.length,DATA.stages.open)-1&&Save.data.slain.includes(S[n].path.at(-1).boss))n++;return n};
 /** where the next outing goes: as far as he has come, unless he asked at the desk for an earlier place */
 const BOUND=()=>Studio.on?Studio.stage:Math.min(REACHED(),Save.data.goal??9);
 /** trinkets that can turn up: the ones that were always there and the ones the smith has mended */
@@ -22,7 +22,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   // ---- an outing outlives the page: it is written down at every door, and struck out when it ends (bank). What comes back is the moment he walked in
   keep(){if(this.silent||Studio.on)return;Save.data.run=JSON.parse(JSON.stringify({len:STAGE().path.length,run:this.run,stat:this.stat,hp:P.hp,spirits:P.spirits,cur:P.cur,cds:P.cds,swapCd:P.swapCd}));Save.write()},
   /** the outing waiting to be taken up again, if there is one that still fits the game as it is now */
-  kept(){const o=Save.data.run;if(!o||!o.run||!(o.run.idx>=0))return null;const S=DATA.stages.stages[o.run.stage||0];if(S&&o.len===S.path.length&&o.hp>0&&o.spirits.length&&o.spirits.every(s=>DATA.spirits.spirits[s.id]))return o;Save.data.merit+=o.run.merit||0;Save.data.run=null;Save.write();return null},
+  kept(){const o=Save.data.run;if(!o||!o.run||!(o.run.idx>=0))return null;const S=DATA.stages.stages[o.run.stage||0];if(S&&(o.run.stage||0)<DATA.stages.open&&o.len===S.path.length&&o.hp>0&&o.spirits.length&&o.spirits.every(s=>DATA.spirits.spirits[s.id]))return o;Save.data.merit+=o.run.merit||0;Save.data.run=null;Save.write();return null},
   where(o){const N=DATA.stages.stages[o.run.stage||0].path[o.run.idx];return N.type==='boss'?FOE(N.boss).name:N.name},
   resume(){const o=this.kept();if(!o)return this.camp();const c=JSON.parse(JSON.stringify(o)),has=(L,id)=>L.some(x=>x.id===id);this.fresh();this.run.stage=0;Object.assign(this.run,c.run);this.stat={...this.stat,...c.stat};this.run.gear=this.run.gear.filter(id=>has(DATA.items.items,id));if(!this.run.tool||!has(DATA.tools.tools,this.run.tool.id))this.run.tool={id:'bomb',cd:0};
     P.spirits=c.spirits;P.cur=Math.min(c.cur||0,P.spirits.length-1);P.cds=(c.cds||[]).map(x=>x||[0,0,0]);P.swapCd=c.swapCd||0;refresh();P.hp=Math.min(c.hp,ST.maxHp);this.mode='run';this.begin(STAGE().path[this.run.idx])},
@@ -31,7 +31,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   onward(){const R=this.run;Object.assign(R,{stage:R.stage+1,idx:-1,merit:0,time:0,kills:0,lastRoom:null});this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.hp=ST.maxHp;P.dead=false;this.phase='idle';this.boss=null;this.next('gear')},
   next(reward){if(this.mode==='camp'){this.mode='run';P.hp=ST.maxHp;this.stat.dmg=0;P.charges=2;Save.data.runs++;Save.write()}const R=this.run;R.idx++;R.reward=reward;this.begin(STAGE().path[R.idx])},
   /** walk into a room of the path. o: room, waves, mirror to have them chosen instead of drawn */
-  begin(N,o={}){const R=this.run;this.node=N;let r=o.room||pick(N.rooms);if(!o.room&&N.rooms.length>1)while(r===R.lastRoom)r=pick(N.rooms);R.lastRoom=r;const deep=!!DATA.rooms[r].deep;W.load(r,!deep&&(o.mirror??(N.type==='fight'&&Math.random()<.5)));this.boss=null;View.reset(Studio.on&&Studio.scene.k==='view');this.enter();if(deep){View.open();View.k=1;P.dz=34;if(N.type==='fight'&&!Save.data.told.includes('deep'))setTimeout(()=>{if(View.on&&Game.node===N&&Game.tells('deep'))UI.toast(Touch.on?'这里地面很宽，摇杆上下可以前后走':`这里地面很宽：${Bind.of('up')} / ${Bind.of('down')} 可以前后走`)},2800)}UI.fade();this.keep();
+  begin(N,o={}){const R=this.run;this.node=N;let r=o.room||pick(N.rooms);if(!o.room&&N.rooms.length>1)while(r===R.lastRoom)r=pick(N.rooms);R.lastRoom=r;const deep=!!DATA.rooms[r].deep;W.load(r,!deep&&(o.mirror??(N.type==='fight'&&Math.random()<.5)));this.boss=null;View.reset(N.boss==='sking');this.enter();if(deep){View.open();View.k=1;P.dz=34;if(N.type==='fight'&&!Save.data.told.includes('deep'))setTimeout(()=>{if(View.on&&Game.node===N&&Game.tells('deep'))UI.toast(Touch.on?'这里地面很宽，摇杆上下可以前后走':`这里地面很宽：${Bind.of('up')} / ${Bind.of('down')} 可以前后走`)},2800)}UI.fade();this.keep();
     if(N.type==='fight'){this.waves=(o.waves||pick(N.waves)).map(w=>[...w]);this.wave=0;this.phase='fight';this.pause=.7;Sound.play('field');if(!Studio.on)UI.banner(N.name||STAGE().name,N.sub||'')}
     else if(N.type==='boss'){this.phase='boss';const e=spawn(N.boss,W.w*.68,W.groundAt(W.w*.68));e.dir=-1;this.boss=e;Sound.play('boss');const hail=()=>UI.banner(e.d.name,N.title,true);if(N.before&&this.tells('before '+N.boss))UI.tale(N.before,hail,'开战');else hail()}
     else{this.phase='idle';this.shop();this.gates(9);Sound.play('calm');UI.banner(N.name,N.sub)}},
