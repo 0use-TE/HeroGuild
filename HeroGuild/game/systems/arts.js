@@ -40,13 +40,13 @@ const QUIVER={keep:7,ground:26,foe:8,
 /** one quick cut across somebody, at any angle */
 function gash(x,y,L,a,h=2){const c=Math.cos(a),n=Math.sin(a);W.zones.push({t:0,life:.15,draw(z){const u=z.t/.15,l=L*(.55+u*.6),w=h*(1-u);for(const[k,q]of[['#54a5f4',1],['#ffffff',.5]]){g.fillStyle=k;for(let i=-l;i<=l;i++){const e=Math.max(0,Math.round(w*q*(1-Math.abs(i)/l)*2));g.fillRect(Math.round(x+c*i),Math.round(y+n*i-e/2),1,e+1)}}}})}
 Object.assign(FXS,{
-  /** swordsman: gone, and standing behind them, already turned round. Then the cuts come, one after another, more of them for every cut an enemy carried, and a last one that throws. A kill makes the step ready again at once.
+  /** swordsman: gone, and standing behind them, already turned round. Then the cuts come, one after another, more of them for every cut an enemy carried, and a last one that throws. A kill shortens the wait to e.won seconds; the step back earns nothing.
    *  Pressed a second time it is the same step back to where he was */
   blink(p,e){const h=e.home&&p.home,x0=p.x,y0=p.y,dir=h?sign(h.x-p.x):p.dir,line=W.foes.filter(f=>f.hp>0&&(f.x-x0)*dir>-12&&(f.x-x0)*dir<e.reach&&f.y>y0-44&&f.y+f.d.body[1]<y0+30),far=Math.max(0,...line.map(f=>(f.x-x0)*dir+f.d.body[2]+22)),x1=h?h.x:clamp(x0+dir*(far||e.dist),p.hw,W.w-p.hw),y1=h?h.y:Math.min(y0,W.groundAt(x1));
     const slot=p.cur,cd=p.cds[slot],k=Q(p.spirit().id).attack*powerUp(),B=[Math.min(x0,x1)-10,Math.min(y0,y1)-34,Math.max(x0,x1)+10,Math.max(y0,y1)+4],hit=caught(B),turn=!!h||hit.length>0;
     Object.assign(p,{dir,push:null,dash:null,on:null,inv:Math.max(p.inv,.45),blink:{x0,y0,x1,y1,t:0,turn},home:h?null:{x:x0,y:y0,t:SP(p.spirit().id).skills[1].again.for,slot}});Studio.mark(B,'#7cf0a0');Sound.fx('dash');Sound.fx('slash');puff(x0,y0,5,-dir);
     W.zones.push({t:0,life:.32,back:true,draw(z){const u=z.t/.32;for(let i=0;i<4;i++){const q=(i+.5)/4,a=.6*(1-u)-(1-q)*.2;if(a>0)sprite('sw_blink',4,lerp(x0,x1,q),lerp(y0,y1,q)-1,{flip:dir<0,flash:1,color:'#54a5f4',alpha:a})}streak(x0,(y0+y1)/2-9,Math.abs(x1-x0),3*(1-u),dir,1-u)}});
-    let won=false;const cut=(f,dmg,kb,by)=>{hurtFoe(f,dmg*k,{kb,dir:turn&&!h?-dir:dir,by,brk:e.brk});if(f.hp<=0&&!won&&cd){won=true;cd[1]=0;p.home=null;Sound.fx('shine');spark(p.x,p.y-10,10,['#ffffff','#7cc4f0'],110,.3)}};
+    let won=false;const cut=(f,dmg,kb,by)=>{hurtFoe(f,dmg*k,{kb,dir:turn&&!h?-dir:dir,by,brk:e.brk});if(f.hp<=0&&!won&&cd&&!h){won=true;cd[1]=Math.min(cd[1],e.won*(1-ST.cd));p.home=null;Sound.fx('shine');spark(p.x,p.y-10,10,['#ffffff','#7cc4f0'],110,.3)}};
     if(!hit.length)return;Game.stop=Math.max(Game.stop,.05);let most=0;
     for(const f of hit){cut(f,e.dmg,0,MARK);const n=openCuts(f),N=e.cuts+n*2;most=Math.max(most,n);
       W.zones.push({t:0,life:2,i:0,step(z){if(f.hp<=0){z.t=9;return}if(!f.d.boss)f.stun=Math.max(f.stun,.2);const[x,y]=heart(f);
