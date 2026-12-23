@@ -70,12 +70,10 @@ def skills():
     def f(I):
         for x,h,r in((1,9,BLUE),(7,14,BLUE),(14,21,STEEL)): I.part(poly((x,24),(x+h*.42,24-h*.62),(x+h*.5+1,24-h),(x+h*.42+4,24-h*.5),(x+4,24)),r)
     mk("march",'5a6c8c','161a2c',f)
-    def f(I):
-        for y,x0,x1 in((7,0,9),(12,1,7),(17,0,4)): I.part(line([(x0,y),(x1,y)],1.3),BLUE,False)
-        I.part(poly((6,22),(8,19),(20,5),(24,2),(22,7),(10,21)),STEEL);I.part(poly((5,17),(7,16),(12,21),(11,23)),GOLD,False)
-    mk("rush",'5a6c8c','161a2c',f)
-    def f(I): I.part(poly((6,22),(8,19),(20,5),(24,2),(22,7),(10,21)),STEEL);I.part(poly((5,17),(7,16),(12,21),(11,23)),GOLD,False);I.part(poly((1,9),(7,4),(7,7.4),(13,7.4),(13,10.6),(7,10.6),(7,14)),BLUE)
-    mk("back",'5a6c8c','161a2c',f)
+    def f(I): I.part(arc(13,13,10,-150,130,3),BLUE);I.part(poly((8,12),(20,11.4),(25,13),(20,14.6),(8,14)),STEEL);I.part(poly((7,9.5),(9,9.5),(9,16.5),(7,16.5)),GOLD,False)
+    mk("whirl",'5a6c8c','161a2c',f)
+    def f(I): I.part(arc(5,16,16,-75,25,3),BLUE);I.part(poly((11,23),(11,8),(13,2),(15,8),(15,23)),STEEL);I.part(poly((8,19),(18,19),(18,21),(8,21)),GOLD,False)
+    mk("lift",'5a6c8c','161a2c',f)
     def f(I): I.part(poly((1,23),(17,8),(25,2),(18,11)),VIO);I.part(poly((2,4),(9,8),(24,23),(14,16)),BLUE);I.part(disc(13,13,3),('ffffff',)*5,False)
     mk("flash",'5c34a0','140c2c',f)
     def f(I): I.part(arc(8,13,11,-68,68,2.6),WOOD);I.part(line([(12,3.2),(5,13),(12,22.8)],.9),STEEL,False);arrow(I,3,13,25,13,2,6)

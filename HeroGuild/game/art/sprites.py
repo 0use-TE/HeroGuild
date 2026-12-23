@@ -131,9 +131,29 @@ def sweep(f,part,cx=53,cy=47,rx=28,ry=13):
             if part and u<.3: continue
             if 1-w<r<=1.02: q[x,y]=G if u<(.3 if part==0 else .48) else W
     l.alpha_composite(f);return l
-def running(walk,up):
-    """his own legs under his own raised sword"""
-    o=Image.new("RGBA",(100,100));o.alpha_composite(walk.crop((0,51,100,100)),(0,51));o.alpha_composite(up.crop((0,0,100,51)));return o
+def whirl(front,n=8,cx=50,cy=47,rx=31,ry=12):
+    """the soldier turning on his heel: his own pose with the sword held out, to one side and then the other, and the ring the blade draws round him, white where it is and grey where it was. The far half goes behind him"""
+    out=[]
+    for f in range(n):
+        h=(f*360/n+20)%360;back,near=Image.new("RGBA",(100,100)),Image.new("RGBA",(100,100));B,F=back.load(),near.load()
+        for y in range(30,64):
+            for x in range(100):
+                dx,dy=(x-cx)/rx,(y-cy)/ry;r=math.hypot(dx,dy);u=((h-math.degrees(math.atan2(dy,dx)))%360)/250
+                if u>1: continue
+                w=max(.05,.44*(1-u)**.8)
+                if 1-w<r<=1.02: (F if dy>0 else B)[x,y]=(183,165,155,255) if u>.6 else (255,255,255,255)
+        back.alpha_composite(front if math.cos(math.radians(h))>=0 else front.transpose(Image.FLIP_LEFT_RIGHT));back.alpha_composite(near);out.append(back)
+    return strip(out)
+def rising(f,part,cx=50,cy=44,R=27):
+    """a cut from the floor in front of him up over his head: grey and thin where it began, full where the sword is now"""
+    l=Image.new("RGBA",f.size);q=l.load()
+    for y in range(8,58):
+        for x in range(100):
+            dx,dy=x-cx,y-cy;r=math.hypot(dx,dy);u=(math.degrees(math.atan2(-dy,dx))+30)/125
+            if not 0<=u<=1 or part and u<.45: continue
+            w=(8 if part==0 else 4)*min(1,u/.75)**1.3*min(1,(1-u)/.16)**.6
+            if w>.4 and R-w<r<=R+.3: q[x,y]=(183,165,155,255) if u<(.34 if part==0 else .62) else (255,255,255,255)
+    l.alpha_composite(f);return l
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
@@ -161,7 +181,8 @@ def sheets(ROOT):
         O[k+"_jump"]=strip([i[0],lean(i[0],0,2),lean(w[1],.12),lean(w[1],.06),lean(w[5],-.08),dust(lean(i[0],0,2),34,3),i[0]])
         p=f"{N}{c}/{c}";os.makedirs(p,exist_ok=True);strip(D[k]).save(f"{p}/{c}_Dash.png");O[k+"_jump"].save(f"{p}/{c}_Jump.png")
     c=cut(O["soldier_attack02"]);c[3],c[4]=trail(c[5],0),trail(c[5],1);O["soldier_attack02"]=strip(c)
-    c=cut(O["soldier_attack01"]);w=cut(O["soldier_walk"]);O["soldier_rush"]=strip([running(w[i],c[1]) for i in(1,2,3,5,6,7)]+[sweep(c[5],0),sweep(c[5],1),c[5]]);O["soldier_back"]=strip([c[1],c[2],sweep(c[5],0),sweep(c[5],1),c[5]])
+    a=cut(O["soldier_attack01"]);O["soldier_sweep"]=strip([a[1],a[2],sweep(a[5],0),sweep(a[5],1),a[5]])
+    O["soldier_whirl"]=whirl(c[5]);O["soldier_lift"]=strip([c[5],rising(c[1],0),rising(c[1],1),c[1],c[0]])
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     # goblin king: 200x200 frames, feet y=112, centre x=100
