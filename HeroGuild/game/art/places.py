@@ -325,8 +325,14 @@ def plant(p): p.put(p.poly([(6,19),(17,19),(15,28),(8,28)]),'earth',5,True);p.sl
 def bench(p): [p.post(a,2,2,12,'wood',3.4) for a in(4,26)];p.slab(1,2,30,2,'wood',4.6);p.slab(1,8,30,3,'wood',5.2)
 def stool(p): [p.post(a,3,2,4,'wood',3.6) for a in(3,8)];p.slab(1,1,11,2,'wood',5.2)
 def cat():
-    o=Image.new("RGBA",(32,9))
-    for f in(0,1): p=Flat(16,9);p.put(p.ell(7,5.4-f*.4,5.6,2.6+f*.4),'gold',4.4,True);p.put(p.ell(12,4.6,2.4,2.2),'gold',5,True);p.put(p.box(10,2,1,1)|p.box(13,2,1,1),'gold',5,True);[p.put(p.box(a,4,1,3),'wood',4) for a in(4,7)];p.put(p.box(11,5,1,1)|p.box(13,5,1,1),'dark',0);p.put(p.box(1,7,5,1),'gold',4,True);o.paste(p.bake([],0),(f*16,0))
+    """the guild's ginger tom, asleep by the fire, no longer than a boot: chin on the floor, tail round him. Breathes, and now and then the tail moves"""
+    C=dict(k='000000',o='b8741c',l='d89c38',d='7c4418',w='e8d8b8',e='2a1408',p='c06850');o=Image.new("RGBA",(4*17,10))
+    H=[".k.....k.","kok...kok","kookkkook","dooooooo"+"k","doeeoeeok","dowwpwwok","dkwwwwwk.","kkkkkkk.."]
+    A=["........","........","..kkkkkk",".klldlld","klodlodo","kooooooo","kolllllw",".kkkkkkk"];B=A[:1]+["..kkkkk.",".klldllk","kloldlld"]+A[4:]
+    for f,G in enumerate((A,B,B,A[:6]+["kollllwk"]+A[7:])):
+        for y in range(8):
+            for x,c in enumerate(G[y]+H[y]):
+                if c!='.': o.putpixel((f*17+x,y+2),(*hx(C[c]),255))
     return o
 def fire(n=8):
     o=Image.new("RGBA",(36*n,26));Y,X=np.mgrid[0:26,0:36]

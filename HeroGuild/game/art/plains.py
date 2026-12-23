@@ -5,7 +5,6 @@ import json,os
 import numpy as np
 from PIL import Image
 import things
-from things import beam,rope
 from film import Flat,bands,cloud,hx
 from keep import out,tone,loop
 from field import sword,goo
@@ -192,75 +191,6 @@ def piece(name,P,W,H,up=0):
         for a in range(x-1,x+w+1):
             if s.q.random()<.7: s.r(a,y-1,1,int(s.q.integers(2,6)),mat,tn+s.q.uniform(-.5,1))
     return things.tall(back,f.bake((),-.15,AIR[t],WARM,4),W,H,up,P,gy,2.9,lambda s:s.bake((),-.25,AIR[t],WARM,4),top=turf)
-def traps():
-    """what the unwary find: iron jaws on a chain, a sack of grain on a hoist, stakes that come up through a grating. Moved by systems/traps.js.
-    Every picture stands with its floor on its last row but one"""
-    O={};put=lambda k,p:O.__setitem__(k,p.bake((),0,(1,1,1),WARM,4))
-    def tooth(p,x,y,h,d=0,t=6):
-        """a tooth from (x,y) up, three wide at the root"""
-        k=p.poly([(x-1,y),(x+d,y-h),(x+1,y)]);p.edge(k);p.put(k,'steel',t);p.add(k&(p.X>x),-1.8)
-    def chain(p,x,b):
-        for i in range(3): p.r(x+i*3,b-2+(i%2),2,1,'steel',5,True)
-        k=p.poly([(x+9,b-6),(x+12,b-6),(x+12,b),(x+10,b+1)]);p.edge(k);p.put(k,'wood',4);p.add(k&(p.X<x+11),1.2);p.r(x+8,b-7,5,2,'wood',5.4,True)
-    # ---- jaws, seen from the side: open they lie like a bowl, big teeth all along the rim, a red plate in front
-    p=Flat(48,20,1);c,b=17,16;chain(p,c+16,b+1);rim=lambda x:b-3-int(round(4*(abs(x-c)/14)**2))
-    for i,x in enumerate(range(c-12,c+13,4)):
-        y=rim(x);h=6-(i in(2,3,4))*1
-        k=p.poly([(x-1,y+1),(x,y-h),(x+1,y+1)])|p.box(x-1,y-2,3,3);p.edge(k);p.put(k,'steel',5.4);p.add(k&(p.X<x),1.6);p.add(k&(p.X>x),-1.6);p.r(x,y-h,1,2,'steel',7)
-    k=np.zeros((20,48),bool)
-    for x in range(c-14,c+15): k|=(p.X==x)&(p.Y>=rim(x))&(p.Y<=rim(x)+4)
-    p.edge(k);p.put(k,'steel',3.2);u=np.roll(k,1,0);p.add(k&~u,1.8);p.add(k&~np.roll(k,-1,0),-1.2);[p.r(x,rim(x)+2,1,1,'steel',6.4) for x in(c-12,c+12)]
-    k=p.box(c-5,b-3,11,3);p.edge(k);p.put(k,'red',4);p.add(k&(p.Y==b-3),1.8);p.add(k&(p.Y==b-1),-1.2);p.r(c-4,b-3,3,1,'red',7)
-    put("tr_snap_0",p)
-    # ---- shut: two arms standing up against each other, tooth between tooth
-    p=Flat(48,28,1);c,b=17,24;chain(p,c+16,b+1)
-    A=(p.ell(c,b-6,13,10)|p.box(c-13,b-6,27,6))&(p.Y<b);I=(p.ell(c,b-6,10,7)|p.box(c-10,b-6,21,6))&(p.Y<b);k=A;p.edge(k);p.put(k,'steel',3);p.add(k&(p.X<c),1);p.add(k&(p.X>c+10),-1);p.add(k&(p.X<c-10),1);p.put(I,'dark',0);p.ink[I]=True
-    
-    for x in range(c-8,c+9,4):                                                                                                            # teeth from above and below, one between two others
-        m=I&p.poly([(x-1,b-13),(x+1,b-13),(x,b-5)]);p.put(m,'steel',6 if x<=c else 4.8);p.add(m&(p.X>x),-1.5)
-    for x in range(c-10,c+11,4): m=I&p.poly([(x-1,b),(x+1,b),(x,b-7)]);p.put(m,'steel',6.4 if x<=c else 5.2);p.add(m&(p.X>x),-1.5)
-    for s in(-1,1): m=p.poly([(c+s*10,b-1),(c+s*15,b-5),(c+s*16,b-1),(c+s*14,b+2),(c+s*10,b+2)]);p.edge(m);p.put(m,'steel',4.4 if s<0 else 3.2);p.add(m&(p.Y<b-1),1.3)
-    k=p.box(c-11,b,23,3);p.edge(k);p.put(k,'steel',3.6);p.add(k&(p.Y==b),1.7);p.add(k&(p.Y==b+2),-1.3);[p.r(x,b+1,1,1,'steel',7) for x in(c-9,c,c+9)]
-    put("tr_snap_1",p)
-    # ---- the hoist: a squared post with its feet in stones, an arm, a brace, an iron wheel for the rope, the rope made fast on a cleat
-    p=Flat(52,80,2);b=78
-    p.post(5,6,6,b-6,'wood',3.2);[p.add(p.box(6+i%3,14+i*9,1,5),-1.1) for i in range(7)]
-    beam(p,(9,26),(26,9),3,'wood',3.2);k=p.box(1,4,42,5);p.edge(k);p.put(k,'wood',3.8);p.add(k&(p.Y==4),1.5);p.add(k&(p.Y==8),-1.4);[p.add(p.box(x,6,5,1),-.9) for x in(12,20,34)]
-    for x,y,w,h in((3,3,10,7),(39,3,4,7)): k=p.box(x,y,w,h);p.edge(k);p.put(k,'steel',3.4);p.add(k&(p.Y==y),1.8);p.add(k&(p.Y==y+h-1),-1.2);p.r(x+1,y+3,1,1,'steel',7);p.r(x+w-2,y+3,1,1,'steel',7)
-    k=p.ell(30,10.5,4.6,4.6);p.edge(k);p.put(k,'steel',3.6);p.add(k&(p.X+p.Y<39),1.6);p.add(k&(p.X+p.Y>43),-1.2);p.put(p.ell(30,10.5,2,2),'steel',1.6);p.put(p.ell(30,10.5,.8,.8),'gold',6)
-    k=p.line([(26,10),(12,44)],1);p.edge(k);p.put(k,'plast',4.6);p.add(k&(p.Y%3==0),-1.6)
-    rope(p,4,43,8,5);p.r(3,41,2,2,'steel',5,True);p.r(11,48,2,2,'steel',5,True);p.r(8,48,2,7,'plast',4);p.r(8,55,1,2,'plast',5)
-    for x,r in((3,3.4),(14,3.6),(9,4.2)): k=p.ell(x,b,r+.6,r)&(p.Y<b+1);p.edge(k);p.put(k,'stone',3.8);p.add(k&(p.Y<b-r*.45)&(p.X<=x),1.5);p.add(k&(p.X>x+1),-1)
-    put("tr_hoist",p)
-    # ---- the sack: heavy at the bottom, tied off at the neck, patched, an ear of wheat stencilled on it. Then the same sack, burst
-    p=Flat(28,28,3);k=p.ell(13.5,17,11,8.6)|p.poly([(10,7),(17,7),(22,14),(5,14)]);k&=p.Y<26;p.edge(k);p.put(k,'plast',4)
-    d=((p.X-9)/11)**2+((p.Y-13)/10)**2;p.add(k&(d<.5),1.1);p.add(k&(d>1.25),-1.1);p.add(k&(d>2),-.9)
-    for x,l in((11,4),(14,5),(16,3)): p.add(k&p.box(x,9,1,l),-1.3)
-    k=p.poly([(8,2),(11,4),(13,1),(16,4),(19,2),(16,7),(11,7)]);p.edge(k);p.put(k,'plast',5);p.add(k&(p.X>14),-1.4);rope(p,10,7,7,2)
-    p.put(p.line([(13,14),(13,22)],1),'gold',2);[p.put(p.line([(13,y),(13+s*3,y-2)],1),'gold',2) for y in(16,18,20) for s in(-1,1)]
-    p.r(18,17,4,4,'red',3.6);[p.r(x,y,1,1,'plast',6.6) for x,y in((17,18),(17,20),(19,16),(21,16),(22,18),(19,21),(21,21))]
-    put("tr_sack_0",p)
-    p=Flat(44,20,3);b=17
-    k=np.zeros((20,44),bool)
-    for x in range(2,43): k|=(p.X==x)&(p.Y>b-9.5*np.exp(-((x-23)/10.)**2)-1.4*(x%3==0))&(p.Y<=b)
-    p.edge(k);p.put(k,'gold',4);p.add(k&(p.X<22),.8);p.add(k&(p.Y>b-1),-1.4);[p.put(k&p.box(int(x),int(y),2,1),'gold',t) for x,y,t in zip(p.q.integers(6,40,46),p.q.integers(8,b+1,46),p.q.choice([2.6,5.8,6.8],46))]
-    k=p.poly([(9,14),(11,8),(17,4),(25,3),(32,6),(36,12),(37,16),(33,14),(31,17),(28,11),(25,14),(21,9),(18,13),(15,11),(13,17)]);p.edge(k);p.put(k,'plast',4)                 # the empty cloth, torn open, lying over it
-    p.add(k&(p.X<20),1);p.add(k&(p.X>27),-1);p.add(k&((abs(p.X-15-p.Y*.4)<.6)|(abs(p.X-31-p.Y*-.3)<.6)),-1.2);p.r(23,6,4,3,'red',3.6)
-    k=p.poly([(35,13),(41,10),(43,13),(41,15),(43,17),(37,17)]);p.edge(k);p.put(k,'plast',4.6);rope(p,35,13,3,4)
-    put("tr_sack_1",p)
-    # ---- stakes: iron heads on wood, out of a timber frame shod with iron
-    for n,h in((0,1),(1,6),(2,16)):
-        p=Flat(38,26,4);b=24;k=p.box(4,b-4,30,2);p.edge(k);p.put(k,'dark',.6)
-        for i,(x,d) in enumerate(((7,-2),(13,0),(19,1),(25,0),(31,-2))):
-            H=max(1,h+(d if n==2 else 0));y=b-3-H
-            if n==2: k=p.box(x-1,y+7,3,H-6);p.edge(k);p.put(k,'wood',3.4);p.add(k&(p.X==x-1),1.4);p.add(k&(p.X==x+1),-1.2)
-            if n==0: p.r(x-1,b-4,3,1,'steel',5);continue
-            L=min(H,8);k=p.poly([(x,y),(x+2,y+L-2),(x+1,y+L),(x-1,y+L),(x-2,y+L-2)]);p.edge(k);p.put(k,'steel',4.4);p.add(k&(p.X<x),1.8);p.add(k&(p.X>x),-1.2);p.r(x,y,1,2,'steel',7)
-            if n==2: p.r(x-1,y+L,3,1,'steel',2.6);(p.put(p.box(x,y+3,2,2),'red',3) if i in(1,3) else None)
-        k=p.box(2,b-3,34,4);p.edge(k);p.put(k,'wood',3.4);p.add(k&(p.Y==b-3),1.5);p.add(k&(p.Y==b),-1.4);[p.add(p.box(x,b-1,4,1),-1) for x in(9,17,24)]
-        for x in(2,31): k=p.box(x,b-3,5,4);p.edge(k);p.put(k,'steel',3.4);p.add(k&(p.Y==b-3),1.8);p.add(k&(p.Y==b),-1.2);p.r(x+2,b-2,1,1,'steel',7)
-        put(f"tr_spike_{n}",p)
-    return O
 def front(t):
     """close to the lens: stalks and a bough, only their shape"""
     p=Flat(1100,180,44+len(t));q=p.q
@@ -269,7 +199,7 @@ def front(t):
         if q.random()<.45: p.put(p.line([(x,180),(x+q.uniform(-3,3),180-h)],1),'steel',1);(p.put(p.box(int(x)-1,int(180-h)-3,2,5),'steel',1) if h>8 else None)
     a=np.array(p.bake());m=a[...,3]>0;a[m,:3]=hx(dict(farm="1c2c24",mill="1c1c2c",war="180e20")[t]);return Image.fromarray(a)
 def everything():
-    D=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"));O=traps()
+    D=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"));O={}
     for t in AIR:
         R=D[t];O.update({f"bg_{t}_0":sky(t),f"bg_{t}_1":far(t),f"bg_{t}_2":mid(t),f"bg_{t}_3":near(t),"fg_"+t:front(t)})
         for k,P in R["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,R["piece"],R["h"]-R.get("up",0),R.get("up",0))

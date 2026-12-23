@@ -5,7 +5,7 @@ const GEO=k=>k.startsWith('fxb_')?{w:160,cx:80,cy:96}:k.startsWith('sking')?{w:1
 const frames=k=>IMG[k].width/GEO(k).w|0;
 const loadAll=()=>Promise.all(Object.entries(SRC).map(([k,u])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(new Error('image '+k));i.src=u})));
 function tinted(k,color){const id=k+color;if(WHITE[id])return WHITE[id];const c=document.createElement('canvas'),i=IMG[k];c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return WHITE[id]=c}
-const cam={x:0,y:0,shake:0};
+const cam={x:0,y:0,shake:0,sx:0,sy:0,st:0,look:18,floor:0};
 /** draw frame f of sheet k with its feet at world (x,y) */
 function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
   const put=c=>{g.flat=c?g.color(c)[0]:null;g.drawImage(IMG[k],i*G.w,0,G.w,h,-G.cx,-G.cy,G.w,h);g.flat=null};put(flash?color:null);if(over){g.globalAlpha=over;put(overColor)}g.restore()}
@@ -20,7 +20,9 @@ const puff=(x,y,n=5,dir=0)=>{for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y-r
 const number=(x,y,s,c='#ffffff',z=1)=>{x+=rnd(-4,4);for(let k=0;k<4&&nums.some(n=>n.t>.5&&Math.abs(n.x-x)<14&&Math.abs(n.y-y)<8);k++)y-=8;nums.push({x,y,s,c,z,t:.7,vy:-46});return nums.at(-1)};
 /** blows that come by the dozen add up in one number that keeps growing, instead of a heap of small ones */
 const tally=(e,x,y,v,c,z,end='')=>{const n=e.tally;if(n&&n.t>0&&nums.includes(n)){n.sum+=v;n.s=n.sum+end;n.c=c;n.z=z;n.t=.7;n.y=Math.min(n.y,y-6);n.vy=0;return}e.tally=number(x,y-6,v+end,c,z);e.tally.sum=v;e.tally.vy=0};
-function stepFx(dt){parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;if(p.floor&&p.vy>0&&p.y>=p.floor-1){p.y=p.floor-1;p.vy*=-.42;p.vx*=.6}return p.t>0});nums=nums.filter(n=>{n.t-=dt;n.y+=n.vy*dt;n.vy*=.92;return n.t>0});cam.shake=Math.max(0,cam.shake-dt*18)}
+function stepFx(dt){parts=parts.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;if(p.floor&&p.vy>0&&p.y>=p.floor-1){p.y=p.floor-1;p.vy*=-.42;p.vx*=.6}return p.t>0});nums=nums.filter(n=>{n.t-=dt;n.y+=n.vy*dt;n.vy*=.92;return n.t>0})}
+/** a jolt, whole pixels, up and down more than sideways, two at most. Small blows (3.5 and less) do not move the picture; time runs on for it while a blow freezes everything else */
+function stepShake(dt){cam.shake=Math.max(0,cam.shake-dt*22);const a=cam.shake>3?cam.shake>7?2:1:0,i=(cam.st+=dt)*20|0;cam.sy=a*(i%2?1:-1);cam.sx=a>1?(i>>1)%2?1:-1:0}
 function drawFx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}}
 const drawNums=()=>digits.off?0:nums.forEach(n=>digits(n.s,n.x,n.y,n.t<.15?'#8a8494':n.c,n.z));
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],WIPE=[];let wipe=0;

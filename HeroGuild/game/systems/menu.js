@@ -9,10 +9,12 @@ const Opt={def:{mus:8,sfx:8,shake:2,nums:1},get(k){const v=(Save.data.set||{})[k
 Object.assign(UI,{
   /** at: which page to begin with; from the title there is nobody to show yet */
   pause(at='me'){if(this.modal)return;const t=Game.mode==='title';this.sheet(t?'set':at,()=>this.close(),t)},
+  /** out to the main menu. The journey was kept when he came into this room, so "go on" begins the room again */
+  home(){this.close();Town.warp=null;Game.boss=null;Game.phase='idle';Game.stop=0;cam.shake=cam.sx=cam.sy=0;this.title();$('go').focus()},
   settings(){const f=document.activeElement&&document.activeElement.id;this.sheet('set',()=>{this.untitle();if(f&&$(f))$(f).focus()},true)},
   sheet(at,out,title){this.out=out;const T=[...(title?[]:[['me','角色']]),['set','设置'],['keys','操作']],run=Game.mode==='run'&&!Studio.on&&!title;
-    this.open('pause',`<div class="side"><h2>${title?'设置':'暂停'}</h2><nav><button id="back" type="button">${title?'返回':'继续'}</button>${T.map(([k,n])=>`<button type="button" data-p="${k}">${n}</button>`).join('')}${run?'<button id="quit" class="quit" type="button">回协会</button>':''}</nav></div><div class="main" id="pg"></div>`);
-    this.on('back',()=>this.out());this.on('quit',()=>{Game.bank();this.close();Game.camp()});for(const b of $('menu').querySelectorAll('[data-p]')){b.onfocus=()=>this.page(b.dataset.p);b.onclick=()=>{Sound.fx('blip');b.focus();this.page(b.dataset.p);const f=$('pg').querySelector('button');if(f&&!Touch.on)f.focus()}}
+    this.open('pause',`<div class="side"><h2>${title?'设置':'暂停'}</h2><nav><button id="back" type="button">${title?'返回':'继续'}</button>${T.map(([k,n])=>`<button type="button" data-p="${k}">${n}</button>`).join('')}${run?'<button id="quit" class="quit" type="button">回协会</button>':''}${title||Studio.on?'':'<button id="home" type="button">主菜单</button>'}</nav></div><div class="main" id="pg"></div>`);
+    this.on('back',()=>this.out());this.on('home',()=>this.home());this.on('quit',()=>{Game.bank();this.close();Game.camp()});for(const b of $('menu').querySelectorAll('[data-p]')){b.onfocus=()=>this.page(b.dataset.p);b.onclick=()=>{Sound.fx('blip');b.focus();this.page(b.dataset.p);const f=$('pg').querySelector('button');if(f&&!Touch.on)f.focus()}}
     for(const b of $('menu').querySelectorAll('.side button'))b.onmouseenter=()=>b.focus();this.at=null;this.page(at);$('back').focus()},
   page(k){if(this.at===k)return;this.at=k;for(const b of $('menu').querySelectorAll('[data-p]'))b.classList.toggle('in',b.dataset.p===k);const e=$('pg');e.innerHTML=k==='set'?'<div id="opts"></div>':k==='keys'?this.KEYS:this.mine();
     if(k==='set')this.opts();if(k==='me')for(const b of e.querySelectorAll('[data-a]')){b.onfocus=b.onmouseenter=()=>{$('about').innerHTML=this.told[+b.dataset.a]}}},

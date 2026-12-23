@@ -2,13 +2,13 @@
 const GRAV=800;
 const W={room:null,w:0,h:0,ground:[],plats:[],foes:[],shots:[],things:[],zones:[],mirror:false,t:0,lights:[],
   load(id,mirror=false){const R=DATA.rooms[id];if(R.pieces)return this.lay(id,R);Object.assign(this,{room:id,w:R.w,h:R.h,theme:R.theme,mirror,foes:[],shots:[],things:[],zones:[],t:0});
-    this.ground=R.ground.map(([a,b,y])=>mirror?[R.w-b,R.w-a,y]:[a,b,y]).sort((a,b)=>a[0]-b[0]);this.plats=R.platforms.map(([x,y,w])=>({x:mirror?R.w-x-w:x,y,w}));this.tiles=null;this.sails=[];this.lights=(R.lights||[]).map(([x,y,s=1])=>[mirror?R.w-x:x,y,s]);this.traps=[];parts=[];nums=[]},
+    this.ground=R.ground.map(([a,b,y])=>mirror?[R.w-b,R.w-a,y]:[a,b,y]).sort((a,b)=>a[0]-b[0]);this.plats=R.platforms.map(([x,y,w])=>({x:mirror?R.w-x-w:x,y,w}));this.tiles=null;this.sails=[];this.lights=(R.lights||[]).map(([x,y,s=1])=>[mirror?R.w-x:x,y,s]);parts=[];nums=[]},
   /** a room made of pieces: some are drawn, shuffled, each turned either way; never the same row twice running */
   laid:{},
   lay(id,R){const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},must=R.must||[];let row,key;
     do{const rest=mix(Object.keys(R.pieces).filter(k=>!must.includes(k)));row=mix([...must,...rest].slice(0,R.take)).map(k=>({k,flip:Math.random()<.5}));key=row.map(t=>t.k).join()}while(key===this.laid[id]);this.laid[id]=key;
     const S=R.piece,U=R.up||0;Object.assign(this,{room:id,w:S*row.length,h:R.h,theme:R.theme,mirror:false,foes:[],shots:[],things:[],zones:[],t:0,ground:[],plats:[],sails:[],lights:[]});this.tiles=row.map((t,i)=>({...t,x:i*S,w:S,im:`pc_${id}_${t.k}`}));
-    for(const t of this.tiles){const p=R.pieces[t.k],X=(x,w=0)=>t.x+(t.flip?S-x-w:x);this.ground.push(...p.ground.map(([a,b,y])=>[X(a,b-a),X(a,b-a)+b-a,y+U]).sort((a,b)=>a[0]-b[0]));this.plats.push(...p.platforms.map(([x,y,w])=>({x:X(x,w),y:y+U,w})));for(const[x,y,s=1]of p.lights||[])this.lights.push([X(x),y+U,s]);if(p.sails)this.sails.push([X(p.sails[0]),p.sails[1]+U])}Traps.lay(this.tiles,R);
+    for(const t of this.tiles){const p=R.pieces[t.k],X=(x,w=0)=>t.x+(t.flip?S-x-w:x);this.ground.push(...p.ground.map(([a,b,y])=>[X(a,b-a),X(a,b-a)+b-a,y+U]).sort((a,b)=>a[0]-b[0]));this.plats.push(...p.platforms.map(([x,y,w])=>({x:X(x,w),y:y+U,w})));for(const[x,y,s=1]of p.lights||[])this.lights.push([X(x),y+U,s]);if(p.sails)this.sails.push([X(p.sails[0]),p.sails[1]+U])}
     parts=[];nums=[]},
   groundAt(x){for(const s of this.ground)if(x<s[1])return s[2];return this.ground.at(-1)[2]}};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
