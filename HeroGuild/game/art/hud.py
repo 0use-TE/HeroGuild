@@ -217,5 +217,51 @@ def logo():
     for x,y in M:
         t=(y-y0)/(y1-y0);tl=(x,y-1) not in M or (x-1,y) not in M;br=(x,y+1) not in M;d=((x+y)%2)*.05;q[x,y]=hx('ffffff' if tl and t<.75 else '8a5424' if br else 'fff0b0' if t+d<.3 else 'f4cc64' if t+d<.55 else 'd89c40' if t+d<.8 else 'b06c30')
     return im
+def touch():
+    """the buttons under the thumbs: round gold rims over dark iron, and on each a thing instead of a word"""
+    O={}
+    def plate(n,c0,c1,rim=GOLD):
+        I=Ic(n);c=n/2;I.part(disc(c,c,c-1),rim);I.part(disc(c,c,c-3.2),IRON,False);I.part(disc(c,c,c-4.6),(INK,)*5,False);b=backdrop(n,c0,c1);q=b.load();w=I.im.load()
+        for x in range(n):
+            for y in range(n):
+                if math.hypot(x+.5-c,y+.5-c)<c-5.4: w[x,y]=q[x,y]
+        return I.im
+    def mk(k,n,c0,c1,fn,s=1.,rim=GOLD): a=Ic(round(24*s),k=s);fn(a);b=plate(n,c0,c1,rim);b.alpha_composite(a.im,((n-a.n)//2,(n-a.n)//2));O["tc_"+k]=b
+    sword=lambda I:(I.part(poly((20.4,.8),(23.2,3.6),(23,5.4),(10.4,17.4),(6.6,13.6),(18.6,1)),STEEL),I.part(line([(19.6,4.4),(9.6,14.4)],1),('6cb4f4',)*5,False),I.part(poly((3.4,11),(5.6,8.8),(15.2,18.4),(13,20.6)),GOLD),I.part(line([(7.4,16.6),(3,21)],3),WOOD),I.part(disc(2.7,21.3,2.2),RED))
+    mk("attack",50,'a83c44','3c1024',sword,1.25)
+    boot=lambda I:(I.part(poly((8,3),(16,3),(16,12),(22,15.4),(22.6,19.6),(8,19.6)),WOOD),I.part(poly((7,2),(17,2),(17,5.6),(7,5.6)),GOLD),I.part(poly((7.4,18.6),(23,18.6),(23,21.4),(7.4,21.4)),IRON),I.part(poly((9.6,8),(1,5),(3,9),(.8,10.4),(4,12.4),(3.4,14.6),(10,14)),('ffffff','f0f4fa','c4d4e6','8ca4c0','4c6080')))
+    mk("jump",40,'4c7c54','14281c',boot,1.05)
+    mk("dash",40,'34689c','101c3c',lambda I:(I.part(line([(1,7),(8,7)],1.8),BLUE,False),I.part(line([(0,12),(7,12)],1.8),BLUE,False),I.part(line([(1,17),(8,17)],1.8),BLUE,False),I.part(poly((6.6,3),(10.4,3),(16.4,12),(10.4,21),(6.6,21),(11.6,12)),BLUE),I.part(poly((13.6,3),(17.4,3),(23.4,12),(17.4,21),(13.6,21),(18.6,12)),STEEL)),1.05)
+    SKIN=('fff0dc','f4d0ac','dca47c','a86c50','683c34');AM=('c07c34','4a2410')
+    mk("hand",40,*AM,lambda I:(I.part(poly((7,10),(7,3.4),(9.6,3.4),(10,9),(10.4,1.6),(13,1.6),(13.2,9),(13.8,2.4),(16.4,2.4),(16.4,9.6),(17.2,5),(19.6,5),(19.6,14),(17.6,18.6),(8.6,18.6),(2.4,12.4),(4,10.4)),SKIN),I.part(poly((7.4,18),(18.6,18),(19.4,23),(6.6,23)),BLUE)),1.05)
+    mk("door",40,*AM,lambda I:(I.part(poly((4,23),(4,8),(8,2.4),(16,2.4),(20,8),(20,23)),STEEL),I.part(poly((7,23),(7,9.4),(9.6,5.6),(14.4,5.6),(17,9.4),(17,23)),WOOD),I.part(line([(12,7),(12,22)],.9),('301a16',)*5,False),I.part(disc(14.8,15,1.3),GOLD,False)),1.05)
+    mk("talk",40,*AM,lambda I:(I.part(poly((4,3),(20,3),(22.6,5.6),(22.6,14),(20,16.6),(12.6,16.6),(6.6,22.4),(7.4,16.6),(4,16.6),(1.4,14),(1.4,5.6)),('ffffff','fffaf0','ece0cc','c4b49c','6c5c50')),[I.part(disc(x,10,1.5),(INK,)*5,False) for x in(7,12,17)]),1.05)
+    mk("warp",40,'3c78b0','10203c',lambda I:(I.part(disc(12,18.4,10.4,0,3.6),STEEL),I.part(disc(12,18,6.6,0,1.9),BLUE,False),I.part(poly((12,.8),(16.6,6.4),(12,14.6),(7.4,6.4)),BLUE)),1.05)
+    mk("break",34,'7c4ca0','20103c',lambda I:(I.part(poly((9,6),(15,9),(16,17),(10,23),(3,18),(3,10)),BLUE),I.part(poly((9.6,6),(8,12),(11,15),(8.6,22),(10,22),(12.6,15),(9.8,12)),(INK,)*5,False),I.part(line([(23,17),(15.4,6)],2.2),WOOD),I.part(poly((8.6,4.6),(16.6,.6),(20,6.4),(12,10)),STEEL)),.95)
+    # an open rim for what changes: the skills, the thing in the belt, the partner
+    for k,n,r in(("rim",38,GOLD),("rim2",32,('d4e0ea','94a8bc','68788c','3c4858','20283a'))):
+        I=Ic(n);I.part(disc(n/2,n/2,n/2-1),r);I.part(disc(n/2,n/2,n/2-3.2),IRON,False);I.part(disc(n/2,n/2,n/2-4.4),(INK,)*5,False);w=I.im.load()
+        for x in range(n):
+            for y in range(n):
+                if math.hypot(x+.5-n/2,y+.5-n/2)<n/2-5.4: w[x,y]=(0,0,0,0)
+        O["tc_"+k]=I.im
+    a=Ic(14);a.part(poly((1,5),(5,1),(5,3.6),(12,3.6),(12,6.2),(1,6.2)),STEEL);a.part(poly((13,9),(9,13),(9,10.4),(2,10.4),(2,7.8),(13,7.8)),GOLD);O["tc_turn"]=a.im
+    # the stick: a compass plate with four notches, and a knob to push about
+    n=76;I=Ic(n);c=n/2;I.part(disc(c,c,c-1,3.4),GOLD);I.part(disc(c,c,c-4.4,1.6),IRON,False);w=I.im.load();b=backdrop(n,'3c3452','141020').load()
+    for x in range(n):
+        for y in range(n):
+            if math.hypot(x+.5-c,y+.5-c)<c-6: w[x,y]=b[x,y][:3]+(150,)
+    for u,v in((0,-1),(1,0),(0,1),(-1,0)): I.part(poly((c+u*29,c+v*29),(c+u*23-v*5,c+v*23+u*5),(c+u*23+v*5,c+v*23-u*5)),GOLD)
+    O["tc_stick"]=I.im
+    n=34;I=Ic(n);I.part(disc(17,17,16),GOLD);I.part(disc(17,17,13.4),IRON);I.part(poly((17,8),(24,17),(17,26),(10,17)),GOLD);I.part(poly((17,11.6),(21.2,17),(17,22.4),(12.8,17)),BLUE,False);O["tc_knob"]=I.im
+    # the two in the corner
+    def corner(k,fn):
+        n=28;I=Ic(n);I.part(poly((3,1),(25,1),(27,3),(27,25),(25,27),(3,27),(1,25),(1,3)),GOLD);I.part(poly((3.4,3),(24.6,3),(25,24.6),(24.6,25),(3,25)),('3c3452','342c4a','2c2440','241c34','1a1428'),False);fn(I);O["tc_"+k]=I.im
+    CR=('ffffff','fff6dc','f0dcac','c49c64','74502c')
+    corner("pause",lambda I:[I.part(poly((x,7.6),(x+4,7.6),(x+4,20.4),(x,20.4)),CR) for x in(8,16)])
+    L=lambda x,y,u,v:poly((x,y),(x+5.4*u,y),(x+5.4*u,y+2.4*v),(x+2.4*u,y+2.4*v),(x+2.4*u,y+5.4*v),(x,y+5.4*v))
+    corner("full",lambda I:[I.part(L(14+u*8,14+v*8,-u,-v),CR) for u in(-1,1) for v in(-1,1)])
+    corner("unfull",lambda I:[I.part(L(14+u*2,14+v*2,u,v),CR) for u in(-1,1) for v in(-1,1)])
+    return O
 def everything(here):
-    O={};O.update(skills());O.update(items(json.load(open(here+"/../data/items.json",encoding="utf8"))["tags"]));O.update(small());O.update(tools());O["ui_logo"]=logo();return O
+    O={};O.update(skills());O.update(items(json.load(open(here+"/../data/items.json",encoding="utf8"))["tags"]));O.update(small());O.update(tools());O.update(touch());O["ui_logo"]=logo();return O

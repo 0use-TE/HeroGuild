@@ -58,9 +58,10 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(free&&!locked){
     if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};P.charges--;P.recharge=0;P.inv=Math.max(P.inv,.24);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail()}
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
-    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1))){if(mv)P.dir=mv;useSkill(i)}}
+    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1),.22)){if(mv)P.dir=mv;useSkill(i)}}
   P.coyote=P.on?.09:P.coyote-dt;if(P.on)P.air=1;
-  if(free&&(!P.act||P.act.kind==='combo')&&Input.hit('jump')){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
+  // a press that cannot be answered yet is left waiting, so one made just before landing still jumps
+  if(free&&(!P.act||P.act.kind==='combo')&&(P.coyote>0||P.air>0)&&Input.hit('jump',.15)){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
     else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second){P.air--;puff(P.x,P.y,4)}else puff(P.x,P.y,3);endAct();P.dash=null;P.vy=second?-240:-268;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}
   if(P.vy<-90&&!Input.held('jump')&&!P.act&&!P.push)P.vy+=900*dt;
   if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;if(!Feel.chop()){begin(C[P.step%C.length],'combo');P.act.last=P.step%C.length===C.length-1;P.step=(P.step+1)%C.length;P.comboT=.75}}

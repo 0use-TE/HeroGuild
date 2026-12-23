@@ -52,6 +52,8 @@ def blink(F):
     still=F[6].load();stars=[]
     for f in F[8:13]:
         q=f.load();P={(x,y):q[x,y] for x in range(100) for y in range(100) if q[x,y][3] and q[x,y]!=still[x,y]};stars.append(P)
+    # by the last frame he has already begun to move, so there the whole of him is left out, not only what stood still
+    a,b,c,d=F[6].getbbox();stars[-1]={(x,y):v for (x,y),v in stars[-1].items() if not(a-6<=x<=c+6 and b-4<=y<=d+4)}
     B=[p for p in stars[2] if p[0]<70 and stars[2][p]==(255,255,255,255)];cx=round(sum(x for x,_ in B)/len(B));cy=round(sum(y for _,y in B)/len(B));out=[]
     for P in stars:
         o=Image.new("RGBA",(100,100))
@@ -150,13 +152,16 @@ def sheets(ROOT):
                 q[x*2,y*2]=a;q[x*2+1,y*2]=b2;q[x*2,y*2+1]=c;q[x*2+1,y*2+1]=f
         return o
     for a in("Idle","Walk","Hurt","Death","Attack01","Attack02","Attack03"):
-        F=[]
+        F=[];last=None
         for f in cut(b("Elite Orc",a)):
             q=f.load();cloak=Image.new("RGBA",f.size);G=[(x,y) for y in range(100) for x in range(100) if q[x,y]==hx('7d984b')]
             for y in range(100):
                 for x in range(100): q[x,y]=GM.get(q[x,y],q[x,y])
-            if G and a!="Death":
-                x0=round(sum(x for x,_ in G)/len(G))-9;y0=min(y for _,y in G)+4
+            # painted red by a blow or falling over, he keeps the cloak he had: it goes down with his shoulders
+            top=f.getbbox()[1];at=last
+            if G and(a!="Death" or not last): x0=round(sum(x for x,_ in G)/len(G))-9;y0=min(y for _,y in G)+4;at=last=(x0,y0,top)
+            if at:
+                x0,y0=at[0]+(7 if a=="Death" and len(F)>1 else 0),min(52,at[1]+(max(0,len(F)-1)*4 if a=="Death" else 0))
                 for j in range(min(11,57-y0)):
                     w=4+j*2//5;
                     for i in range(-w,2): cloak.putpixel((x0+i+2,y0+j),hx('000000') if i==-w or j==10 or y0+j==56 else hx('6c2450' if (i+j//4)%4==0 else '9c3870' if i>-w+2 else 'c45a90'))

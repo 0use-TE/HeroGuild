@@ -66,6 +66,26 @@ def room(R):
     for x in range(W): d=2+int(q.integers(0,3))+(x%7==0);p.r(x,g,1,d,'gold',3.5+q.uniform(-.7,.7));p.r(x,g,1,1,'gold',4.8+q.uniform(-.5,.5));(p.r(x,g-int(q.integers(1,3)),int(q.integers(1,5)),1,'gold',4.4) if q.random()<.16 else None)
     for x,y in R["glow"]: goo(p,x,g,int(15+x%5),q)
     im=p.bake(L,-.45,DUSK,(1.22,1.0,.78),4);back.alpha_composite(im);return back
+def floor():
+    """the same field seen from above, once its ground has been broken open: rows of flattened straw running to the back, and the hollow he left where he came down"""
+    W,H=460,92;p=Flat(W,H,61);X,Y=p.X,p.Y;q=p.q;S=1+(Y-32)*.0035;U=(X-230)/S;p.put(p.box(0,0,W,H),'earth',3.3);p.t+=np.sin(U/23.+np.sin(Y/9.)*.8)*.45-np.clip((Y-56)/30.,0,1)*.9
+    p.add(np.abs(((U+3*np.sin(Y/7.))%26)-13)>12.2,-.7)                                       # old furrows, all running to the same point
+    for _ in range(1500):                                                                    # straw, short at the back and longer near the lens, thinner in the middle
+        x,y=int(q.integers(0,W)),int(q.integers(0,H));d=np.hypot((x-230)/100.,(y-34)/30.)
+        if d<.75 and q.random()<.86 or q.random()<.25: continue
+        l=int(2+y/18+q.integers(0,3));a=q.uniform(-.35,.35);p.put(p.line([(x,y),(x+l,y+l*a)],1),'gold',3.1+q.uniform(-.9,1.2))
+    for i in range(26):                                                                      # clumps still holding together
+        x,y=int(q.integers(0,W)),int(q.integers(4,H));d=np.hypot((x-230)/110.,(y-34)/32.)
+        if d>1: k=p.ell(x,y,5+y/14,1.6+y/40);p.put(k,'gold',2.7);p.put(p.ell(x-1,y-1,4+y/18,.8+y/60),'gold',4.2)
+    c=(230,34);k=p.ell(*c,62,19);p.add(p.ell(c[0],c[1],70,23)&~k,.8);p.put(k,'earth',2.1);p.add(p.ell(c[0],c[1]+3,56,15),-.5);p.add(k&~p.ell(c[0],c[1]-2,60,18),.9)
+    for i in range(11):                                                                      # cracks from the middle outwards
+        a=i*.571+q.uniform(-.15,.15);x,y=c[0]+np.cos(a)*30,c[1]+np.sin(a)*9;P=[(x,y)]
+        for j in range(4): a+=q.uniform(-.28,.28);x+=np.cos(a)*q.uniform(16,30);y+=np.sin(a)*q.uniform(6,11);P.append((x,y))
+        for u,v in zip(P,P[1:]): p.put(p.line([u,v],1),'dark',.8);p.put(p.line([(u[0],u[1]+1),(v[0],v[1]+1)],1),'earth',4.3)
+    for _ in range(26): x,y=int(q.integers(0,W)),int(q.integers(5,H-4));p.put(p.ell(x,y,1.6+y/34,1+y/60),'stone',2.8,True)
+    for x,y,w in((96,20,17),(372,60,22),(330,14,12)): p.put(p.ell(x,y,w,w*.3),'green',3.2,True);p.put(p.ell(x-1,y-1,w*.72,w*.17),'green',5.2)
+    for x in range(W): d=1+int(q.integers(0,3));p.r(x,0,1,d,'gold',3.6+q.uniform(-.7,.9))
+    return p.bake([(230,40,220,.45,1)],-.45,DUSK,(1.22,1.0,.78),4)
 def front():
     p=Flat(700,180,44);q=p.q
     for x in range(0,700):
@@ -77,4 +97,4 @@ def front():
     a=np.array(p.bake());m=a[...,3]>0;a[m,:3]=hx("140e20");return Image.fromarray(a)
 def everything():
     R=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"))["slime"]
-    return dict(bg_field_0=sky(),bg_field_1=far(),bg_field_2=mid(),bg_field_3=near(),room_slime=room(R),fg_field=front())
+    return dict(bg_field_0=sky(),bg_field_1=far(),bg_field_2=mid(),bg_field_3=near(),room_slime=room(R),floor_slime=floor(),fg_field=front())

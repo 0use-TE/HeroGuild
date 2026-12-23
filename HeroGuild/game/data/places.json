@@ -9,7 +9,7 @@
   "ring": [532, 152],
   "music": "calm",
   "doors": [
-   {"x": 29, "y": 116, "to": "ways", "at": "hall", "name": "大门", "say": "到镇上去", "mark": 66}
+   {"x": 29, "y": 116, "to": "street", "at": "hall", "name": "大门", "say": "到镇上去", "mark": 66}
   ],
   "props": [
    {"k": "counter", "x": 452, "y": 128, "hw": 57, "hd": 5, "h": 10, "d": 5, "lit": 1},
@@ -87,7 +87,7 @@
   "start": [38, 122],
   "music": "calm",
   "doors": [
-   {"x": 36, "y": 116, "to": "ways", "at": "smithy", "name": "门口", "say": "出门", "mark": 72}
+   {"x": 36, "y": 116, "to": "street", "at": "smithy", "name": "门口", "say": "回到街上", "mark": 72}
   ],
   "props": [
    {"k": "coal", "x": 92, "y": 121, "hw": 14, "hd": 4},
@@ -107,7 +107,7 @@
   "start": [38, 122],
   "music": "calm",
   "doors": [
-   {"x": 36, "y": 116, "to": "ways", "at": "shrine", "name": "门口", "say": "出门", "mark": 72}
+   {"x": 36, "y": 116, "to": "street", "at": "shrine", "name": "门口", "say": "回到街上", "mark": 72}
   ],
   "props": [
    {"k": "altar", "x": 198, "y": 141, "hw": 33, "hd": 6},
@@ -126,7 +126,7 @@
   "start": [38, 122],
   "music": "calm",
   "doors": [
-   {"x": 36, "y": 116, "to": "ways", "at": "alchemy", "name": "门口", "say": "出门", "mark": 72}
+   {"x": 36, "y": 116, "to": "street", "at": "alchemy", "name": "门口", "say": "回到街上", "mark": 72}
   ],
   "props": [
    {"k": "acounter", "x": 142, "y": 134, "hw": 32, "hd": 5, "h": 10, "d": 5, "lit": 1},

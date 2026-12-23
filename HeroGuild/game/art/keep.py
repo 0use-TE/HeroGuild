@@ -118,16 +118,16 @@ def star(big):
             if k<2: o[np.hypot(X,Y)<(8 if big else 3)*g*(1-.4*k)]=hx(BLUE[n])+(255,)
         F.append(Image.fromarray(o))
     return strip(F)
-def slam():
-    """the ground bursts upward on both sides"""
-    F=[];q=np.random.default_rng(9);A=[(i*7-56+q.integers(-2,3),q.uniform(.5,1)) for i in range(17)]
+def slam(s=1.,tall=1.):
+    """the ground bursts upward on both sides; s is how far out, tall how high"""
+    F=[];q=np.random.default_rng(9);A=[(i*7-56+q.integers(-2,3),q.uniform(.5,1)) for i in range(17)] if s==1 else [(i*4-round(56*s)+q.integers(-1,2),q.uniform(.55,1)) for i in range(round(112*s/4)+1)]
     for k,(w,h) in enumerate(((.4,.7),(.75,1),(1,.7),(1.1,.36),(1.15,.14))):
         o=np.zeros((160,160,4),np.uint8);Y,X=np.mgrid[0:160,0:160].astype(float);X-=80;Y=96-Y
         for n,g in((2,1.35),(0,.85)):
             for x,l in A:
-                if abs(x)>62*w: continue
-                H=40*h*l*(1-abs(x)/80)*(1 if n else .8);c=x+Y*x/60;o[(Y>=0)&(Y<H)&(abs(X-c)<=3.4*g*(1-Y/H))]=hx(BLUE[n])+(255,)
-            if k<3: o[(abs(X)<66*w)&(Y>=0)&(Y<(3 if n else 2))]=hx(BLUE[n])+(255,)
+                if abs(x)>62*w*s: continue
+                H=40*tall*h*l*(1-abs(x)/(80*s))*(1 if n else .8);c=x+Y*x/(60*s);o[(Y>=0)&(Y<H)&(abs(X-c)<=3.4*(1 if s==1 else .7)*g*(1-Y/H))]=hx(BLUE[n])+(255,)
+            if k<3: o[(abs(X)<66*w*s)&(Y>=0)&(Y<(3 if n else 2))]=hx(BLUE[n])+(255,)
         F.append(Image.fromarray(o))
     return strip(F)
 def glow(c,r):
@@ -135,7 +135,7 @@ def glow(c,r):
     for q,a in((1,16),(.78,34),(.55,56),(.32,84)): o[d<q,3]=a
     return Image.fromarray(o)
 def effects():
-    return dict(fxb_star=star(0),fxb_burst=star(1),fxb_slam=slam(),fx_glow_w=glow("ff9a4c",60),fx_glow_c=glow("6cb4ff",52),fx_glow_g=glow("a0c537",40))
+    return dict(fxb_star=star(0),fxb_burst=star(1),fxb_slam=slam(),fxb_chop=slam(.4,.6),fx_glow_w=glow("ff9a4c",60),fx_glow_c=glow("6cb4ff",52),fx_glow_g=glow("a0c537",40))
 def everything(ROOT):
     R=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"))["keep"]
     return dict(bg_keep_0=sky(),bg_keep_1=far(),bg_keep_2=mid(),bg_keep_3=near(),room_keep=room(R),fg_keep=front(),**effects(),**bones(ROOT))

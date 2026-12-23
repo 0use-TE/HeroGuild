@@ -6,11 +6,8 @@ const Town={offers:[],lesson:null,
   music(){Sound.play(W.room==='hall'&&!Save.data.quiet?'tavern':'calm')},
   hall(){this.place('hall')},
   /** doors: `to` is a place, "street" (then `from` says whose door you come out of), "yard" or "out" of town */
-  go(to,from){if(to==='out')return Game.next('gear');if(to==='ways')return UI.ways(from);Sound.fx('door');if(W.room==='yard')this.leaveYard();
+  go(to,from){if(to==='out')return Game.next('gear');Sound.fx('door');if(W.room==='yard')this.leaveYard();
     if(to==='yard')this.yard();else if(to==='street'){const d=DATA.places.town.doors.find(d=>d.to===from);this.place('town',d.x,d.y+5)}else if(to==='hall')this.place('hall',31,122);else this.place(to);UI.fade()},
-  /** from any door straight to any other; the grocer and the fortune teller have no room of their own, so he comes out beside them */
-  WAYS:[['hall','冒险家协会','接委托，从石阵出发'],['alchemy','炼金店','永久强化'],['smithy','铁匠铺','修好旧饰品'],['grocer','杂货店','买道具，选一件带上'],['shrine','英灵祭坛','换出战的英灵'],['yard','训练场','练招式，学躲闪'],['fortune','占卜帐篷','抽一张牌，管这一趟'],['street','到街上走走','']],
-  to(id,from){if(id==='street')return this.go('street',from);if(id==='hall'){Sound.fx('door');if(W.room==='yard')this.leaveYard();this.place('hall');return UI.fade()}if(id==='grocer'||id==='fortune'){Sound.fx('door');if(W.room==='yard')this.leaveYard();this.place('town',id==='grocer'?690:985,130);return UI.fade()}this.go(id)},
   // ---- the ring of stones in the hall: he steps on it, turns to light, and is on the plain
   warp:null,
   leave(){if(this.warp)return;this.warp={t:0};Input.clear();P.vx=P.vy=0;P.dash=null;P.trail=[];P.moving=false;Sound.fx('rise')},
@@ -19,7 +16,7 @@ const Town={offers:[],lesson:null,
   arrive(){const x=P.x,y=P.y;spark(x,y-10,26,['#ffffff','#a8dcff','#54a5f4'],120,.6,60);W.zones.push({t:0,life:.55,draw(z){const u=1-z.t/.55,w=Math.round(13*u);for(const[c,k,a]of[['#54a5f4',1,.35],['#a8dcff',.6,.5],['#ffffff',.25,.8]]){g.globalAlpha=a*u;g.fillStyle=c;const m=Math.max(1,Math.round(w*k));g.fillRect(Math.round(x)-m,0,m*2,Math.round(y))}g.globalAlpha=1}})},
   // ---- training yard: the real fight controls, nothing can go wrong
   yard(){this.team=P.spirits.map(s=>({...s}));this.lesson=null;W.load('yard');Game.enter(40);for(const[id,x]of[['dummy',218],['dummy',312],['dummy2',364]]){const e=spawn(id,x,150,{home:x});e.born=1;e.max=e.hp=9999}parts=[];
-    const n=NPCS().find(n=>n.id==='trainer');W.things.push({x:20,y:150,r:14,draw(){arrowMark(20,104)},label:()=>['出口','出门'],use:()=>this.go('ways','yard')},
+    const n=NPCS().find(n=>n.id==='trainer');W.things.push({way:true,x:20,y:150,r:14,draw(){arrowMark(20,104)},label:()=>['出口','回到街上'],use:()=>this.go('street','yard')},
       {x:n.x,y:150,r:15,draw(){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(n.x-8,150,16,2);sprite('trainer_idle',(W.t*7|0)%6,n.x,151,{flip:P.x<n.x});bubble(n.x,118,'…',1)},label:()=>[n.name,'交谈、请教'],use:()=>UI.talk(n)},
       {x:178,y:150,r:18,draw(){},label:()=>['兵器架','换英灵练手'],use:()=>UI.trial()})},
   leaveYard(){P.spirits=this.team;if(Game.run.tool)Game.run.tool.cd=0;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},

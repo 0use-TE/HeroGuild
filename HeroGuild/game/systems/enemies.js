@@ -11,11 +11,11 @@ function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false}={}){if(e.hp
   if(e.hp>0&&(iron&&brk||e.d.boss&&!open&&e.guard>=100))crack(e);
   if(!e.d.boss&&!dot){const set=e.act&&e.act.i>=1;if(!e.d.dummy&&!iron&&(kb>=170||!set&&!(e.poise>0))){e.act=null;e.stun=Math.max(e.stun,.24);if((e.combo=(e.combo||0)+1)>=3){e.combo=0;e.poise=1.1}}e.kick={vx:dir*kb*(iron?.35:1),t:.12};if(e.d.brain==='fly')e.vy=-40}
   if(e.hp<=0){if(e.d.rage&&!e.raged)return Crown.fall(e);e.hp=0;e.act=null;e.dead=0;e.vx=0;if(e.burn>0&&ST.has('lava')){spark(e.x,e.y-8,30,['#ffd070','#f0803c','#a83c28'],160,.4,0,2);Sound.fx('boom');for(const f of [...W.foes])if(f!==e&&f.hp>0&&Math.hypot(f.x-e.x,f.y-e.y)<50)hurtFoe(f,25,{kb:120,dir:sign(f.x-e.x),by:'left',fire:true})}Game.killed(e)}
-  if(!dot)Feel.struck(e,dir,kb,by)}
+  if(e.d.boss)Heart.boss(e);if(!dot)Feel.struck(e,dir,kb,by)}
 /** armour bursts, or a boss loses his footing: for a moment he does nothing and takes more */
-function crack(e){e.broken=e.d.boss?2.6:2.4;e.brokenMax=e.broken;e.guard=0;e.act=null;e.warn=0;e.vx=0;e.stun=e.d.boss?0:1.3;if(e.d.boss)e.st=null;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.13);shake(6);Sound.fx('glass');Sound.fx('parry');const y=e.y+(e.d.body[1])/2;spark(e.x,y,34,['#ffffff','#c8d4e0','#ffd860'],190,.55,320,2);W.zones.push({t:0,life:.25,draw(q){const r=q.t/.25;g.globalAlpha=1-r;dotRing(e.x,y,10+r*46,'#ffd860',40,.8);g.globalAlpha=1}});if(ST.has('judge'))healHero(8)}
-const near=(e,r)=>Math.abs(P.x-e.x)<r&&Math.abs(P.y-e.y)<30;
-const strike=(e,b,dmg=e.d.dmg)=>{Studio.mark(boxOf(e,b),'#ff6060');if(overlap(boxOf(e,b),P.box()))hurtHero(dmg,sign(P.x-e.x)||e.dir,e)};
+function crack(e){e.broken=e.d.boss?2.6:2.4;e.brokenMax=e.broken;e.guard=0;e.act=null;e.warn=0;e.vx=0;e.stun=e.d.boss?0:1.3;if(e.d.boss)e.st=null;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.13);shake(6);Sound.fx('glass');Sound.fx('parry');const y=e.y+(e.d.body[1])/2;spark(e.x,y,34,['#ffffff','#c8d4e0','#ffd860'],190,.55,320,2);W.zones.push({t:0,life:.25,draw(q){const r=q.t/.25;g.globalAlpha=1-r;dotRing(e.x,y,10+r*46,'#ffd860',40,.8);g.globalAlpha=1}});if(ST.has('judge'))Heart.drop(e.x,e.y-20,8,e.dz)}
+const near=(e,r)=>!View.off(e,P,10)&&Math.abs(P.x-e.x)<r&&Math.abs(P.y-e.y)<30;
+const strike=(e,b,dmg=e.d.dmg)=>{Studio.mark(boxOf(e,b),'#ff6060');if(!View.off(e,P,13)&&overlap(boxOf(e,b),P.box()))hurtHero(dmg,sign(P.x-e.x)||e.dir,e)};
 function startAttack(e){const A=e.d.attack;e.dir=sign(P.x-e.x);e.act={A,i:0,t:0,name:A.anim};e.cd=A.cd*rnd(.8,1.3);e.vx=0;e.warn=.35}
 function stepAttack(e,dt){const a=e.act,A=a.A;a.t+=dt*1000;if(e.d.brain==='archer')aimBow(e);else if(e.d.brain==='slinger')throwStone(e);if(a.t<A.ms[a.i])return;a.t=0;a.i++;if(a.i===A.hit){e.kick={vx:e.dir*A.lunge,t:.13};if(e.d.brain==='fly')e.vy=30;Sound.fx('swing');strike(e,A.box)}else if(a.i===A.hit+1&&!P.dead)strike(e,A.box);if(a.i>=A.ms.length)e.act=null}
 const BRAIN={

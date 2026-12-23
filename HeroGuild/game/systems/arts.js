@@ -3,10 +3,10 @@ const MARK='flurry';   // blows that come by the dozen: each counts for little w
 HASTE[MARK]=.15;
 /** a blade of light, thick in the middle, drawn in the three tones of the swordsman's own sheet */
 function streak(x,y,L,h,dir,a=1){g.globalAlpha=a;for(const[c,q,l]of[['#54a5f4',1,1],['#add8ef',.75,.9],['#ffffff',.45,.8]]){g.fillStyle=c;const H=Math.max(1,h*q);for(let j=-Math.floor(H);j<=Math.floor(H);j++){const w=Math.round(L*l*(1-Math.abs(j)/(H+1))**.7),o=Math.round((L-w)*.62);g.fillRect(Math.round(dir>0?x+o:x-o-w),Math.round(y+j),w,1)}}g.globalAlpha=1}
-const caught=B=>W.foes.filter(f=>f.hp>0&&overlap(B,boxOf(f,f.d.body)));
+const caught=B=>W.foes.filter(f=>f.hp>0&&!f.gone&&!View.miss(f,26)&&overlap(B,boxOf(f,f.d.body)));
 const reach=(p,b)=>p.dir>0?[p.x+b[0],p.y+b[1],p.x+b[2],p.y+b[3]]:[p.x-b[2],p.y+b[1],p.x-b[0],p.y+b[3]];
 /** the scene goes dark behind the fighters for a moment */
-const hush=(t,a)=>W.zones.push({t:0,life:t,back:true,draw(z){g.globalAlpha=a*Math.min(1,z.t/.08,(t-z.t)/.12);g.fillStyle='#0a0c20';g.fillRect(Math.round(cam.x),Math.round(cam.y),VW,VH);g.globalAlpha=1}});
+const hush=(t,a)=>W.zones.push({t:0,life:t,back:true,full:true,draw(z){g.globalAlpha=a*Math.min(1,z.t/.08,(t-z.t)/.12);g.fillStyle='#0a0c20';g.fillRect(Math.round(cam.x),Math.round(cam.y),VW,VH);g.globalAlpha=1}});
 // ---- the swordsman's idea: cuts that stay on an enemy (three at most, for a while) until something opens them. They stay when he steps back, too
 const CUTS={max:3,keep:8};
 const cutsOn=e=>e.hp>0&&e.cuts&&W.t-e.cutAt<CUTS.keep?e.cuts:0;
