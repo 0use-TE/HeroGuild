@@ -43,6 +43,8 @@ function gash(x,y,L,a,h=2){const c=Math.cos(a),n=Math.sin(a);W.zones.push({t:0,l
 /** the lines somebody leaves behind who has just been thrown */
 function wake(f,life){const T=[];W.zones.push({t:0,life,back:true,step(){T.push([f.x,f.y-9]);if(T.length>14)T.shift()},draw(z){const k=1-z.t/life;for(const[o,c]of[[-7,'#c9d5d9'],[-1,'#ffffff'],[0,'#ffffff'],[6,'#c9d5d9']])for(let i=1;i<T.length;i++){const[x0,y0]=T[i-1],[x1,y1]=T[i],n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))),up=Math.abs(y1-y0)>Math.abs(x1-x0);if(i/T.length<1-k)continue;g.fillStyle=c;for(let j=0;j<n;j++)g.fillRect(Math.round(lerp(x0,x1,j/n)+(up?o:0)),Math.round(lerp(y0,y1,j/n)+(up?0:o)),1,1)}}})}
 /** the soldier's sword while it is out of his hand: it flies off, stays turning at the farthest enemy on its way, and comes back when he calls it or when it has turned long enough. P.blade is the sword; without it he cannot strike */
+/** how far a blow was drawn back before he let go: 0 for a quick press, 1 when the blade had lit up */
+const pulled=p=>{const a=p.act;return a.full?1:clamp((a.pull-.15)/(a.def.full-.15),0,.95)};
 const Blade={
   go(p,e,k){const D=caught(reach(p,[4,-28,e.far+12,4])).map(f=>(f.x-p.x)*p.dir),b=p.blade={e,k,x:p.x+p.dir*12,y:p.y-11,dir:p.dir,from:p.x,st:'out',v:430,t:0,a:0,far:D.length?clamp(Math.max(...D)+4,30,e.far):e.far,hit:new Set,tick:0,slot:p.cur};Sound.fx('slash');Sound.fx('dash');
     W.zones.push({t:0,life:99,step:(z,dt)=>{if(P.blade!==b){z.t=99;return}z.ox=b.x;this.step(b,dt)},draw:z=>P.blade===b&&this.draw(b)})},
@@ -54,7 +56,7 @@ const Blade={
     else if(b.st==='stay'){if((b.tick-=dt)<=0){b.tick=.2;b.hit.clear();this.cut(b,e.spin);Sound.fx('swing')}if(b.t>=e.stay)this.call()}
     else{const dx=P.x-b.x,dy=P.y-11-b.y,d=Math.hypot(dx,dy);b.v=Math.min(560,b.v+1500*dt);b.dir=sign(dx)||b.dir;if(this.cut(b,e.back,{kb:90,brk:6}))Game.stop=Math.max(Game.stop,.05);
       if(d<=b.v*dt+9){P.blade=null;Sound.fx('door');if(!P.dead&&P.cur===b.slot&&!P.act&&!P.dash&&P.stun<=0)begin({anim:'soldier_throw',frames:[0],ms:[110],fx:[]},'combo');return}b.x+=dx/d*b.v*dt;b.y+=dy/d*b.v*dt}},
-  draw(b){const f=(b.a/.035|0)%4,x=Math.round(b.x),y=Math.round(b.y);if(b.st!=='stay')for(const[i,a]of[[2,.2],[1,.4]]){g.globalAlpha=a;const s=b.st==='out'?b.dir:sign(P.x-b.x);g.drawImage(IMG.fx_blade,f*40,0,40,40,x-20-s*i*9,y-20,40,40)}g.globalAlpha=1;g.drawImage(IMG.fx_blade,f*40,0,40,40,x-20,y-20,40,40)}};
+  draw(b){const f=(b.a/.035|0)%4,x=Math.round(b.x),y=Math.round(b.y);if(b.st!=='stay')for(const[i,a]of b.e.full?[[4,.15],[3,.25],[2,.35],[1,.5]]:[[2,.2],[1,.4]]){g.globalAlpha=a;const s=b.st==='out'?b.dir:sign(P.x-b.x);g.drawImage(IMG.fx_blade,f*40,0,40,40,x-20-s*i*9,y-20,40,40)}g.globalAlpha=1;g.drawImage(IMG.fx_blade,f*40,0,40,40,x-20,y-20,40,40)}};
 Object.assign(FXS,{
   /** swordsman: gone, and standing behind them, already turned round. Then the cuts come, one after another, more of them for every cut an enemy carried, and a last one that throws. A kill earns nothing: the wait is always the same.
    *  Pressed a second time it is the same step back to where he was */
@@ -82,12 +84,12 @@ Object.assign(FXS,{
   /** soldier: one step forward, or as much of it as there is room for before the enemy */
   step(p,e){const d=room(p,e.far);if(d>1)p.push={vx:p.dir*d/e.t,t:e.t}},
   /** soldier: lets go of the sword */
-  hurl(p,e,k){Blade.go(p,e,k)},
+  hurl(p,e,k){const u=pulled(p),f=u===1;Blade.go(p,{...e,far:lerp(e.near,e.far,u),r:f?e.wide:e.r,full:f},k*lerp(e.low,e.top,u));if(f){shake(3);Sound.fx('big');puff(p.x-p.dir*8,p.y,6,-p.dir);p.push={vx:-p.dir*60,t:.07}}},
   /** soldier: turning with the sword out, he can still walk where he likes, a little slower */
   spin(p,e){const m=(Input.held('right')?1:0)-(Input.held('left')?1:0);p.push={vx:m*e.vx,t:.06};if(e.snd)Sound.fx('swing')},
   /** soldier: everything he has in one level cut, from behind him right round to the front. Whoever is light enough is swept off his feet */
-  slash(p,e,k){const B=reach(p,e.box),L=caught(B);Studio.mark(B,'#7cf0a0');Sound.fx('slash');Feel.play('fxb_slash',p.x,p.y-5,p.dir,40);for(const f of L){hurtFoe(f,e.dmg*k,{kb:220,dir:p.dir,...how(p,e)});if(f.air&&f.hp>0){f.vy=-150;f.air.vx=p.dir*e.fly}if(f.air||f.hp<=0)wake(f,.4)}
-    if(L.length){W.zones.find(z=>z.pic==='fxb_slash'&&!z.t).t=.085;Game.stop=Math.max(Game.stop,.17);Sound.fx('big')}},
+  slash(p,e,k){const u=pulled(p),full=u===1,pic=full?'fxb_slash2':'fxb_slash',B=reach(p,full?e.wide:e.box),L=caught(B),first=nearest(L,p.x);Studio.mark(B,'#7cf0a0');Sound.fx('slash');Feel.play(pic,p.x+(full?20*p.dir:0),p.y-5,p.dir,40);if(full){shake(6);Sound.fx('big');puff(p.x+p.dir*30,p.y,8,p.dir);spark(p.x+p.dir*50,p.y-10,16,['#ffffff','#c9d5d9','#fff2b8'],200,.35,0,2);W.zones.push({t:0,life:.24,glow:'c',x:p.x+p.dir*46,y:p.y-10})}for(const f of L){hurtFoe(f,lerp(e.dmg,e.top,u)*k*(f===first?1:lerp(1,CUTS.rest,u)),{kb:220,dir:p.dir,...how(p,e)});if(f.air&&f.hp>0){f.vy=-150;f.air.vx=p.dir*e.fly}if(f.air||f.hp<=0)wake(f,.4)}
+    if(L.length){W.zones.find(z=>z.pic===pic&&!z.t).t=.085;Game.stop=Math.max(Game.stop,.17);Sound.fx('big')}},
   /** soldier: the arrow he has been drawing. A quick press looses a plain one; drawn right back it goes through everybody and leaves the first one reeling */
   loose(p,e,k){const a=p.act,u=clamp((a.pull-.2)/(a.def.full-.2),0,1),f=!!a.full;shoot({...how(p,e),x:p.x+p.dir*14,y:p.y-7,kind:'arrow',team:'hero',dmg:lerp(e.dmg,e.top,u)*k,vx:p.dir*lerp(320,470,u),life:.7,pierce:f?4:1,kb:lerp(80,150,u),swift:f,daze:f?e.daze:0,shake:f?2:0});p.push={vx:-p.dir*(f?80:40),t:.08};Sound.fx('bow');if(f){puff(p.x-p.dir*6,p.y,3,-p.dir);Sound.fx('slash')}},
   /** soldier: the ground bursts open in a line, each pillar higher than the last, and throws up whoever stands there */

@@ -214,6 +214,16 @@ def sheets(ROOT):
     O["soldier_throw"]=strip([a[1],a[2],bare,bare]);O["fx_blade"]=thrown(c[5])
     O["soldier_whirl"]=whirl(c[5]);O["soldier_slash"]=strip([shift(a[5],-1),shift(a[5],-2),c[5],c[5]])
     O["fxb_slash"]=stroke(84,80,66,20,-205,38,.52,.08,False)
+    O["fxb_slash2"]=stroke(60,72,98,24,-172,32,.3,.12,True)                                  # drawn right back: his feet at x=60
+    # the blade alone, white with a pale gold line: it lights up when a blow is drawn right back. One frame held up, one behind him
+    glow=[]
+    for f,(x0,y0,x1,y1) in((a[2],(54,30,64,47)),(cut(O["soldier_slash"])[0],(30,50,49,59))):
+        o=Image.new("RGBA",(100,100));p,q=f.load(),o.load()
+        for y in range(y0,y1):
+            for x in range(x0,x1):
+                if p[x,y][3]: q[x,y]=(255,242,184,255) if sum(p[x,y][:3])<60 else (255,255,255,255)
+        glow.append(o)
+    O["soldier_glow"]=strip(glow)
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     # goblin king: 200x200 frames, feet y=112, centre x=100
