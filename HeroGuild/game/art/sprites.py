@@ -161,6 +161,8 @@ def thrown(f,R=12):
                 if u<1 and R-4.6*(1-u)**.8<r<=R+.2: c[x,y]=(183,165,155,255) if u>.55 else (255,255,255,255)
         o.alpha_composite(s.rotate(-h),(10,10));out.append(o)
     return strip(out)
+def shift(f,dx):
+    o=Image.new("RGBA",f.size);o.paste(f,(dx,0));return o
 def stroke(cx,cy,rx,ry,a0,a1,wide,tilt=0,comb=True):
     """one big cut of the soldier's sword, five moments of it: it runs out, stands there whole, and is eaten up from behind. White where the blade is, then steel, then the grey of his other cuts, combed into lines at the tail. 160x112 a frame, his feet at 80,96"""
     out=[]
@@ -204,14 +206,14 @@ def sheets(ROOT):
         O[k+"_jump"]=strip([i[0],lean(i[0],0,2),lean(w[1],.12),lean(w[1],.06),lean(w[5],-.08),dust(lean(i[0],0,2),34,3),i[0]])
         p=f"{N}{c}/{c}";os.makedirs(p,exist_ok=True);strip(D[k]).save(f"{p}/{c}_Dash.png");O[k+"_jump"].save(f"{p}/{c}_Jump.png")
     c=cut(O["soldier_attack02"]);c[3],c[4]=trail(c[5],0),trail(c[5],1);O["soldier_attack02"]=strip(c)
-    a=cut(O["soldier_attack01"]);O["soldier_sweep"]=strip([a[1],a[2],sweep(a[5],0),sweep(a[5],1),a[5]])
+    a=cut(O["soldier_attack01"])
     bare=c[5].copy();q=bare.load()                         # the same stroke with the hand empty
     for x in range(56,100):
         for y in range(53,60): q[x,y]=(0,0,0,0)
     for y in(53,54,55): q[56,y]=(0,0,0,255)
     O["soldier_throw"]=strip([a[1],a[2],bare,bare]);O["fx_blade"]=thrown(c[5])
-    O["soldier_whirl"]=whirl(c[5]);O["soldier_lift"]=strip([c[5],c[1],c[1],c[1],c[0]]);O["soldier_leap"]=strip([a[5],c[5],c[5],c[5]])
-    O["fxb_rise"]=stroke(80,72,37,50,-48,118,.36);O["fxb_cleave"]=stroke(82,80,58,19,-200,45,.5,.1,False)
+    O["soldier_whirl"]=whirl(c[5]);O["soldier_slash"]=strip([shift(a[5],-1),shift(a[5],-2),c[5],c[5]])
+    O["fxb_slash"]=stroke(84,80,66,20,-205,38,.52,.08,False)
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     # goblin king: 200x200 frames, feet y=112, centre x=100

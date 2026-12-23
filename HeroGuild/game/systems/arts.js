@@ -84,14 +84,9 @@ Object.assign(FXS,{
   hurl(p,e,k){Blade.go(p,e,k)},
   /** soldier: turning with the sword out, he can still walk where he likes, a little slower */
   spin(p,e){const m=(Input.held('right')?1:0)-(Input.held('left')?1:0);p.push={vx:m*e.vx,t:.06};if(e.snd)Sound.fx('swing')},
-  /** soldier: a cut upwards. Whoever is light enough goes up with it and hangs there long enough for the next blow */
-  lift(p,e,k){const B=reach(p,e.box),L=caught(B);Studio.mark(B,'#7cf0a0');Sound.fx('slash');Feel.play('fxb_rise',p.x,p.y,p.dir,34);for(const f of L){hurtFoe(f,e.dmg*k,{kb:170,dir:p.dir,...how(p,e)});if(f.air&&f.hp>0){f.vy=-e.up;f.air.vx=clamp((p.x+p.dir*24-f.x)*1.5,-40,40);wake(f,.3)}}if(L.length){W.zones.find(z=>z.pic==='fxb_rise'&&!z.t).t=.07;Game.stop=Math.max(Game.stop,.12);Sound.fx('big')}},
-  /** soldier: after somebody he has thrown up: he is beside him in a tenth of a second, and the other hangs there meanwhile */
-  leap(p,e){const L=caught(reach(p,[-24,-104,64,-14])).filter(f=>f.air);for(const f of L){f.vy=Math.min(f.vy,-e.hang);f.air.vx=0}const f=L.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];if(!f)return FXS.step(p,{far:14,t:.06});
-    const x0=p.x,y0=p.y,x1=clamp(f.x-p.dir*22,p.hw,W.w-p.hw),y1=Math.min(y0,f.y+3,W.groundAt(x1)),dir=p.dir;Object.assign(p,{on:null,push:null,blink:{x0,y0,x1,y1,t:0,turn:false}});Sound.fx('dash');
-    W.zones.push({t:0,life:.24,back:true,draw(z){for(let i=0;i<3;i++){const q=(i+.5)/3.4,a=.5*(1-z.t/.24)-(1-q)*.15;if(a>0)sprite('soldier_leap',0,lerp(x0,x1,q),lerp(y0,y1,q)-1,{flip:dir<0,flash:1,color:'#c9d5d9',alpha:a})}}})},
-  /** soldier: ... and there he cuts level, right through */
-  cleave(p,e,k){const B=reach(p,e.box),L=caught(B);Studio.mark(B,'#7cf0a0');Sound.fx('slash');Feel.play('fxb_cleave',p.x,p.y,p.dir,38);for(const f of L){hurtFoe(f,e.dmg*k,{kb:200,dir:p.dir,...how(p,e)});if(f.air&&f.hp>0){f.vy=95;f.air.vx=p.dir*285}if(f.air||f.hp<=0)wake(f,.42)}if(L.length){W.zones.find(z=>z.pic==='fxb_cleave'&&!z.t).t=.08;Game.stop=Math.max(Game.stop,.14);Sound.fx('big')}},
+  /** soldier: everything he has in one level cut, from behind him right round to the front. Whoever is light enough is swept off his feet */
+  slash(p,e,k){const B=reach(p,e.box),L=caught(B);Studio.mark(B,'#7cf0a0');Sound.fx('slash');Feel.play('fxb_slash',p.x,p.y-5,p.dir,40);for(const f of L){hurtFoe(f,e.dmg*k,{kb:220,dir:p.dir,...how(p,e)});if(f.air&&f.hp>0){f.vy=-150;f.air.vx=p.dir*e.fly}if(f.air||f.hp<=0)wake(f,.4)}
+    if(L.length){W.zones.find(z=>z.pic==='fxb_slash'&&!z.t).t=.085;Game.stop=Math.max(Game.stop,.17);Sound.fx('big')}},
   /** soldier: the arrow he has been drawing. A quick press looses a plain one; drawn right back it goes through everybody and leaves the first one reeling */
   loose(p,e,k){const a=p.act,u=clamp((a.pull-.2)/(a.def.full-.2),0,1),f=!!a.full;shoot({...how(p,e),x:p.x+p.dir*14,y:p.y-7,kind:'arrow',team:'hero',dmg:lerp(e.dmg,e.top,u)*k,vx:p.dir*lerp(320,470,u),life:.7,pierce:f?4:1,kb:lerp(80,150,u),swift:f,daze:f?e.daze:0,shake:f?2:0});p.push={vx:-p.dir*(f?80:40),t:.08};Sound.fx('bow');if(f){puff(p.x-p.dir*6,p.y,3,-p.dir);Sound.fx('slash')}},
   /** soldier: the ground bursts open in a line, each pillar higher than the last, and throws up whoever stands there */
