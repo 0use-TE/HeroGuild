@@ -26,12 +26,11 @@ jobs:
       - name: 准备网页
         run: |
           mkdir _site
-          # 首页就是游戏，打开直接到主界面；旧的 game.html 链接跳回首页，单独的开场动画放在 opening.html
-          sed '1s/<html /<html data-start="menu" /' HeroGuild/game.html > _site/index.html
+          # 首页就是游戏（第一次打开自动播开场，之后直接到主界面，由游戏自己记住）；旧的 game.html 链接跳回首页，单独的开场动画放在 opening.html
+          cp HeroGuild/game.html _site/index.html
           cp HeroGuild/index.html _site/opening.html
           echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./"><title>勇者协会</title>' > _site/game.html
           grep -q 'guildGame' _site/index.html
-          grep -q 'data-start="menu"' _site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
