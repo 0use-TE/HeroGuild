@@ -85,7 +85,7 @@ function stepFoes(dt){sweep('foes',e=>{e.anim+=dt;e.flash-=dt;e.cd-=dt;e.born+=d
 function drawFoe(e){const s=e.bare?'skel':e.d.sheet;drawAim(e);let k=s+'_idle',f=(e.anim*7|0)%frames(s+'_idle'),alpha=1;
   if(e.hp<=0){k=(e.d.boss?skin(e):s)+'_death';f=Math.min(3,e.dead*(e.d.boss?2.4:7)|0);alpha=clamp((e.d.boss?2.2:.9)*2-e.dead*2,0,1)}
   else if(e.d.boss){if(e.pose)[k,f]=e.pose}else if(e.act){k=e.act.name;f=e.act.i}else if(e.air){k=s+'_hurt';f=2}else if(e.down>0&&e.stun>.12&&e.d.bony){k='skel_death';if(s==='skar')k='skar_death';f=e.stun>.24?2:1}else if(e.held>0){k='sksh_block';f=1}else if(e.stun>0){k=s+'_hurt';f=2}else if(Math.abs(e.vx)>4||flies(e)){k=s+'_walk';f=(e.anim*9|0)%frames(k)}
-  if(e.born<.4&&!e.d.boss)alpha=e.born/.4;if(e.hp>0&&!flies(e)){g.fillStyle='rgba(20,16,28,.28)';const gy=W.groundAt(e.x),w=e.d.boss?e.d.body[2]+4:9;g.fillRect(Math.round(e.x)-w,Math.round(e.on?e.y:gy),w*2,2)}
+  if(e.born<.4&&!e.d.boss)alpha=e.born/.4;if(e.hp>0&&!flies(e)&&!(e.swirl>W.t)){g.fillStyle='rgba(20,16,28,.28)';const gy=W.groundAt(e.x),w=e.d.boss?e.d.body[2]+4:9;g.fillRect(Math.round(e.x)-w,Math.round(e.on?e.y:gy),w*2,2)}
   if(e.burn>0&&e.hp>0)Fire.on(e);sprite(k,f,e.x+(e.flash>0&&Game.stop>0?(Game.stop*60&1)*2-1:0),e.y-lift(k),{flip:e.dir<0,flash:e.flash>0&&!e.d.boss,alpha,over:e.freeze>0?.55:e.d.boss&&e.flash>0?.2:0,overColor:e.freeze>0?'#7cc4f0':'#ffffff'});
   if(e.burn>0&&e.hp>0)Fire.on(e,true);drawCuts(e);
   if(e.warn>0&&e.hp>0){const x=Math.round(e.x),y=Math.round(e.y+e.d.body[1]-(e.d.boss?26:12));g.fillStyle='#14101c';g.fillRect(x-2,y-8,4,11);g.fillStyle='#ff5040';g.fillRect(x-1,y-7,2,6);g.fillRect(x-1,y,2,2)}

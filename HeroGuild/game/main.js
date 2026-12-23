@@ -12,7 +12,7 @@ function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return
   Feel.back();if(!View.active)drawZones(true);for(const t of W.things)t.draw();if(View.active){View.people();View.fx()}else{for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx()}Feel.front();Feel.lens();Studio.draw();View.active?View.nums():drawNums();g.restore();cam.x=x;cam.y=y;cam.fx=cam.fy=0;drawWipe();UI.hud()}
 const draw=()=>{g.begin();g.setTransform(2,0,0,2,0,0);paint();g.end()};
 // Sixty steps a second, but a screen may show 144 pictures. So before a step everybody's place is noted, and a picture that falls between two steps shows them on the way from the one to the other.
-const movers=()=>[P,cam,...W.foes,...W.shots,...parts,...nums,...(Hall.on()?[...Hall.folk,...Hall.birds]:[])];
+const movers=()=>[P,cam,...W.foes,...W.shots,...W.zones.filter(z=>z.at).map(z=>z.at),...parts,...nums,...(Hall.on()?[...Hall.folk,...Hall.birds]:[])];
 function note(){for(const o of movers()){o._x=o.x;o._y=o.y;o._z=o.z;o._d=o.dz}}
 function between(a,fn){const L=[];if(a<1)for(const o of movers()){if(o._x===undefined||Math.abs(o.x-o._x)>30||Math.abs(o.y-o._y)>40)continue;L.push([o,o.x,o.y,o.z,o.dz]);o.x=lerp(o._x,o.x,a);o.y=lerp(o._y,o.y,a);if(o.z!==undefined&&o._z!==undefined&&Math.abs(o.z-o._z)<30)o.z=lerp(o._z,o.z,a);if(o.dz!==undefined&&o._d!==undefined)o.dz=lerp(o._d,o.dz,a)}
   fn();for(const[o,x,y,z,d]of L){o.x=x;o.y=y;if(z!==undefined)o.z=z;if(d!==undefined)o.dz=d}}
