@@ -13,7 +13,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   /** straight back to the first room, with the same two spirits and the same tool */
   again(){this.mode='camp';this.phase='idle';this.fresh();this.next('gear');Town.arrive()},
   /** a new outing: empty pockets, full life, the two chosen spirits */
-  fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'bomb',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.banner=0;P.shield=0;P.charges=2},
+  fresh(){this.run={idx:-1,gold:0,merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'bomb',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.shield=0;P.charges=2},
   enter(x=24){Object.assign(P,{blink:null,home:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.look=18;cam.floor=P.y;cam.y=clamp(P.y-112,0,W.h-VH);cam.shake=0;Input.clear()},
   // ---- an outing outlives the page: it is written down at every door, and struck out when it ends (bank). What comes back is the moment he walked in
   keep(){if(this.silent||Studio.on)return;Save.data.run=JSON.parse(JSON.stringify({len:STAGE().path.length,run:this.run,stat:this.stat,hp:P.hp,spirits:P.spirits,cur:P.cur,cds:P.cds,swapCd:P.swapCd}));Save.write()},

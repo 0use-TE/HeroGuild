@@ -29,8 +29,8 @@ const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.f
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
 function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
-/** what potions and a flag add to every blow */
-const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.banner>0?P.bannerAdd:0);
+/** what potions add to every blow */
+const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0);
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:12*k,vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
@@ -47,7 +47,7 @@ function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;if(c
 function fireTrail(){const D=[],hit=new Map;W.zones.push({t:0,life:1.5,back:true,step(z){if(z.t<.24&&P.dash&&(!D.length||Math.abs(D.at(-1)[0]-P.x)>7))D.push([P.x,under(P.x,P.y)]);for(const f of W.foes)if(f.hp>0&&z.t-(hit.get(f)??-9)>.4&&D.some(([x,y])=>Math.abs(f.x-x)<f.d.body[2]+4&&f.y>y-22&&f.y<y+6)){hit.set(f,z.t);hurtFoe(f,6,{by:'left',fire:true})}},
   draw(z){const k=clamp((1.5-z.t)*2,0,1);D.forEach(([x,y],i)=>{const h=Math.round((7+Math.sin(z.t*22+i*2)*3)*k);for(const[c,w,q]of[['#a83c28',6,1],['#f0803c',4,.75],['#ffd070',2,.45]]){g.fillStyle=c;g.fillRect(Math.round(x-w/2),Math.round(y-h*q),w,Math.max(1,Math.round(h*q)))}})}})}
 function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=null;P.anim+=dt;P.vx=0;moveBody(P,dt);return}
-  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.banner=(P.banner||0)-dt;P.comboT-=dt;P.stun=(P.stun||0)-dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
+  P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.comboT-=dt;P.stun=(P.stun||0)-dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
   if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt*2)}
   if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge>.85){P.recharge=0;P.charges++}}else P.charges=ST.dashes;
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
@@ -76,5 +76,5 @@ function drawHero(){if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite
   else if(Math.abs(P.vx)>5){k=id+'_walk';f=(P.anim*11|0)%8}
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!P.act&&!P.dash&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
-  sprite(k,f,P.x,P.y-lift(k),{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length||P.banner>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
+  sprite(k,f,P.x,P.y-lift(k),{flip:P.dir<0,flash:P.flash>0,color:'#ff6060',over:P.buffs.length?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
   if(ST.has('guard')&&P.shield<=0){g.fillStyle='rgba(200,220,240,.7)';for(let i=0;i<14;i++){const a=i/14*6.283+P.anim;g.fillRect(Math.round(P.x+Math.cos(a)*13),Math.round(P.y-9+Math.sin(a)*13),1,1)}}}
