@@ -120,6 +120,17 @@ def trail(f,part):
             dx,dy=x-55,y-47;r=math.hypot(dx,dy);a=math.degrees(math.atan2(-dy,dx));u=(84-a)/112
             if 0<=u<=1 and 17-(.6+2.2*u)<r<=17.2 and (part==0 or u>.6) and q[x,y][3]==0: q[x,y]=(255,255,255,255)
     return o
+def sweep(f,part,cx=53,cy=47,rx=28,ry=13):
+    """the soldier's own level cut, only wider: from the front over the floor to behind him, grey where it began and white where the sword is now. It passes behind his body. part 1: a moment later"""
+    l=Image.new("RGBA",f.size);q=l.load();W=(255,255,255,255);G=(183,165,155,255)
+    for y in range(64):
+        for x in range(100):
+            dx,dy=(x-cx)/rx,(y-cy)/ry;r=math.hypot(dx,dy);a=(math.degrees(math.atan2(dy,dx))+90)%360;u=(a-8)/262
+            if not 0<=u<=1: continue
+            k=min(1,u/.62)**1.5*min(1,(1-u)/.3)**.7*(1 if part==0 else .55);w=max(.05,.52*k)
+            if part and u<.3: continue
+            if 1-w<r<=1.02: q[x,y]=G if u<(.3 if part==0 else .48) else W
+    l.alpha_composite(f);return l
 def running(walk,up):
     """his own legs under his own raised sword"""
     o=Image.new("RGBA",(100,100));o.alpha_composite(walk.crop((0,51,100,100)),(0,51));o.alpha_composite(up.crop((0,0,100,51)));return o
@@ -150,7 +161,7 @@ def sheets(ROOT):
         O[k+"_jump"]=strip([i[0],lean(i[0],0,2),lean(w[1],.12),lean(w[1],.06),lean(w[5],-.08),dust(lean(i[0],0,2),34,3),i[0]])
         p=f"{N}{c}/{c}";os.makedirs(p,exist_ok=True);strip(D[k]).save(f"{p}/{c}_Dash.png");O[k+"_jump"].save(f"{p}/{c}_Jump.png")
     c=cut(O["soldier_attack02"]);c[3],c[4]=trail(c[5],0),trail(c[5],1);O["soldier_attack02"]=strip(c)
-    c=cut(O["soldier_attack01"]);w=cut(O["soldier_walk"]);O["soldier_rush"]=strip([running(w[i],c[1]) for i in(1,2,3,5,6,7)]+c[3:6])
+    c=cut(O["soldier_attack01"]);w=cut(O["soldier_walk"]);O["soldier_rush"]=strip([running(w[i],c[1]) for i in(1,2,3,5,6,7)]+[sweep(c[5],0),sweep(c[5],1),c[5]]);O["soldier_back"]=strip([c[1],c[2],sweep(c[5],0),sweep(c[5],1),c[5]])
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     # goblin king: 200x200 frames, feet y=112, centre x=100
