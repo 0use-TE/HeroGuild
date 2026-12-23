@@ -9,11 +9,35 @@ const Full={
   toggle(){if(this.on)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else this.go()},
   tell(){$('fulltip').hidden=false}};
 const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
-  //      name     key       from the right, from the bottom, how wide, picture (tc_*; a rim is laid over what changes)
-  PADS:[['attack','KeyJ',20,20,26,'attack'],['jump','Space',45,13,20,'jump'],['dash','ShiftLeft',43,34,20,'dash'],['s0','Digit1',25,48,19,'rim'],['s1','Digit2',45,56,19,'rim'],['s2','Digit3',64,31,19,'rim'],['tool','KeyF',65,11,16,'rim2'],['swap','KeyQ',8.5,38,14,'rim2'],['use','KeyE',21,69,20,'hand'],['alt','KeyR',42,75,17,'break']],
-  setup(){const t=$('touch');t.innerHTML=`<div id="thumb"></div><div id="stick" style="background-image:url(${SRC.tc_stick})"><i style="background-image:url(${SRC.tc_knob})"></i></div>`+this.PADS.map(([n,,r,b,d,w])=>`<div class="tb" id="t_${n}" style="right:calc(${r-d/2}*var(--u) + env(safe-area-inset-right));bottom:calc(${b-d/2}*var(--u));width:calc(${d}*var(--u));height:calc(${d}*var(--u))">${w.startsWith('rim')?n==='swap'?'<img alt="">':'<canvas width="26" height="26"></canvas>':''}<u style="background-image:url(${SRC['tc_'+w]})"></u>${n==='swap'?`<s style="background-image:url(${SRC.tc_turn})"></s>`:''}<b></b></div>`).join('');
+  //      name     key       side, from there, from the bottom, how wide, picture (tc_*; a rim is laid over what changes), what it is called while it is being moved
+  PADS:[['attack','KeyJ','r',16,16,20,'attack','攻击'],['jump','Space','r',35.5,10.5,15.5,'jump','跳跃'],['dash','ShiftLeft','r',33.5,27,15.5,'dash','冲刺'],['s0','Digit1','r',18.5,37.5,15,'rim','技能 1'],['s1','Digit2','r',35,43.5,15,'rim','技能 2'],['s2','Digit3','r',50,24,15,'rim','技能 3'],['tool','KeyF','r',51,8.5,13,'rim2','道具'],['swap','KeyQ','r',6.8,30,12,'rim2','换人'],['use','KeyE','r',17,55,16,'hand','互动'],['alt','KeyR','r',33,60,14,'break','打碎']],
+  STICK:['l',21,21,30],
+  // ---- where everything is: his own places are kept with the settings, whatever he never moved stays where it was meant to be
+  el:n=>$(n==='stick'?n:'t_'+n),
+  spot(n){return Opt.get('pads')[n]||(n==='stick'?this.STICK:this.PADS.find(p=>p[0]===n).slice(2,6))},
+  lay(){const m=Math.min(innerWidth,innerHeight)/100,W=innerWidth/m,H=innerHeight/m;for(const n of['stick',...this.PADS.map(p=>p[0])]){let[s,x,y,d]=this.spot(n);x=clamp(x,d/2,W-d/2);y=clamp(y,d/2,H-d/2);const e=this.el(n).style,far=`calc(${x-d/2}*var(--u) + env(safe-area-inset-${s==='l'?'left':'right'}))`;e.left=s==='l'?far:'auto';e.right=s==='l'?'auto':far;e.bottom=`calc(${y-d/2}*var(--u))`;e.width=e.height=`calc(${d}*var(--u))`;
+      // the half of the screen where the thumb may land goes with the stick
+      if(n==='stick'){const right=(s==='l'?x:W-x)>W/2,z=$('thumb').style;z.left=right?'auto':'0';z.right=right?'0':'auto'}}
+    $('touch').style.setProperty('--a',1-Opt.get('tclear')*.085)},
+  // ---- moving them about
+  edit:null,
+  /** back: what to do when he is done */
+  editing(back){this.edit={back,n:null,drag:null};this.free();$('menu').hidden=true;$('touch').hidden=false;$('touch').classList.add('edit');for(const[n]of this.PADS)$('t_'+n).hidden=false;$('t_pause').hidden=$('t_full').hidden=true;$('tedit').hidden=false;this.choose(null)},
+  choose(n){this.edit.n=n;for(const e of $('touch').querySelectorAll('.sel'))e.classList.remove('sel');if(n)this.el(n).classList.add('sel');$('te_say').textContent=n?(n==='stick'?'摇杆':this.PADS.find(p=>p[0]===n)[7])+'　拖动换位置，点加减调大小':'拖动按键换位置；没有选中时，加减会调全部'},
+  move(n,s){Opt.put('pads',{...Opt.get('pads'),[n]:s})},
+  /** one or all of them, a little wider or smaller; all together also draw closer or further apart */
+  size(k){const E=this.edit;if(E.n){const[s,x,y,d]=this.spot(E.n);return this.move(E.n,[s,x,y,clamp(d*k,8,50)])}const L=['stick',...this.PADS.map(p=>p[0])],S=L.map(n=>this.spot(n));if(S.some(a=>a[3]*k<8||a[3]*k>50))return;Opt.put('pads',Object.fromEntries(L.map((n,i)=>[n,[S[i][0],...S[i].slice(1).map(v=>v*k)]])))},
+  done(){const b=this.edit.back;this.edit=null;$('touch').classList.remove('edit');$('tedit').hidden=true;$('touch').hidden=true;this.was='';for(const e of $('touch').querySelectorAll('.sel'))e.classList.remove('sel');$('menu').hidden=false;b()},
+  arrange(){const t=$('touch'),m=()=>Math.min(innerWidth,innerHeight)/100;
+    t.addEventListener('pointerdown',v=>{const E=this.edit;if(!E||v.target.closest('#tedit'))return;v.preventDefault();v.stopPropagation();if(E.drag)return;const e=v.target.closest('.tb,#stick');if(!e)return this.choose(null);const n=e.id==='stick'?'stick':e.id.slice(2),r=e.getBoundingClientRect();t.setPointerCapture(v.pointerId);this.choose(n);E.drag={id:v.pointerId,dx:v.clientX-r.left-r.width/2,dy:v.clientY-r.top-r.height/2,x:v.clientX,y:v.clientY,e,far:false}},true);
+    t.addEventListener('pointermove',v=>{const D=this.edit&&this.edit.drag;if(!D||v.pointerId!==D.id)return;if(!D.far&&Math.hypot(v.clientX-D.x,v.clientY-D.y)<6)return;D.far=true;D.e.style.transform=`translate(${v.clientX-D.x}px,${v.clientY-D.y}px)`},true);
+    const end=v=>{const E=this.edit,D=E&&E.drag;if(!D||v.pointerId!==D.id)return;E.drag=null;D.e.style.transform='';if(!D.far||v.type==='pointercancel')return;const u=m(),d=this.spot(E.n)[3],W=innerWidth,cs=getComputedStyle($('tedit')),in_=s=>parseFloat(cs.getPropertyValue(s==='l'?'padding-left':'padding-right'))||0,x=v.clientX-D.dx,y=innerHeight-(v.clientY-D.dy),s=x<W/2?'l':'r';this.move(E.n,[s,clamp((s==='l'?x-in_(s):W-x-in_(s))/u,d/2,W/u-d/2),clamp(y/u,d/2,innerHeight/u-d/2),d])};
+    for(const k of['pointerup','pointercancel'])t.addEventListener(k,end,true);
+    const b=(id,fn)=>$(id).addEventListener('click',()=>{Sound.fx('blip');fn()});b('te_less',()=>this.size(1/1.1));b('te_more',()=>this.size(1.1));b('te_back',()=>{Opt.put('pads',{});this.choose(null)});b('te_done',()=>this.done());addEventListener('resize',()=>this.lay())},
+  setup(){const t=$('touch');t.innerHTML=`<div id="tedit" hidden><p id="te_say"></p><div><button type="button" id="te_less" aria-label="小一点">－</button><button type="button" id="te_more" aria-label="大一点">＋</button><button type="button" id="te_back">恢复默认</button><button type="button" id="te_done">完成</button></div></div><div id="thumb"></div><div id="stick" style="background-image:url(${SRC.tc_stick})"><i style="background-image:url(${SRC.tc_knob})"></i></div>`+this.PADS.map(([n,,,,,,w,says])=>`<div class="tb" id="t_${n}" data-n="${says}">${w.startsWith('rim')?n==='swap'?'<img alt="">':'<canvas width="26" height="26"></canvas>':''}<u style="background-image:url(${SRC['tc_'+w]})"></u>${n==='swap'?`<s style="background-image:url(${SRC.tc_turn})"></s>`:''}<b></b></div>`).join('');
     for(const[n,key]of this.PADS){const e=$('t_'+n);const up=v=>{v.preventDefault();e.classList.remove('in');keyUp(key)};e.addEventListener('pointerdown',v=>{v.preventDefault();e.setPointerCapture(v.pointerId);e.classList.add('in');keyDown(key)});for(const k of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(k,up)}
-    // the stick comes to wherever the thumb lands on the left of the screen
+    this.arrange();this.lay();
+    // the stick comes to wherever the thumb lands on its side of the screen
     const z=$('thumb'),end=v=>{if(!this.stick||v.pointerId!==this.stick.id)return;this.stick=null;this.lean(0,0);$('stick').style.transform='';$('stick').classList.remove('in');$('stick').firstChild.style.transform=''};
     z.addEventListener('pointerdown',v=>{v.preventDefault();if(this.stick)return;z.setPointerCapture(v.pointerId);const b=$('stick'),q=b.getBoundingClientRect(),x=Math.max(v.clientX,q.width/2),y=Math.min(v.clientY,innerHeight-q.height/2);this.stick={id:v.pointerId,x,y,r:q.width*.36};b.style.transform=`translate(${x-q.left-q.width/2}px,${y-q.top-q.height/2}px)`;b.classList.add('in');this.pull(v)});
     z.addEventListener('pointermove',v=>{if(this.stick&&v.pointerId===this.stick.id)this.pull(v)});for(const k of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(k,end);
@@ -36,6 +60,7 @@ const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
   free(){this.stick=null;this.keys=new Set;for(const[,k]of this.PADS)keyUp(k);for(const c of['KeyA','KeyD','KeyS','KeyW'])keyUp(c);for(const e of $('touch').querySelectorAll('.in'))e.classList.remove('in');$('stick').style.transform='';$('stick').firstChild.style.transform=''},
   /** every frame: which buttons mean something just now, and how long the skills still need */
   step(){if(!this.on)return;const turn=innerHeight>innerWidth;if($('turn').hidden===turn)$('turn').hidden=!turn;if(turn&&Game.playing())UI.pause();
+    if(this.edit)return;
     const film=Opening.mode==='film'||Finale.on,play=!turn&&!film&&!Opening.mode&&Game.mode!=='title'&&!UI.modal,home=Hall.on(),R=Game.run,T=R&&R.tool,t=UI.target;if($('touch').hidden===play){$('touch').hidden=!play;if(!play)this.free()}
     $('t_pause').hidden=!play;$('t_full').hidden=Full.app||turn;if(this.wide!==Full.on){this.wide=Full.on;$('t_full').style.backgroundImage=`url(${SRC[Full.on?'tc_unfull':'tc_full']})`}if(!play)return;if(this.stick)this.hold();
     const see=[home,!!t,!!(t&&t.alt),!!(T&&!home),!!P.spirits[1]&&!home].join();if(see!==this.was){this.was=see;for(const n of['attack','s0','s1','s2'])$('t_'+n).hidden=home;$('t_use').hidden=!t;$('t_alt').hidden=!(t&&t.alt);$('t_tool').hidden=!T||home;$('t_swap').hidden=!P.spirits[1]||home}

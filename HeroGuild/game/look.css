@@ -38,3 +38,5 @@
 .touch #second kbd{display:none}
 .touch .pause .side nav button{line-height:33u!important}.touch .pause .side .quit{margin-top:6u}.touch .pause .seg u{line-height:26u;padding:0 15u}.touch .pause .bar u{height:24u}
 body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
+
+.pause .opt .go{justify-self:start;color:var(--hi)}.pause .opt .go::after{content:' ›'}
