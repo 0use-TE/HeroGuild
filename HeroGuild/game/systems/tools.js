@@ -8,7 +8,7 @@ const Tools={
   use(){const T=Game.run.tool;if(!T||T.cd>0)return T&&UI.no('还没准备好');const D=TOOL(T.id);if(this[T.id](D)===false)return;T.cd=D.cd;Game.stat.tools=(Game.stat.tools||0)+1},
   // ---- lying on the ground: one is swapped for the other
   put(id,x,price=0){const y=W.groundAt(x),D=TOOL(id);W.things.push({x,y,r:14,tool:id,draw(){const b=Math.sin(W.t*2.6+x)*1.5;g.fillStyle='rgba(20,16,28,.3)';g.fillRect(Math.round(x)-6,y,12,1);stamp('tl_'+id,x-6,y-17+b)},label:()=>UI.toolCard(D,price),
-    use(){const R=Game.run;if(price){if(R.gold<price)return UI.no('金币不够');R.gold-=price;R.bought=true}Game.take(this);const old=R.tool;Tools.give(id);if(old)Tools.put(old.id,x);Sound.fx('pick');spark(x,y-12,14,['#ffd860','#ffffff'],90);UI.toast(`拿到道具：${D.name}，按 F 使用`)}})},
+    use(){const R=Game.run;if(price){if(R.gold<price)return UI.no('金币不够');R.gold-=price;R.bought=true}Game.take(this);const old=R.tool;Tools.give(id);if(old)Tools.put(old.id,x);Sound.fx('pick');spark(x,y-12,14,['#ffd860','#ffffff'],90);UI.toast(`拿到道具：${D.name}${Touch.on?'':'，按 F 使用'}`)}})},
   any(){const have=Game.run.tool&&Game.run.tool.id;return pick(DATA.tools.tools.filter(t=>t.id!==have)).id},
   // ---- what they do
   flask(D){if(P.hp>=ST.maxHp){UI.no('生命已满');return false}healHero(D.heal);Sound.fx('pick')},

@@ -7,8 +7,8 @@ const W={room:null,w:0,h:0,ground:[],plats:[],foes:[],shots:[],things:[],zones:[
   laid:{},
   lay(id,R){const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},must=R.must||[];let row,key;
     do{const rest=mix(Object.keys(R.pieces).filter(k=>!must.includes(k)));row=mix([...must,...rest].slice(0,R.take)).map(k=>({k,flip:Math.random()<.5}));key=row.map(t=>t.k).join()}while(key===this.laid[id]);this.laid[id]=key;
-    const S=R.piece;Object.assign(this,{room:id,w:S*row.length,h:R.h,theme:R.theme,mirror:false,foes:[],shots:[],things:[],zones:[],t:0,ground:[],plats:[],sails:[],lights:[]});this.tiles=row.map((t,i)=>({...t,x:i*S,w:S,im:`pc_${id}_${t.k}`}));
-    for(const t of this.tiles){const p=R.pieces[t.k],X=(x,w=0)=>t.x+(t.flip?S-x-w:x);this.ground.push(...p.ground.map(([a,b,y])=>[X(a,b-a),X(a,b-a)+b-a,y]).sort((a,b)=>a[0]-b[0]));this.plats.push(...p.platforms.map(([x,y,w])=>({x:X(x,w),y,w})));for(const[x,y,s=1]of p.lights||[])this.lights.push([X(x),y,s]);if(p.sails)this.sails.push([X(p.sails[0]),p.sails[1]])}Traps.lay(this.tiles,R);
+    const S=R.piece,U=R.up||0;Object.assign(this,{room:id,w:S*row.length,h:R.h,theme:R.theme,mirror:false,foes:[],shots:[],things:[],zones:[],t:0,ground:[],plats:[],sails:[],lights:[]});this.tiles=row.map((t,i)=>({...t,x:i*S,w:S,im:`pc_${id}_${t.k}`}));
+    for(const t of this.tiles){const p=R.pieces[t.k],X=(x,w=0)=>t.x+(t.flip?S-x-w:x);this.ground.push(...p.ground.map(([a,b,y])=>[X(a,b-a),X(a,b-a)+b-a,y+U]).sort((a,b)=>a[0]-b[0]));this.plats.push(...p.platforms.map(([x,y,w])=>({x:X(x,w),y:y+U,w})));for(const[x,y,s=1]of p.lights||[])this.lights.push([X(x),y+U,s]);if(p.sails)this.sails.push([X(p.sails[0]),p.sails[1]+U])}Traps.lay(this.tiles,R);
     parts=[];nums=[]},
   groundAt(x){for(const s of this.ground)if(x<s[1])return s[2];return this.ground.at(-1)[2]}};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];

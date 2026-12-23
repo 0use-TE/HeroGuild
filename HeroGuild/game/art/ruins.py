@@ -81,10 +81,10 @@ def grain(p,x,b,n):
 def rampart_gate(p,f,b):
     """what is left of the gate: the portcullis bent outwards, both torches lit by somebody"""
     for x in(38,150): p.bricks(p.box(x,b-96,32,96),'stone',2.7,9,14,.45);p.edge(p.box(x,b-96,32,96));[p.bricks(p.box(x-2+i*13,b-104,10,9),'stone',3,8,10,.3) for i in range(3)];p.r(x+13,b-76,5,14,'dark',.4,True)
-    k=p.box(70,b-92,80,92)&~p.arch(110,30,b-62,b);p.edge(k);p.bricks(k,'stone',2.5,9,14,.45)
+    k=p.box(70,b-92,80,92)&~p.arch(110,30,b-62,b);p.edge(k);p.bricks(k,'stone',2.5,9,14,.45);p.slab(36,b-92,148,5,'stone',3.7)
     for i,x in enumerate(range(84,140,9)): p.put(p.line([(x,b-58),(x+(0 if i<2 else (i-1)*2),b-26-(i%3)*7)],2),'steel',3,True)
     p.put(p.box(82,b-46,56,2)&p.arch(110,29,b-62,b),'steel',3);p.cloth(46,b-58,16,34,'red',3.2,lambda a,c:p.shield(a,c,3,'steel'));f.shield(96,b-9,5,'blue');rubble(f,122,b,4)
-def rampart_wall(p,f,b): merlon(p,6,b,208,66);[p.r(x,b-46,4,13,'dark',.4,True) for x in(34,176)];p.cloth(98,b-56,20,42,'blue',3,lambda a,c:p.shield(a,c,4,'steel'));barrel(f,148,b);stakes(f,24,b,3)
+def rampart_wall(p,f,b): merlon(p,6,b,208,84);p.slab(4,b-84,212,5,'stone',3.7);[p.r(x,b-46,4,13,'dark',.4,True) for x in(34,176)];p.cloth(98,b-56,20,42,'blue',3,lambda a,c:p.shield(a,c,4,'steel'));barrel(f,148,b);stakes(f,24,b,3)
 def rampart_breach(p,f,b): merlon(p,0,b,74,70,46);p.bricks(p.box(166,b-54,54,54)&(p.Y>b-54+26*np.clip((192-p.X)/26,0,1)),'stone',2.6,8,14,.45);rubble(f,52,b,3,5);rubble(f,70,154,9,5);rubble(f,162,b,4,4);sword(f,118,156,24,.24);f.shield(100,145,5,'red')
 def rampart_tower(p,f,b):
     k=p.box(76,b-118,68,118);p.edge(k);p.bricks(k,'stone',2.8,9,14,.45);p.t-=k*np.clip((p.X-112)/18,0,1.4);[p.bricks(p.box(73+i*15,b-128,11,11),'stone',3.1,8,10,.3) for i in range(5)];p.slab(72,b-116,76,5,'stone',3.4);p.r(106,b-92,7,16,'dark',.4,True)
@@ -132,17 +132,6 @@ def den_cage(p,f,b):
     tent(p,172,b,34,54,'red');[f.put(f.line([(x,b-1),(x+7,b-4)],1),'plast',5.6,True) for x in(126,138)];skull(f,148,b-5)
 PIECE={k:v for k,v in globals().items() if k.split('_')[0] in AIR and callable(v)}
 # ================================================================ laying them down
-def planks(back,W,H,P,gy,L,air,hung):
-    for x,y,w in P["platforms"]:
-        s=Flat(W,H,x+y)
-        if hung:
-            for a in(x+6,x+w-8):
-                for b in range(0,y,4): s.r(a+(b//4)%2,b,1,3,'steel',3.4)
-            s.slab(x,y,w,6,'dark',3.3);[s.add(s.box(a,y+1,1,5),-1.8) for a in range(x+9,x+w,11)];s.r(x+5,y-1,2,8,'steel',4.4);s.r(x+w-9,y-1,2,8,'steel',4.4)
-        else:
-            for a in(x+5,x+w-8): s.post(a,y+4,4,gy(a)-y-4,'dark',2.8);s.put(s.line([(a+2,y+18),(a+(12 if a<x+w/2 else -8),y+6)],2),'dark',2.6,True)
-            s.slab(x,y,w,6,'wood',2.9);[s.add(s.box(a,y+1,1,5),-1.4) for a in range(x+9,x+w,11)];[things.binding(s,a,y+7) for a in(x+5,x+w-8)]
-        back.alpha_composite(s.bake(L,-.35,air,WARM,4))
 def floor(f,W,H,G,t,q):
     mat,grow=TURF[t];gy=lambda x:next((g[2] for g in G if g[0]<=x<g[1]),G[-1][2])
     for x0,x1,y in G:
@@ -157,10 +146,10 @@ def floor(f,W,H,G,t,q):
             x=int(q.integers(x0,max(x0+1,x1-14)));w=int(q.integers(5,17))
             for a in range(x,min(x+w,x1)): d=2+int(q.integers(0,3));f.r(a,y,1,d,grow,3.5);f.r(a,y,1,1,grow,4.8);(f.r(a,y-int(q.integers(1,4)),1,3,grow,4.2) if q.random()<.3 else None)
     return gy
-def piece(name,P,W,H):
+def piece(name,P,W,H,up=0):
     t=name.split('_')[0];G=P["ground"];b=G[0][2];sd=sum(map(ord,name));L=[(x,y,(70,120)[len(o)>0],1.25,1) for x,y,*o in P.get("lights",[])];p=Flat(W,H,sd);f=Flat(W,H,sd+1);PIECE[name](p,f,b);gy=floor(f,W,H,G,t,f.q)
     for x,y,*o in P.get("lights",[]): o or torch(f,x,y,gy(x))
-    back=p.bake([(x,y,r,k*.9,w) for x,y,r,k,w in L],-.8,BACK[t],(1.35,.92,.62),4,back=.5);planks(back,W,H,P,gy,L,AIR[t],t=="feast");back.alpha_composite(f.bake(L,-.35,AIR[t],WARM,4));return back
+    back=p.bake([(x,y,r,k*.9,w) for x,y,r,k,w in L],-.8,BACK[t],(1.35,.92,.62),4,back=.5);high=[(x,y+up,r,k,w) for x,y,r,k,w in L];return things.tall(back,f.bake(L,-.35,AIR[t],WARM,4),W,H,up,P,gy,2.9,lambda s:s.bake(high,-.35,AIR[t],WARM,4),t=="feast")
 def seat(R):
     """the goblin king's own yard: everything they carried off, heaped up, and a chair on top of it"""
     W,H=R["w"],R["h"];g=R["ground"][0][2];L=[(x,y,(80,130)[len(o)>0],1.25,1) for x,y,*o in R["lights"]];p=Flat(W,H,61);f=Flat(W,H,62);c=W//2;palings(p,0,W,g,40)
@@ -174,7 +163,7 @@ def seat(R):
     gy=floor(f,W,H,R["ground"],"den",f.q)
     for x,y,*o in R["lights"]: logs(f,x,g) if o else torch(f,x,y,g)
     for x in(40,W-48): skull(f,x,g-5)
-    back=p.bake([(x,y,r,k*.9,w) for x,y,r,k,w in L],-.7,BACK["den"],(1.35,.92,.62),4,back=.4);planks(back,W,H,R,gy,L,AIR["den"],False);back.alpha_composite(f.bake(L,-.3,AIR["den"],WARM,4));return back
+    back=p.bake([(x,y,r,k*.9,w) for x,y,r,k,w in L],-.7,BACK["den"],(1.35,.92,.62),4,back=.4);return things.tall(back,f.bake(L,-.3,AIR["den"],WARM,4),W,H,0,R,gy,2.9,lambda s:s.bake(L,-.35,AIR["den"],WARM,4))
 def market(R,night):
     """the merchant's wagon, unhitched for the night, everything he has on the tailboard"""
     W,H=R["w"],R["h"];g=R["ground"][0][2];L=[(x,y,(74,120)[len(o)>0],1.3,1) for x,y,*o in R["lights"]];p=Flat(W,H,71+night);f=Flat(W,H,73+night);t="rampart" if night else "den"
@@ -201,5 +190,5 @@ def front(t):
 def everything():
     D=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"));O=dict(bg_rampart_0=keep.sky(),bg_rampart_1=wall_far(),bg_rampart_2=wall_mid(),bg_rampart_3=wall_near(),bg_den_0=den_sky(),bg_den_1=loop(tone(keep.far().crop((0,0,420,180)),("20122e","2c1836","3a2040","4a2a48"))),bg_den_2=den_mid(),bg_den_3=den_near(),fg_rampart=front("rampart"),fg_den=front("den"))
     for t in AIR:
-        for k,P in D[t]["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,D[t]["piece"],D[t]["h"])
+        for k,P in D[t]["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,D[t]["piece"],D[t]["h"]-D[t].get("up",0),D[t].get("up",0))
     O["room_goblin"]=seat(D["goblin"]);O["room_shop"]=market(D["shop"],0);O["room_rest"]=market(D["rest"],1);return O

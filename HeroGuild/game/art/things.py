@@ -87,3 +87,25 @@ def engine(p,x,b):
 def thatch(p,k,t=2.6):
     p.edge(k);p.put(k,'gold',t);y0=np.nonzero(k)[0].min();p.add(k&((p.Y-y0)%7==6),-1.4);p.add(k&((p.Y-y0)%7==0),.8);p.add(k&((p.X*5+((p.Y-y0)//7)*3)%7==0),-.8);p.add(k&((p.X*3+p.Y)%11==0),.7)
 def binding(p,x,y): rope(p,x-1,y,6,3)
+
+def tall(back,front,W,H,up,P,gy,deck,bake,hung=False,top=None):
+    """a room one storey and a half high: what is behind, the scaffolds (highest first, each standing on whatever is under it), what is in front. deck: the wood of the planks; top(s,x,y,w): what grows on them"""
+    from film import Flat
+    from PIL import Image
+    im=Image.new("RGBA",(W,H+up));im.alpha_composite(back,(0,up));L=sorted(P["platforms"],key=lambda p:p[1])
+    for x,y,w,*o in L:
+        if o: continue                                                    # a roof or a wall top: painted already
+        s=Flat(W,H+up,x+y);y0=y+up;rest=lambda a:min([q[1]+up for q in L if q[1]>y and q[0]<=a<=q[0]+q[2]]+[gy(a)+up]);n=max(2,round(w/62)+1);at=[round(x+5+i*(w-13)/(n-1)) for i in range(n)]
+        if hung:
+            for a in at:
+                for b in range(0,y0,4): s.r(a+(b//4)%2,b,1,3,'steel',3.2)
+            s.slab(x,y0,w,6,'dark',3.3);[s.add(s.box(a,y0+1,1,5),-1.8) for a in range(x+9,x+w,11)];[s.r(a-1,y0-1,2,8,'steel',4.4) for a in at]
+        else:
+            for a,b in zip(at,at[1:]):                                    # long legs are tied crosswise
+                l=min(rest(a),rest(b+3))-y0
+                for c in range(y0+22,y0+l-26,34): s.put(s.line([(a+2,c),(b+2,c+26)],2),'dark',2.2,True);s.put(s.line([(b+2,c),(a+2,c+26)],2),'dark',2.4,True)
+            for i,a in enumerate(at): s.post(a,y0+4,4,rest(a+2)-y0-4,'dark',2.8);d=8 if i==len(at)-1 else -12;s.put(s.line([(a+2,y0+18),(a-d if d<0 else a-8,y0+6)],2),'dark',2.6,True)
+            s.slab(x,y0,w,6,'wood',deck);[s.add(s.box(a,y0+1,1,5),-1.4) for a in range(x+9,x+w,11)];[binding(s,a,y0+7) for a in at]
+            if top: top(s,x,y0,w)
+        im.alpha_composite(bake(s))
+    im.alpha_composite(front,(0,up));return im

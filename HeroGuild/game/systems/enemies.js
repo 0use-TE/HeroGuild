@@ -21,8 +21,9 @@ function stepAttack(e,dt){const a=e.act,A=a.A;a.t+=dt*1000;if(e.d.brain==='arche
 const BRAIN={
   // straw men stay where they were planted; one of them swings a stick
   dummy(e){e.vx=0;e.x=e.home;if(e.d.attack&&e.cd<=0&&near(e,e.d.attack.range+6))startAttack(e)},
-  walk(e,dt){const see=Math.abs(P.x-e.x)<e.d.sight&&!P.dead;if(see){e.dir=sign(P.x-e.x);if(near(e,e.d.attack.range)){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e);return}const gap=Math.abs(P.x-e.x);e.vx=gap<8?0:e.dir*e.d.speed;
-      if(e.on&&(e.wall&&e.vx||P.y<e.y-24&&gap<70&&P.on&&Math.random()<dt*1.4))e.vy=-275;else if(e.on&&e.on!=='ground'&&P.y>e.y+20&&gap<60)e.drop=.2}
+  walk(e,dt){const see=Math.abs(P.x-e.x)<e.d.sight&&!P.dead;if(see){e.dir=sign(P.x-e.x);if(near(e,e.d.attack.range)){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e);return}const gap=Math.abs(P.x-e.x);e.vx=gap<8?0:e.dir*e.d.speed;const o=e.on&&e.on!=='ground'?e.on:null;if(o&&gap>54&&P.y>e.y+24&&(e.dir>0?e.x>o.x+o.w-7:e.x<o.x+7))e.vx=0;   // he keeps his floor until the hero is under it
+      
+      if(e.on&&(e.wall&&e.vx||P.y<e.y-24&&gap<70&&P.on&&!e.d.armor&&Math.random()<dt*1.2))e.vy=-275;else if(e.on&&e.on!=='ground'&&P.y>e.y+20&&gap<60)e.drop=.2}
     else{if((e.think-=dt)<0){e.think=rnd(1,2.4);e.go=pick([-1,0,0,1])}e.vx=(e.go||0)*e.d.speed*.5;if(e.go)e.dir=e.go;if(e.wall)e.go=-e.go;if(e.on&&e.on!=='ground'&&(e.x<e.on.x+4||e.x>e.on.x+e.on.w-4)){e.go=e.x<e.on.x+4?1:-1;e.dir=e.go}}},
   hop(e,dt){const see=Math.abs(P.x-e.x)<e.d.sight&&!P.dead;if(see&&near(e,e.d.attack.range)&&e.on){e.vx=0;if(e.cd<=0)startAttack(e);else e.dir=sign(P.x-e.x);return}
     if(e.on){e.vx=0;if((e.think-=dt)<0){e.think=rnd(.5,1.1);e.dir=see?sign(P.x-e.x):pick([-1,1]);e.vy=e.wall||see&&P.y<e.y-20?-270:-150;e.hopV=e.dir*e.d.speed*1.7;if(see&&e.on!=='ground'&&P.y>e.y+20){e.drop=.2;e.vy=20}}}else e.vx=e.hopV||0},

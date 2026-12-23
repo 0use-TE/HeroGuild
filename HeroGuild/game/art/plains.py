@@ -172,17 +172,10 @@ def war_camp(p,f,b):
     f.slab(104,b-12,24,3,'wood',3);f.r(108,b-9,2,9,'wood',2.6,True);f.r(122,b-9,2,9,'wood',2.6,True);k=f.ell(116,b-15,4.6,4.6)&(f.Y<b-12);f.edge(k);f.put(k,'steel',3.8);f.add(k&(f.X<115),1.4);f.add(k&(f.X>118),-1.2);f.r(113,b-15,3,1,'dark',.5);f.r(117,b-15,3,1,'dark',.5);sword(f,150,b+2,24,.24);sword(f,162,b+2,18,-.2);f.shield(96,b-9,5,'red')
 PIECE={k:v for k,v in globals().items() if k.split('_')[0] in AIR and callable(v)}
 TURF=dict(farm=('green',4.2,'gold'),mill=('green',3.4,'gold'),war=('gold',2.8,'dark'))
-def piece(name,P,W,H):
+def piece(name,P,W,H,up=0):
     t=name.split('_')[0];G=P["ground"];b=G[0][2];sd=sum(map(ord,name));mat,tn,dry=TURF[t]
     p=Flat(W,H,sd);f=Flat(W,H,sd+1);q=f.q;PIECE[name](p,f,b);gy=lambda x:next((g[2] for g in G if g[0]<=x<g[1]),b)
     back=p.bake((),-.25,AIR[t],WARM,4,back=.45)
-    for x,y,w in P["platforms"]:                                                              # planks on posts, under what is laid on them
-        s=Flat(W,H,sd+x)
-        for a in(x+5,x+w-8): s.post(a,y+4,4,gy(a)-y-4,'dark',2.8);s.put(s.line([(a+2,y+18),(a+(12 if a<x+w/2 else -8),y+6)],2),'dark',2.6,True)
-        s.slab(x,y,w,6,'wood',2.9);[s.add(s.box(a,y+1,1,5),-1.4) for a in range(x+9,x+w,11)];[things.binding(s,a,y+7) for a in(x+5,x+w-8)]
-        for a in range(x-1,x+w+1):
-            if s.q.random()<.7: s.r(a,y-1,1,int(s.q.integers(2,6)),mat,tn+s.q.uniform(-.5,1))
-        back.alpha_composite(s.bake((),-.25,AIR[t],WARM,4))
     k=np.zeros((H,W),bool)
     for x0,x1,y in G: k|=f.box(x0,y,x1-x0,H-y)
     top=np.array([gy(x) for x in range(W)])[None,:];d=f.Y-np.maximum(top,b);f.edge(k);f.put(k,'earth',3.4 if t!='war' else 2.9);f.t-=k*np.clip((d-6)/9,0,1.8)
@@ -194,7 +187,10 @@ def piece(name,P,W,H):
         if t=="farm" and q.random()<.03: f.r(x,y-4,1,4,'green',4);f.r(x-1,y-6,2,2,q.choice(['plast','red','gold']),5.6)
     if name=="farm_brook": farm_brook(Flat(W,H,1),f,b)
     if name=="farm_ring": farm_ring(Flat(W,H,1),f,b)
-    back.alpha_composite(f.bake((),-.15,AIR[t],WARM,4));return back
+    def turf(s,x,y,w):
+        for a in range(x-1,x+w+1):
+            if s.q.random()<.7: s.r(a,y-1,1,int(s.q.integers(2,6)),mat,tn+s.q.uniform(-.5,1))
+    return things.tall(back,f.bake((),-.15,AIR[t],WARM,4),W,H,up,P,gy,2.9,lambda s:s.bake((),-.25,AIR[t],WARM,4),top=turf)
 def traps():
     """what the unwary find: jaws in the grass, a sack on a rope, stakes under a grating. Moved by systems/traps.js"""
     O={};put=lambda k,p:O.__setitem__(k,p.bake((),0,(1,1,1),WARM,4))
@@ -231,5 +227,5 @@ def everything():
     D=json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../data/rooms.json"));O=traps()
     for t in AIR:
         R=D[t];O.update({f"bg_{t}_0":sky(t),f"bg_{t}_1":far(t),f"bg_{t}_2":mid(t),f"bg_{t}_3":near(t),"fg_"+t:front(t)})
-        for k,P in R["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,R["piece"],R["h"])
+        for k,P in R["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,R["piece"],R["h"]-R.get("up",0),R.get("up",0))
     return O
