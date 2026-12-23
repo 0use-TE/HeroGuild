@@ -38,8 +38,8 @@ function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
     if(a.i===a.def.hold){if(!Input.held('skill'+(a.slot+1))){a.loosed=true;a.i++;a.t=0;a.fresh=true;(P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]))[a.slot]=a.def.cd*(1-ST.cd);blessing()}return}}
   if(a.def.land!==undefined&&a.i===a.def.land-1&&a.t>.12){if(P.on){a.i++;a.t=0;a.fresh=true}return void(a.t+=dt)}
   a.t+=dt;const ms=msOf(a.def)[a.i]/1000;if(a.t>=ms){a.t-=ms;if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
-/** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour and all skills ready */
-function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();P.chain=null;Blade.call();leave(P.spirit());P.cur^=1;P.cds[P.cur]=[0,0,0];P.swapCd=SWAP-ST.swap;P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
+/** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour. His skills have gone on cooling down while he rested */
+function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();P.chain=null;Blade.call();leave(P.spirit());P.cur^=1;P.swapCd=SWAP-ST.swap;P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,.35);begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
   const c=Q(P.spirit().id).color,x=P.x,y=P.y-9,ice=ST.has('frostring'),r1=ice?64:34;spark(x,y,26,[c,'#ffffff','#9cd4ff'],140,.45);W.zones.push({t:0,life:.28,draw(z){const r=z.t/.28*r1;g.globalAlpha=1-z.t/.28;g.fillStyle=ice?'#7cc4f0':c;for(let i=0;i<28;i++){const a=i/28*6.283;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),2,2)}g.globalAlpha=1}});
   if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=e.d.boss?1.2:1.8;spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}if(ST.has('jack'))Charm.jack();Sound.fx('swap');return true}
 /** may this skill be pressed a second time, although it is cooling down? */
