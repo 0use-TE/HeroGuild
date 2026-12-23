@@ -6,7 +6,8 @@ from PIL import Image
 from film import Flat,bands,cloud,hx
 from keep import out,tone,loop,ring,COLD,NIGHT
 import keep
-from field import sword
+import things
+from things import sword,helm,barrel,torch,tent,dead_tree
 from plains import sack,stakes,flag,wheel,cart
 WARM=(1.32,1.0,.72)
 AIR=dict(rampart=(.70,.78,1.04),feast=(.72,.78,1.04),den=(.80,.68,.82))
@@ -58,25 +59,18 @@ def den_near():
     for x in range(0,640,30): p.bush(x+int(q.integers(0,20)),179,int(q.integers(14,24)),int(q.integers(6,11)),'dark',1.8,False)
     return loop(tone(p.bake(),("150b1c","1f1024","2b1630","3a1f38")))
 # ================================================================ things
-def torch(p,x,y,b): p.r(x-1,y+5,3,b-y-5,'dark',3,True);p.slab(x-4,y+3,9,3,'steel',3.4)
 def merlon(p,x,b,w,h,n=0):
     """a length of wall with its teeth; n is how far it has crumbled on the right"""
     k=p.box(x,b-h,w,h)&(p.Y>b-h+n*np.clip((p.X-x-w*.45)/(w*.55),0,1)+(n>0)*4*abs(np.sin(p.X/4.)));t=np.zeros_like(k)
     for a in range(x,x+w-7,15): t|=p.box(a,b-h-8,9,8)&(p.X<x+w*(.45 if n else 1))
     k|=t;p.edge(k);p.bricks(k,'stone',2.7,8,14,.45)
-def helm(p,x,b): sword(p,x,b+1,17,0,4);p.put(p.ell(x,b-21,4,3.6),'steel',3.6,True);p.r(x-3,b-21,7,1,'steel',1)
 def rubble(p,x,b,n,r=4):
     for i in range(n): p.put(p.ell(x+i*r*1.5+p.q.uniform(-1,1),b-1,p.q.uniform(.5,1)*r,p.q.uniform(.45,.9)*r)&(p.Y<b+1),'stone',3.2+p.q.uniform(-.5,.7),True)
 def pillar(p,x,b,top,ivy=True):
     p.post(x,top,18,b-top,'stone',2.6,True);p.bricks(p.box(x+1,top+1,16,b-top-1),'stone',2.6,11,17,.35);p.add(p.box(x,top,4,b-top),.9);p.add(p.box(x+13,top,5,b-top),-.9);p.slab(x-4,top,26,6,'stone',3.4);p.slab(x-3,b-7,24,7,'stone',3)
     if ivy: [p.put(p.ell(x+4+p.q.integers(0,9),top+10+i*6,p.q.integers(3,6),3.2),'pine',2.6+(i%2)*.7) for i in range(6)]
-def tent(p,x,b,w,h,mat='dark'):
-    k=p.poly([(x-w,b),(x,b-h),(x+w,b)]);p.edge(k);p.put(k,mat,3.6);p.add(k&(p.X>x+(p.Y-b+h)*w/h*.25),-1);p.add(k&((p.X-x+(p.Y-b)*.4).astype(int)%13==0),-.9);p.put(p.poly([(x-9,b),(x-1,b-h*.6),(x+8,b)]),'dark',.4)
-    for s in(-1,1): p.put(p.line([(x+s*7,b-h-9),(x-s*3,b-h+5)],2),'wood',3,True)
-    for i in range(3): p.r(x+w*.35+i*6,b-h*.32+i*4,4,4,'red',3+i%2)
 def skull(p,x,y): p.put(p.ell(x,y,4,3.6),'plast',5.4,True);p.r(x-2,y+3,5,2,'plast',4.6,True);p.r(x-2,y,2,2,'dark',.3);p.r(x+1,y,2,2,'dark',.3)
 def crate(p,x,b,s=14): p.slab(x,b-s,s,s,'wood',3);p.r(x+2,b-s+2,s-4,s-4,'wood',2.4);p.put(p.line([(x+2,b-s+2),(x+s-3,b-3)],2),'wood',3.8)
-def barrel(p,x,b): p.post(x,b-20,13,20,'dark',2.9);p.r(x,b-15,13,2,'steel',4);p.r(x,b-6,13,2,'steel',4);p.put(p.ell(x+6,b-20,6,1.6),'dark',2)
 def logs(p,x,b):
     for a,c in((-9,8),(9,-8),(-5,-6)): p.put(p.line([(x+a,b-1),(x+c,b-6)],3),'dark',3,True)
     for a in(-14,-8,9,15): p.put(p.ell(x+a,b-1,3,2.4),'stone',3,True)
@@ -98,8 +92,7 @@ def rampart_tower(p,f,b):
 def rampart_grave(p,f,b):
     """the watch that never came home, each under his own helmet"""
     for x in(52,84,136,168): f.put(f.ell(x,b,13,4)&(f.Y<b+1),'earth',3,True);helm(f,x,b)
-    p.put(p.poly([(104,b),(107,b-40),(109,b-66),(112,b-40),(116,b)]),'dark',2.6,True)
-    for a in((109,b-60,86,b-76),(109,b-52,134,b-72),(108,b-44,90,b-52),(110,b-64,122,b-84)): p.put(p.line([a[:2],a[2:]],2),'dark',2.8,True)
+    dead_tree(p,110,b,86)
     f.shield(110,b-9,5,'blue')
 def feast_arch(p,f,b):
     ring(p,110,44,b-106,b,2.6,8);pillar(p,32,b,18);pillar(p,170,b,46);p.cloth(33,b-104,16,42,'red',3.4,lambda a,c:p.shield(a,c,3,'steel'));p.cloth(171,b-96,16,42,'red',3.4,lambda a,c:p.shield(a,c,3,'steel'));barrel(f,76,b);rubble(f,140,b,4)
@@ -133,7 +126,7 @@ def den_fire(p,f,b): palings(p,10,210,b,26);flag(p,34,b,62,'red',.04);flag(p,182
 def den_watch(p,f,b):
     for x in(82,132): p.post(x,b-104,5,104,'dark',3)
     for y in(b-30,b-66): p.put(p.line([(85,y),(134,y-22)],2),'dark',2.8,True)
-    p.put(p.poly([(70,b-102),(110,b-126),(150,b-102)]),'wood',3,True);palings(p,0,70,b,34);palings(p,152,220,b,34);[skull(p,x,b-46) for x in(24,186)];barrel(f,166,b);rubble(f,28,b,3)
+    things.thatch(p,p.poly([(68,b-101),(104,b-127),(116,b-127),(152,b-101)]));palings(p,0,70,b,34);palings(p,152,220,b,34);[skull(p,x,b-46) for x in(24,186)];barrel(f,166,b);rubble(f,28,b,3)
 def den_cage(p,f,b):
     palings(p,0,220,b,28);f.slab(60,b-46,46,4,'dark',3.4);f.slab(60,b-5,46,5,'dark',3.4);[f.r(x,b-42,2,37,'dark',4,True) for x in range(62,106,8)];f.put(f.line([(106,b-5),(126,b-34)],3),'dark',3.4,True)      # broken open from inside
     tent(p,172,b,34,54,'red');[f.put(f.line([(x,b-1),(x+7,b-4)],1),'plast',5.6,True) for x in(126,138)];skull(f,148,b-5)
@@ -148,7 +141,7 @@ def planks(back,W,H,P,gy,L,air,hung):
             s.slab(x,y,w,6,'dark',3.3);[s.add(s.box(a,y+1,1,5),-1.8) for a in range(x+9,x+w,11)];s.r(x+5,y-1,2,8,'steel',4.4);s.r(x+w-9,y-1,2,8,'steel',4.4)
         else:
             for a in(x+5,x+w-8): s.post(a,y+4,4,gy(a)-y-4,'dark',2.8);s.put(s.line([(a+2,y+18),(a+(12 if a<x+w/2 else -8),y+6)],2),'dark',2.6,True)
-            s.slab(x,y,w,6,'wood',2.9);[s.add(s.box(a,y+1,1,5),-1.4) for a in range(x+9,x+w,11)]
+            s.slab(x,y,w,6,'wood',2.9);[s.add(s.box(a,y+1,1,5),-1.4) for a in range(x+9,x+w,11)];[things.binding(s,a,y+7) for a in(x+5,x+w-8)]
         back.alpha_composite(s.bake(L,-.35,air,WARM,4))
 def floor(f,W,H,G,t,q):
     mat,grow=TURF[t];gy=lambda x:next((g[2] for g in G if g[0]<=x<g[1]),G[-1][2])

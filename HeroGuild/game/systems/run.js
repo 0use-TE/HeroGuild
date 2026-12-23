@@ -5,8 +5,8 @@ const RELICS=()=>DATA.items.items.filter(i=>!i.cost||Studio.on||Save.data.relics
 const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:false,wave:0,waves:[],t:0,
   playing(){return(this.mode==='camp'||this.mode==='run')&&!UI.modal&&!P.dead},
   /** enemies grow along the path: hp, and how hard they hit. The first rooms are for warming up, the second half of the chapter asks for a real build */
-  scale(){return .95+(this.run?this.run.idx:0)*.075},
-  bite(){return this.mode==='run'?.85+this.run.idx*.07:1},
+  scale(){return 1+(this.run?this.run.idx:0)*.1},
+  bite(){return this.mode==='run'?1+this.run.idx*.12:1},
   mercy(){return 1-Math.min(.2,(Save.data.runs-Save.data.wins)*.02)},
   // ---- camp in front of the guild
   camp(){this.mode='camp';this.phase='idle';this.fresh();Town.dawn();Town.hall();UI.banner('冒险家协会',`冒险者等级 ${DATA.stages.ranks[Save.data.rank]}`)},
@@ -23,11 +23,13 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   /** a scene is told once; the studio and the automatic player never stop for one */
   tells(k){if(Studio.on||this.silent||Save.data.told.includes(k))return false;Save.data.told.push(k);Save.write();return true},
   step(dt){const R=this.run;this.t+=dt;if(this.mode==='run'&&!P.dead&&this.phase!=='won')R.time+=dt;if(this.phase==='fight'&&!P.dead){if(this.pause>0){if((this.pause-=dt)<=0)this.spawnWave()}else if(!W.foes.some(e=>e.hp>0)){if(this.wave<this.waves.length)this.pause=.6;else this.cleared()}}},
-  /** in a wide room the first wave is waiting along the way, the later ones come to where you are */
-  spawnWave(){const L=this.waves[this.wave++],wide=W.w>640,first=this.wave===1;for(const[i,id]of L.entries()){let x,y,n=0;do{x=!wide?rnd(20,W.w-20):first?130+(i+rnd(.15,.85))*(W.w-160)/L.length:clamp(P.x+pick([-1,1])*rnd(90,230),20,W.w-20);n++}while(Math.abs(x-P.x)<80&&n<30);y=W.groundAt(x);const stand=['slinger','archer'].includes(FOE(id).brain)&&perch(x);if(id==='bat')y-=60;else if(stand){x=stand.x+stand.w/2+rnd(-8,8);y=stand.y}else{const p=W.plats.filter(p=>Math.abs(p.x+p.w/2-P.x)>70&&(!wide||Math.abs(p.x+p.w/2-x)<120));if(p.length&&Math.random()<.35){const q=pick(p);x=q.x+rnd(10,q.w-10);y=q.y}}spawn(id,x,y)}},
+  /** nobody turns up behind his back: the first group waits along the way, the next one between him and the door. Only when he is already standing at the door do they come from the open side */
+  spawnWave(){const L=this.waves[this.wave++],first=this.wave===1,near=P.x>W.w-140,[a,b]=!W.tiles?[20,W.w-20]:first?[140,W.w*.62]:near?[P.x-190,P.x-75]:[Math.max(P.x+75,W.w*.55),W.w-18];
+    for(const[i,id]of L.entries()){let x,y,n=0;do{x=clamp(a+(i+rnd(.15,.85))*(b-a)/L.length,18,W.w-18);if(!W.tiles)x=rnd(a,b);n++}while(Math.abs(x-P.x)<70&&n<30);y=W.groundAt(x);const S=W.plats.filter(p=>p.x+p.w/2>a-20&&p.x+p.w/2<b+20&&Math.abs(p.x+p.w/2-P.x)>70&&!W.foes.some(f=>Math.abs(f.y-p.y)<2&&f.x>p.x-4&&f.x<p.x+p.w+4)),up=['slinger','archer'].includes(FOE(id).brain);
+      if(id==='bat')y-=60;else if(S.length&&Math.random()<(up?.9:.25)){const p=pick(S);x=p.x+p.w/2+rnd(-12,12);y=p.y}spawn(id,x,y)}},
   killed(e){const R=this.run;if(!R)return;R.kills++;Bounty.kill(e);if(ST.has('fang'))healHero(2);const n=Math.round(e.d.gold*rnd(.8,1.2)*(1+ST.gold));R.gold+=n;number(e.x,e.y-26,'+'+n,'#ffd860');R.merit+=e.d.boss?0:1;
     if(e.d.boss){if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}this.stop=.25;shake(8);Sound.fx('big');spark(e.x,e.y-24,60,['#fff2b8','#ffc850','#ffffff'],200,.8,120,2);const last=R.idx===STAGE().path.length-1;R.merit+=last?40:15;if(P.dead)return;this.phase='wait';W.zones.push({t:0,life:1.6,step:z=>{if(z.t>1.5&&!z.d&&!P.dead){z.d=1;const N=this.node,go=()=>last?this.won():this.cleared();if(N.after&&this.tells('after '+N.boss))UI.tale(N.after,go,'继续');else go()}}})}},
-  cleared(){if(Studio.end(true))return;this.phase='clear';Sound.fx('win');const R=this.run,x=clamp(W.w>640?P.x+40:W.w*.55,40,W.w-150);if(this.node.type==='boss'){this.drop('gear',x);this.stone(x-70)}else this.drop(R.reward,x);healHero((this.node.type==='boss'?35:8)+ST.clear);this.exits()},
+  cleared(){if(Studio.end(true))return;this.phase='clear';Sound.fx('win');const R=this.run,x=clamp(W.tiles?P.x+40:W.w*.55,40,W.w-150);if(this.node.type==='boss'){this.drop('gear',x);this.stone(x-70)}else this.drop(R.reward,x);healHero((this.node.type==='boss'?35:8)+ST.clear);this.exits()},
   // ---- what comes next: two doors before a fight, one before a boss or the market
   exits(){const R=this.run,N=STAGE().path[R.idx+1];if(!N)return;if(N.type==='fight'){const a=['stone','gear','gear','gold','tool'].filter(k=>k!=='stone'||OPEN().some(i=>!P.spirits.some(s=>s.id===i))).sort(()=>Math.random()-.5).filter((k,i,L)=>L.indexOf(k)===i).slice(0,2);a.forEach((k,i)=>this.door(W.w-66+i*36,0,{icon:k,label:'下一战：'+DATA.stages.rewards[k]},()=>this.next(k)))}
     else{const boss=N.type==='boss';this.door(W.w-34,0,{icon:boss?'boss':'shop',label:boss?'首领：'+FOE(N.boss).name:N.name},()=>this.next(null))}},

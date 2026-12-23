@@ -1,6 +1,6 @@
 // Actions, not keys: the rest of the game only asks for "jump", "dash"... Rebinding means editing KEYS.
 const KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],down:['KeyS','ArrowDown'],jump:['Space','KeyW','ArrowUp'],dash:['ShiftLeft','ShiftRight','KeyK','Mouse2'],attack:['KeyJ','Mouse0'],
-  skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],skill3:['Digit3','KeyO'],swap:['KeyQ'],use:['KeyE'],alt:['KeyR'],tool:['KeyF','KeyG'],pause:['Escape','KeyP']};
+  skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],skill3:['Digit3','KeyO'],swap:['KeyQ'],use:['KeyE'],alt:['KeyR'],tool:['KeyF'],pause:['Escape','KeyP']};
 const PAD={jump:[0],attack:[2],dash:[7,5],skill1:[3],skill2:[1],skill3:[6],swap:[4],use:[12],alt:[8],tool:[10,11],pause:[9],left:[14],right:[15],down:[13]};
 const down=new Set,edge={},held={},padWas={};
 const Input={

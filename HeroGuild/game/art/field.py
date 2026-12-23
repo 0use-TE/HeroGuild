@@ -33,8 +33,7 @@ def near():
         for i in range(7): a=q.uniform(-1.2,1.2);y=176-h*q.uniform(.45,.98);l=h*q.uniform(.18,.4);ex=x+np.sin(a)*l*1.3;ey=y-abs(np.cos(a))*l;p.put(p.line([(x,y),(ex,ey)],2),'dark',2);p.put(p.line([(ex,ey),(ex+np.sign(a)*l*.3,ey-l*.4)],1),'dark',2)
     for x in range(0,640,30): p.bush(x+int(q.integers(0,20)),176,int(q.integers(14,26)),int(q.integers(7,15)),'dark',1.8,False)
     return loop(tone(p.bake(),("221a34","2e2240","3c2a48","4c3450")))
-def sword(p,x,b,h,a,t=5): 
-    X=x+a*h;p.put(p.line([(x,b),(X,b-h)],2),'steel',t,True);p.put(p.line([(X-4,b-h+1-a*3),(X+4,b-h+1+a*3)],2),'gold',3,True);p.put(p.line([(X,b-h-1),(X+a*5,b-h-6)],2),'wood',2.6,True)
+from things import sword
 def goo(p,x,y,w,q):
     """a puddle he left: bright, thick at the edge"""
     k=p.ell(x,y+1,w,3.2)&(p.Y>=y-1);p.put(k,'green',3.4,True);p.put(p.ell(x-w*.1,y,w*.75,1.8)&(p.Y>=y-1),'green',5.4);[p.put(p.ell(x+q.integers(-w,w),y-1,2,1.4),'green',6) for _ in range(3)]

@@ -4,6 +4,7 @@ Painted like field.py: big calm shapes far away, black lines only on what stands
 import json,os
 import numpy as np
 from PIL import Image
+import things
 from film import Flat,bands,cloud,hx
 from keep import out,tone,loop
 from field import sword,goo
@@ -159,19 +160,16 @@ def mill_yard(p,f,b): wheat(p,0,60,b,20,.08);fence(p,60,166,b);wheat(p,166,220,b
 def war_blade(p,f,b):
     """the sword nobody has moved in a hundred years, broken, taller than a man"""
     for a in((46,20,.2),(170,22,-.24)): sword(p,a[0],b+2,a[1],a[2])
-    k=f.poly([(103,b+3),(99,b-34),(119,b-37),(116,b+3)]);f.put(k,'steel',4.4,True);f.add(k&(f.X<107),1.3);f.add(k&(f.X>113),-1.2);f.put(f.line([(108,b),(109,b-34)],1),'steel',3)
-    f.put(f.poly([(88,b-35),(130,b-41),(131,b-36),(89,b-30)]),'gold',3.4,True);f.put(f.poly([(107,b-39),(106,b-57),(112,b-58),(113,b-39)]),'dark',3.4,True);f.put(f.ell(109,b-61,4.5,4.5),'gold',4,True)
-    f.put(f.ell(108,b,18,5)&(f.Y<b+1),'earth',3,True);f.shield(74,b-9,5,'blue');f.shield(146,b-9,5,'red')
-    for x in(84,92,130,137): f.put(f.line([(x,b),(x+1,b-5)],1),'green',4);f.put(f.box(x,b-7,3,2),'plast',6)
+    things.relic(f,108,b);f.shield(70,b-9,5,'blue');f.shield(152,b-9,5,'red')
 def war_engine(p,f,b):
-    p.put(p.line([(50,b),(82,b-46)],4),'dark',3,True);p.put(p.line([(112,b),(82,b-46)],4),'dark',3,True);p.slab(42,b-10,80,5,'dark',3.2);p.put(p.line([(60,b-22),(150,b-76)],3),'dark',3.4,True);p.put(p.poly([(50,b-26),(66,b-26),(70,b-12),(46,b-12)]),'stone',2.6,True);p.put(p.line([(150,b-76),(153,b-56)],1),'plast',4);wheel(p,54,b-6,7);wheel(p,110,b-6,7)
+    things.engine(p,82,b)
     for x,r in((156,6),(168,5),(161,4)): f.put(f.ell(x,b-r+1,r,r)&(f.Y<b),'stone',3.4,True)
     sword(f,24,b+2,24,.2);stakes(f,186,b,4)
 def war_trench(p,f,b): flag(p,30,b,48,'red',.06);stakes(p,176,b,5);[p.planks(p.box(74,186-22,72,22),'dark',2.4,8)];sword(f,92,190,22,-.3);f.shield(126,177,5,'red');sword(f,196,b+2,20,.2)
 def war_wall(p,f,b): wall(p,10,b,60,52);wall(p,146,b,66,40,9);k=p.arch(36,8,b-32,b);p.put(k&(p.Y<b),'dark',.8,True);sword(f,88,b+2,24,-.2);f.shield(128,b-9,5,'blue');[f.put(f.ell(x,b-2,3.6,3),'stone',3.4,True) for x in(74,80,140)]
 def war_camp(p,f,b):
-    k=p.poly([(24,b),(52,b-38),(84,b)]);p.put(k,'plast',2.4,True);p.add(k&(p.X>54),-.9);p.put(p.poly([(44,b),(52,b-24),(62,b)]),'dark',.6);p.put(p.line([(52,b-38),(48,b-46)],2),'wood',3,True);flag(p,190,b,46,'blue',-.08)
-    f.slab(104,b-12,24,3,'wood',3);f.r(108,b-9,2,9,'wood',2.6,True);f.r(122,b-9,2,9,'wood',2.6,True);f.put(f.ell(116,b-15,4,3.4)&(f.Y<b-12),'steel',4,True);sword(f,150,b+2,24,.24);sword(f,162,b+2,18,-.2);f.shield(96,b-9,5,'red')
+    things.tent(p,56,b,34,42,'plast',2.8,'blue');flag(p,190,b,46,'blue',-.08)
+    f.slab(104,b-12,24,3,'wood',3);f.r(108,b-9,2,9,'wood',2.6,True);f.r(122,b-9,2,9,'wood',2.6,True);k=f.ell(116,b-15,4.6,4.6)&(f.Y<b-12);f.edge(k);f.put(k,'steel',3.8);f.add(k&(f.X<115),1.4);f.add(k&(f.X>118),-1.2);f.r(113,b-15,3,1,'dark',.5);f.r(117,b-15,3,1,'dark',.5);sword(f,150,b+2,24,.24);sword(f,162,b+2,18,-.2);f.shield(96,b-9,5,'red')
 PIECE={k:v for k,v in globals().items() if k.split('_')[0] in AIR and callable(v)}
 TURF=dict(farm=('green',4.2,'gold'),mill=('green',3.4,'gold'),war=('gold',2.8,'dark'))
 def piece(name,P,W,H):
@@ -181,7 +179,7 @@ def piece(name,P,W,H):
     for x,y,w in P["platforms"]:                                                              # planks on posts, under what is laid on them
         s=Flat(W,H,sd+x)
         for a in(x+5,x+w-8): s.post(a,y+4,4,gy(a)-y-4,'dark',2.8);s.put(s.line([(a+2,y+18),(a+(12 if a<x+w/2 else -8),y+6)],2),'dark',2.6,True)
-        s.slab(x,y,w,6,'wood',2.9);[s.add(s.box(a,y+1,1,5),-1.4) for a in range(x+9,x+w,11)]
+        s.slab(x,y,w,6,'wood',2.9);[s.add(s.box(a,y+1,1,5),-1.4) for a in range(x+9,x+w,11)];[things.binding(s,a,y+7) for a in(x+5,x+w-8)]
         for a in range(x-1,x+w+1):
             if s.q.random()<.7: s.r(a,y-1,1,int(s.q.integers(2,6)),mat,tn+s.q.uniform(-.5,1))
         back.alpha_composite(s.bake((),-.25,AIR[t],WARM,4))
