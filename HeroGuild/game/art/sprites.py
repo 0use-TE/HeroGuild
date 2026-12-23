@@ -132,6 +132,49 @@ def rest(im,foot=56):
         for x,y in mid.items():
             if x!=tip: q[x,y]=a if (x-x0)*s%4<2 else b
     return o
+def leap(chop,crouch,idle):
+    """the soldier's chop. The sheet he came with shows it as a white slab standing in front of him; here the body is his own, and only the sword and the path it cuts are drawn: one clean arc from behind the head down to the floor.
+    returns the leaping blow (0 crouch, 1 rising, 2 sword far back, 3 coming down, 4 5 the cut, 6 after it, 7 up again) and the two frames that replace the slab"""
+    INKC=(0,0,0,255);S=[hx(c)+(255,) if len(hx(c))==3 else hx(c) for c in("f4f6fa","c4d0dc","8a5636","fbfbff","c8c4cc")]
+    def bare(f,box):
+        o=f.copy();q=o.load()
+        for y in range(100):
+            for x in range(100):
+                if box(x,y): q[x,y]=(0,0,0,0)
+        return o
+    def sword(f,x,y,deg,behind=False,n=16):
+        """hilt in the hand at x,y; the blade is two pixels thick with an ink line round it"""
+        a=math.radians(deg);ux,uy=math.cos(a),-math.sin(a);vx,vy=-uy,ux;blade={}
+        for i in range(n*3):
+            for w in(-.5,.5):
+                l=3+i/3
+                if l>n-1.5 and w>0: continue
+                blade[(round(x+ux*l+vx*w),round(y+uy*l+vy*w))]=S[0] if w<0 else S[1]
+        for w in(-2,-1,0,1,2): blade[(round(x+ux*2+vx*w),round(y+uy*2+vy*w))]=S[2]
+        blade[(round(x),round(y))]=S[2];blade[(round(x+ux),round(y+uy))]=S[2];l=Image.new("RGBA",f.size);q=l.load()
+        for (a0,b0) in blade:
+            for dx,dy in((1,0),(-1,0),(0,1),(0,-1)):
+                if (a0+dx,b0+dy) not in blade: q[a0+dx,b0+dy]=INKC
+        for k,c in blade.items(): q[k]=c
+        o=Image.new("RGBA",f.size)
+        for im in((l,f) if behind else (f,l)): o.alpha_composite(im)
+        return o
+    def arc(f,a0,a1,thick,old=False,cx=51,cy=45,R=22,ry=.92):
+        """the cut: thin where it began, full where the blade is now"""
+        l=Image.new("RGBA",f.size);q=l.load()
+        for y in range(100):
+            for x in range(100):
+                dx,dy=x-cx,(y-cy)/(ry if y<cy else .56);r=math.hypot(dx,dy);a=math.degrees(math.atan2(-dy,dx))
+                if not(a1<=a<=a0) or y>56: continue
+                u=(a0-a)/(a0-a1);w=max(1,thick*math.sin(min(1,u*1.05)*math.pi*.5)**1.6*(1 if u<.93 else .75))
+                if R-w<r<=R+.4:
+                    if old and (R-r>w*.55 or (int(a)//9)%4==3): continue
+                    q[x,y]=S[4] if r<R-w+1.1 and w>2.4 else S[3]
+        o=Image.new("RGBA",f.size);o.alpha_composite(l);o.alpha_composite(f);return o
+    up=bare(chop[1],lambda x,y:x>=57 or x>=55 and y<47);low=bare(chop[5],lambda x,y:x>=57);flat=chop[5]
+    cut4=arc(flat,128,-72,9);cut5=arc(flat,70,-72,6,True)
+    F=[sword(crouch,43,49,205,True),chop[1],sword(up,52,38,152,True),sword(lean(up,.12),57,43,45),cut4,cut5,flat,idle]
+    return strip(F),(arc(flat,112,-72,8),cut5)
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
@@ -158,6 +201,7 @@ def sheets(ROOT):
         w=cut(O[k+"_walk"]);i=cut(O[k+"_idle"]);D[k]=dash(w,lean(i[0],.06,2))
         O[k+"_jump"]=strip([i[0],lean(i[0],0,2),lean(w[1],.12),lean(w[1],.06),lean(w[5],-.08),dust(lean(i[0],0,2),34,3),i[0]])
         p=f"{N}{c}/{c}";os.makedirs(p,exist_ok=True);strip(D[k]).save(f"{p}/{c}_Dash.png");O[k+"_jump"].save(f"{p}/{c}_Jump.png")
+    c=cut(O["soldier_attack02"]);O["soldier_leap"],(c[3],c[4])=leap(c,cut(O["soldier_jump"])[1],cut(O["soldier_idle"])[0]);O["soldier_attack02"]=strip(c)
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     for a in("idle","walk","jump","dash"): O["sw_"+a]=strip([rest(f) for f in cut(O["sw_"+a])])
