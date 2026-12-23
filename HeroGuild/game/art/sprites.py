@@ -161,16 +161,22 @@ def thrown(f,R=12):
                 if u<1 and R-4.6*(1-u)**.8<r<=R+.2: c[x,y]=(183,165,155,255) if u>.55 else (255,255,255,255)
         o.alpha_composite(s.rotate(-h),(10,10));out.append(o)
     return strip(out)
-def rising(f,part,cx=50,cy=44,R=27):
-    """a cut from the floor in front of him up over his head: grey and thin where it began, full where the sword is now"""
-    l=Image.new("RGBA",f.size);q=l.load()
-    for y in range(8,58):
-        for x in range(100):
-            dx,dy=x-cx,y-cy;r=math.hypot(dx,dy);u=(math.degrees(math.atan2(-dy,dx))+30)/125
-            if not 0<=u<=1 or part and u<.45: continue
-            w=(8 if part==0 else 4)*min(1,u/.75)**1.3*min(1,(1-u)/.16)**.6
-            if w>.4 and R-w<r<=R+.3: q[x,y]=(183,165,155,255) if u<(.34 if part==0 else .62) else (255,255,255,255)
-    l.alpha_composite(f);return l
+def stroke(cx,cy,rx,ry,a0,a1,wide,tilt=0,comb=True):
+    """one big cut of the soldier's sword, five moments of it: it runs out, stands there whole, and is eaten up from behind. White where the blade is, then steel, then the grey of his other cuts, combed into lines at the tail. 160x112 a frame, his feet at 80,96"""
+    out=[]
+    for tail,head,k in((0,.42,.7),(0,.86,1),(.08,1,1),(.42,1,.62),(.7,1,.3)):
+        o=Image.new("RGBA",(160,112));q=o.load()
+        for y in range(98):
+            for x in range(160):
+                dx=(x-cx)/rx;dy=(y-cy+(x-cx)*tilt)/ry;r=math.hypot(dx,dy);a=math.degrees(math.atan2(-dy,dx));u=((a-a0)*(1 if a1>a0 else -1)%360)/abs(a1-a0)
+                if not tail<=u<=head: continue
+                v=(u-tail)/(head-tail);w=wide*k*min(1,v/.7)**1.25*min(1,(1-v)/.14)**.6
+                if not 1-w<r<=1.0+.012: continue
+                d=(1-r)/max(w,.01)                                  # 0 on the edge, 1 on the inside
+                if comb and v<.5 and int((1-r)*rx)%3==2: continue
+                q[x,y]=(255,255,255,255) if d<.45 and v>.3 else (201,213,217,255) if v>.42 else (183,165,155,255)
+        out.append(o)
+    return strip(out)
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
@@ -204,7 +210,8 @@ def sheets(ROOT):
         for y in range(53,60): q[x,y]=(0,0,0,0)
     for y in(53,54,55): q[56,y]=(0,0,0,255)
     O["soldier_throw"]=strip([a[1],a[2],bare,bare]);O["fx_blade"]=thrown(c[5])
-    O["soldier_whirl"]=whirl(c[5]);O["soldier_lift"]=strip([c[5],rising(c[1],0),rising(c[1],1),c[1],c[0]])
+    O["soldier_whirl"]=whirl(c[5]);O["soldier_lift"]=strip([c[5],c[1],c[1],c[1],c[0]]);O["soldier_leap"]=strip([a[5],c[5],c[5],c[5]])
+    O["fxb_rise"]=stroke(80,72,37,50,-48,118,.36);O["fxb_cleave"]=stroke(82,80,58,19,-200,45,.5,.1,False)
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     # goblin king: 200x200 frames, feet y=112, centre x=100
