@@ -1,9 +1,17 @@
 // Trinkets that answer something he does. The plain numbers are added up in player.js (statsOf); what sits inside another rule (burning, freezing, a shield) is asked for there with ST.has(id).
-SHOT.knife=[-5,-3,5,3];
 const Charm={
-  /** three small knives, thrown as he goes */
-  knives(){for(const a of[-.13,0,.13])shoot({x:P.x+P.dir*10,y:P.y-10,kind:'knife',team:'hero',dmg:15*powerUp(),vx:Math.cos(a)*330*P.dir,vy:Math.sin(a)*330,life:.42,pierce:2,kb:40,by:'left'})},
-  drawKnife(s){const d=sign(s.vx),x=Math.round(s.x),y=Math.round(s.y),f=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(d>0?x+a:x-a-w+1,y+b,w,h)};g.globalAlpha=.5;f('#add8ef',-14,0,9,1);g.globalAlpha=1;f('#14101c',-6,-2,12,4);f('#8a5636',-5,-1,3,2);f('#bccbd3',-2,-1,7,2);f('#ffffff',-2,-1,6,1)},
+  /** three knives, one after another out of the dash. Each looks for somebody of its own; with nobody there they fan out */
+  knives(){const dir=P.dir,L=W.foes.filter(f=>f.hp>0&&!f.gone&&(f.x-P.x)*dir>4&&(f.x-P.x)*dir<205&&Math.abs(f.y-P.y)<80).sort((a,b)=>(a.x-b.x)*dir).slice(0,3);
+    [0,1,2].forEach(i=>W.zones.push({t:-.03-i*.055,life:.75,step(z,dt){if(z.t<0)return;if(!z.v){const f=L.length?L[i%L.length]:null;z.x=P.x+dir*13;z.y=P.y-9-i;z.ox=z.x;const a=(i-1)*.15;z.v=[Math.cos(a)*470*dir,Math.sin(a)*470];z.g=0;if(f&&f.hp>0){const[hx,hy]=heart(f),dx=Math.max(14,(hx-z.x)*dir),dy=hy+(L.length<3?(i-1)*4:0)-z.y,over=L.indexOf(f)*13,T=dx/430;z.f=f;z.dz=f.dz;z.g=8*over/T/T;z.v=[430*dir,dy/T-z.g*T/2]}z.k=powerUp();z.from=z.x;Sound.fx('swing')}
+        z.v[1]+=(z.g||(z.t>.3?700:0))*dt;if(z.f&&(z.f.hp<=0||(z.x-z.f.x)*dir>16))z.f=null;z.x+=z.v[0]*dt;z.y+=z.v[1]*dt;z.ox=z.x;const f=caught([z.x-6,z.y-4,z.x+6,z.y+4]).filter(e=>!z.f||e===z.f)[0];
+        if(f){z.t=9;Charm.stab(f,z.x,z.y,Math.atan2(z.v[1],z.v[0]),dir,9*z.k)}else if(z.y>=under(z.x,z.y-6)-2||z.x<4||z.x>W.w-4){z.t=9;Sound.fx('door');Charm.spin(z.x,z.y-3,-dir,Math.atan2(z.v[1],z.v[0]),z.dz)}},
+      draw(z){if(!z.v)return;const a=Math.atan2(z.v[1],z.v[0]),c=Math.cos(a),n=Math.sin(a),far=Math.min(46,Math.abs(z.x-z.from));for(let j=8;j<far;j++){const w=j<18?3:j<30?2:1;g.fillStyle=j<16?'#ffffff':j<30?'#add8ef':'#54a5f4';g.globalAlpha=j<30?.9:.55;g.fillRect(Math.round(z.x-c*j),Math.round(z.y-n*j-(w>>1)),1,w)}g.globalAlpha=1;Charm.steel('fx_knife',z.x,z.y,a)}}))},
+  steel(k,x,y,a){const i=((Math.round(a/6.2832*24)%24)+24)%24;g.drawImage(IMG[k],i*26,0,26,26,Math.round(x)-13,Math.round(y)-13,26,26)},
+  /** it goes in and stays there, moving with him, until it works loose */
+  stab(f,x,y,a,dir,dmg){const b=f.d.body,r=f.d.boss?12:4,n=(f.stuck=f.stuck>W.t-.8?f.stuck+.0001:W.t,f.pins=f.stuck===W.t?0:(f.pins||0)+1),o=[clamp(x-f.x,-r,r)*.4-dir*4,clamp(y-f.y+[0,-5,4][n%3],b[1]+4,-4)];Feel.still=true;hurtFoe(f,dmg,{kb:30,dir,by:'left'});Feel.still=false;Game.stop=Math.max(Game.stop,.025);Sound.fx('slash');gash(f.x+o[0]+dir*5,f.y+o[1],15,a+dir*(.9+rnd(-.25,.25)),2.4);spark(f.x+o[0]+dir*6,f.y+o[1],6,['#ffffff','#add8ef'],130,.22);
+    W.zones.push({t:0,life:9,dz:f.dz,step(z){z.x=z.ox=f.x+o[0];z.y=f.y+o[1];z.dz=f.dz;if(f.hp<=0||z.t>.8){z.t=99;Charm.spin(z.x,z.y,-dir,a,f.dz)}},draw(z){const q=z.t<.16?(z.t*50|0)%2:0;Charm.steel('fx_knifein',f.x+o[0]-dir*q,f.y+o[1],a+[0,.3,-.3][n%3]*dir)}})},
+  /** loose, turning over, and gone when it reaches the ground */
+  spin(x,y,d,a,dz){const v=[d*rnd(35,60),-rnd(130,165)];W.zones.push({t:0,life:.9,dz,step(z,dt){v[1]+=560*dt;x+=v[0]*dt;y+=v[1]*dt;a+=d*15*dt;z.ox=x;if(v[1]>0&&y>=under(x,y-6)-3){z.t=9;spark(x,y,3,'#add8ef',50,.2)}},draw(){Charm.steel('fx_knife',x,y,a)}})},
   /** every eighth blow that lands */
   thunder(e){if((P.bolts=(P.bolts||0)+1)<8)return;P.bolts=0;this.bolt(e)},
   bolt(f){const top=Math.round(cam.y)-4,P0=[];let y=top,x=f.x+rnd(-14,14);while(y<f.y-6){P0.push([x,y]);y+=rnd(9,16);x+=clamp(f.x-x,-9,9)+rnd(-7,7)}P0.push([f.x,f.y-4]);Sound.fx('crack');Sound.fx('boom');shake(4);W.zones.push({t:0,life:.3,glow:'c',x:f.x,y:f.y-10,step(z){if(!z.d){z.d=1;for(const q of[...W.foes])if(q.hp>0&&Math.abs(q.x-f.x)<24&&Math.abs(q.y-f.y)<40)hurtFoe(q,36*powerUp(),{kb:60,dir:sign(q.x-f.x),by:'left',brk:6})}},
@@ -15,4 +23,3 @@ const Charm={
   tooth(){const h=P.hunt;P.hunt={n:Math.min(4,(h&&h.t>0?h.n:0)+1),t:5};number(P.x,P.y-30,'+'+P.hunt.n*10,'#ffb070');spark(P.x,P.y-10,8,['#ffc850','#f07060'],70,.35,-40)},
   /** badly hurt, a small one falls to any blow */
   axe(e){if(e.hp>0&&!e.d.boss&&!e.d.dummy&&e.hp<e.max*.28){Feel.play('fxb_burst',e.x,e.y-9,P.dir,40);number(e.x,e.y-30,'!','#ff8c70',2);return true}return false}};
-{const shot=drawShot;drawShot=s=>s.kind==='knife'?Charm.drawKnife(s):shot(s)}

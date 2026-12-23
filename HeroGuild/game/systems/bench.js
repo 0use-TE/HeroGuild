@@ -3,7 +3,7 @@
 const BENCH={
   groups:[['冲刺',['phoenix','knifeboot','snowboot']],['普攻',['hammer','ember','galeblade','thunder','frostcore','axe','icebook']],['放技能',['tinder','saintpin','watch']],['换人',['frostring','jack','whistle']],['打倒敌人',['lava','soul','fang']],['受伤',['frostmail','thorn','guard','mask']]],
   phoenix:{how:'冲刺穿过敌人，看身后的火烧他们',foes:[[26],[44],[62]],do:[[.5,'dash']]},
-  knifeboot:{how:'冲刺，看甩出去的三把小刀',foes:[[80],[105],[130]],do:[[.5,'dash']]},
+  knifeboot:{how:'冲刺，三把刀各找一个敌人扎上去',foes:[[90],[125],[160]],do:[[.5,'dash']]},
   snowboot:{how:'连按三次冲刺，不戴只能连冲两次',foes:[[150]],do:[[.5,'dash'],[.8,'dash'],[1.1,'dash']]},
   hammer:{how:'跳起来按下加攻击，看砸地的范围',foes:[[14],[42],[-40]],do:[[.5,'jump',.3],[.8,'down',.35],[.85,'attack']]},
   ember:{how:'打完一套普攻，最后一击点燃敌人',foes:[[24],[34]],do:[[.5,'attack',.9]]},

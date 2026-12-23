@@ -1,5 +1,6 @@
 """Every trinket and every tool has a picture of its own, painted like the other icons (hud.Ic): 24 pixels for the panels, 16 for what floats over a plinth, both from the same drawing."""
 import hud
+from PIL import Image
 from hud import Ic,poly,line,disc,arc,moon,GOLD,IRON,STEEL,WOOD,BLUE,RED,GREEN,FIRE,VIO
 PAPER=('fffaf0','f4e4c0','dcc090','a88858','5c4028');ICE=('ffffff','dff6ff','8cd0f4','4488c4','1c3c70');LEAF=('f4ffd0','b8e070','6cb04c','347040','183828');SKIN=('fff0dc','f0c8a0','d09068','8c5440','4c2824');COAL=('8c7c84','54485a','342c40','201a2c','14101c');BONE=('ffffff','f4ead4','d8c8a4','a08c70','5c4a40')
 W=('ffffff',)*5;K=('0e0a14',)*5;HOT=('fffbe0','fff0a0','ffc850','f08c38','b84428');CORAL=('ffe4dc','f8a894','e06c60','a03c4c','5c1c34')
@@ -77,11 +78,35 @@ def scroll(I): I.part(poly((5,4),(19,4),(19,20),(5,20)),PAPER);I.part(poly((2.4,
 def frost(I): I.part(poly((9.6,1),(14.4,1),(14.4,6),(9.6,6)),WOOD);I.part(poly((9,6),(15,6),(21.4,20),(19,23),(5,23),(2.6,20)),ICE);I.part(poly((6,14),(18,14),(20.4,20),(18.6,22),(5.4,22),(3.6,20)),BLUE,False);I.part(star(12,17,4.6),W,False)
 def drum(I): I.part(poly((3,8),(21,8),(19,21),(5,21)),RED);[I.part(line([(a,10),(b,20)],1.2),GOLD,False) for a,b in((5,9),(12,9),(12,15),(19,15))];I.part(disc(12,8,9.4,0,3.6),PAPER);I.part(line([(5,20.4),(19,20.4)],2),GOLD);I.part(line([(14,7),(22,1)],1.8),WOOD);I.part(disc(13.6,7.4,1.9),BONE)
 def clock(I): I.part(poly((6,4),(18,4),(13,12),(18,20),(6,20),(11,12)),ICE);I.part(poly((8,17.6),(12,14),(16,17.6),(16.4,20),(7.6,20)),HOT,False);I.part(poly((8.6,6.6),(15.4,6.6),(12,11)),HOT,False);I.part(poly((3.6,1.4),(20.4,1.4),(20.4,4.8),(3.6,4.8)),GOLD);I.part(poly((3.6,19.4),(20.4,19.4),(20.4,22.8),(3.6,22.8)),GOLD)
+
+def knives(cut=0,n=24,R=13):
+    """the throwing knife of the knife boots, turned all the way round in n steps, in the steel of the swordsman's own blade. Turned first and inked afterwards, so the black line stays one pixel at every angle. cut: so much of the point is inside somebody"""
+    W,H=15,5;b=Image.new("RGBA",(W,H));p=b.load();h=lambda c:tuple(int(c[i:i+2],16) for i in(1,3,5))+(255,)
+    for y in(1,2,3): p[0,y]=h("#c8923c")
+    for x in range(1,5): p[x,2]=h("#8a5636" if x%2 else "#6a3c28")
+    for y,c in enumerate(("#ffe08c","#e6bf5c","#e6bf5c","#c8923c","#8a5c34")): p[5,y]=h(c)
+    for y,end,c in((1,12,"#ffffff"),(2,15,"#e8f1f4"),(3,11,"#90a8b3")):
+        for x in range(6,end-max(0,cut-(15-end))): p[x,y]=h(c)
+    big=Image.new("RGBA",(R*2*8,R*2*8));big.paste(b.resize((W*8,H*8),Image.NEAREST),(R*8-W*4,R*8-H*4));o=Image.new("RGBA",(R*2*n,R*2))
+    for i in range(n):
+        q=big.rotate(-i*360/n,Image.NEAREST).load();f=Image.new("RGBA",(R*2,R*2));m=f.load()
+        for y in range(R*2):
+            for x in range(R*2):
+                c=q[x*8+4,y*8+4]
+                if c[3]: m[x,y]=c
+        s=f.copy().load()
+        for y in range(1,R*2-1):
+            for x in range(1,R*2-1):
+                if not s[x,y][3] and any(s[x+a,y+d][3] for a,d in((1,0),(-1,0),(0,1),(0,-1))): m[x,y]=(0,0,0,255)
+        o.paste(f,(i*R*2,0))
+    return o
+
 def everything():
     O={}
     def both(a,b,f): I=Ic(24);f(I);O[a]=I.im;I=Ic(16,k=.66);f(I);O[b]=I.im
     for k,f in T.items(): both("it_"+k,"ic_"+k,f)
     for f in(bomb,gust,scroll,frost,drum,clock): both("tb_"+f.__name__,"tl_"+f.__name__,f)
+    O["fx_knife"]=knives();O["fx_knifein"]=knives(4)
     return O
 if __name__=="__main__":
     from PIL import Image
