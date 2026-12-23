@@ -3,7 +3,7 @@ const DT=1/60;let acc=0,last=0;
 // while a blow freezes the picture, keys pressed in that moment do not grow old
 function step(){Input.step(Game.stop>0&&!UI.modal?0:DT);if(wipe>0)wipe-=DT*2.6;if(Game.mode==='title'){Title.step(DT);if(Title.busy)Input.clear();else UI.pad();return}if(UI.modal){UI.pad();if(Game.mode==='camp')W.t+=DT;return}
   if(!Town.warp&&Input.hit('pause')){UI.pause();return}stepShake(DT);if(Game.stop>0){Game.stop-=DT;return}
-  W.t+=DT;if(Hall.on()){if(Town.warp){Town.warping(DT);if(!Hall.on())return}else Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2&&!Town.warp)UI.act();return}stepHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);Studio.step(DT);stepFx(DT);UI.act();
+  W.t+=DT;if(Hall.on()){if(Town.warp){Town.warping(DT);if(!Hall.on())return}else Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2&&!Town.warp)UI.act();return}if(Entry.on){Entry.step(DT);return}stepHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);Studio.step(DT);stepFx(DT);UI.act();
   // it looks ahead only when he really walks that way, not at every turn of a fight; and a hop does not lift it, only a new floor or a high leap
   if(!P.act&&!P.push&&Math.abs(P.vx)>20)cam.look=lerp(cam.look,sign(P.vx)*18,.04);cam.floor=P.on||P.y>cam.floor?P.y:Math.max(P.y,Math.min(cam.floor,P.y+58));
   const tx=clamp(P.x+actShift()+cam.look-VW/2,0,Math.max(0,W.w-VW)),ty=clamp(cam.floor-112,0,W.h-VH);cam.x+=clamp((tx-cam.x)*.11,-6,6);cam.y+=clamp((ty-cam.y)*.09,-6,6)}

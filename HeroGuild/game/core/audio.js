@@ -9,7 +9,9 @@ const Sound={sv:1,song:null,buf:{},late:0,now:null,level:0,muff:0,
     if(!this.mus){const c=ac.createDynamicsCompressor();c.threshold.value=-5;c.knee.value=4;c.ratio.value=14;c.attack.value=.002;c.release.value=.16;master.disconnect();master.connect(c);c.connect(ac.destination);   // only a ceiling: an orchestra needs its quiet
       this.mus=ac.createGain();this.lp=ac.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=20000;this.lp.Q.value=.3;this.push=ac.createGain();this.mus.gain.value=Opt.get('mus')*.1;this.mus.connect(this.lp);this.lp.connect(this.push);this.push.connect(master);
       this.load('sfx').then(b=>{const x=b.getChannelData(0),n=Math.min(x.length,b.sampleRate*.45|0);let i=0;while(i<n&&Math.abs(x[i])<.4)i++;this.late=i<n?i/b.sampleRate-.1:0})}
-    if(!bus)freshBus();this.mute(Save.data.muted)},
+    if(!bus)freshBus();this.mute(Save.data.muted);
+    // what was asked for before the page was touched could not sound yet: now it can
+    if(this.song&&this.song!=='film'&&!this.now)this.begin(this.song,.4)},
   // music is unpacked at 32 kHz: nothing audible is lost (the files are 96 kbit) and it takes a third less memory. Effects keep their own rate, their marks are exact
   desk(n){if(n==='sfx')return ac;try{return this.off=this.off||new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,1,32000)}catch{return ac}},
   load(n){this.wait=this.wait||{};return this.wait[n]=this.wait[n]||this.desk(n).decodeAudioData(Uint8Array.from(atob(AUDIO.mp3[n]),c=>c.charCodeAt(0)).buffer).then(b=>this.buf[n]=b).catch(e=>{console.error('audio '+n,e);throw e})},

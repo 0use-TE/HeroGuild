@@ -1,0 +1,20 @@
+// A lord's entrance: the picture narrows, the camera goes over to him, he comes down on the floor, strikes his pose, and his name is written beside him. The music waits for the blow. Any fighting key ends it.
+const Entry={on:false,t:0,e:null,
+  /** a lord who is not in this list is only announced, as before. q: where he will stand. at(u,e,q): what he does before the blow, u 0..1; after: frames when it falls; pose: how he stands for his name */
+  WAYS:{
+    sking:{c:'#b8e860',hit:.8,at(u,e,q){e.y=q.y-190*(1-u*u);e.pose=['sking_jump',u<.75?3:4]},after:['sking_jump',[5,5,6]],pose:['sking_blade',1],blow(e){Goo.splash(e.x,e.y,true,View.active?e.dz+1:undefined);Sound.fx('splat')}},
+    gking:{c:'#ffd860',hit:.8,at(u,e,q){e.y=q.y-190*(1-u*u);e.x=q.x+46*(1-u);e.pose=['gking_attack03',u<.6?2:3]},after:['gking_attack03',[4,5,6,7]],pose:['gking_attack01',2]}},
+  /** title: the line under his name; then: what comes after it */
+  go(e,title,then){if(this.on)this.off();const W0=this.WAYS[e.id];if(!W0||Game.silent||Studio.on&&(Studio.only||Studio.still||Studio.scene.from))return false;Object.assign(this,{on:true,t:0,e,way:W0,then,q:{x:e.x,y:e.y},hit:false,posed:false});if(View.active)e.dz=e.dz??30;P.inv=0;P.vx=0;Input.clear();Sound.play(null,.3);Sound.fx('rumble');$('banner').className='';
+    const n=$('entry');clearTimeout(this.gone);n.hidden=false;n.className='';n.style.setProperty('--c',W0.c);n.querySelector('b').textContent=e.d.name;n.querySelector('p').textContent=title||'';this.step(0);return true},
+  ring(e,r1,c,wait=0){const x=e.x,y=e.y+e.d.body[1]*.6;W.zones.push({t:-wait,life:.5,dz:e.dz,ox:x,draw(z){if(z.t<0)return;const u=z.t/.5,r=12+(r1-12)*(1-(1-u)**2);g.globalAlpha=1-u*u;dotRing(x,y,r,c,Math.round(r*1.6),.8);dotRing(x,y,r-3,'#ffffff',Math.round(r*(1-u)*1.6),.8);g.globalAlpha=1}})},
+  step(dt){const{e,way,q}=this,t=this.t+=dt,H=way.hit;P.anim+=dt;P.vx=0;e.dir=-1;e.flash-=dt;e.born=0;
+    if(t>.3&&['jump','attack','use','dash','skill1','skill2','skill3'].some(a=>Input.hit(a)))return this.end();
+    if(t<H)way.at(t/H,e,q);
+    else{if(!this.hit){this.hit=true;e.x=q.x;e.y=q.y;Sound.play('boss',.05);Sound.fx('big');Sound.fx('door');shake(9);Game.stop=.08;for(const s of[-1,1])for(let i=0;i<4;i++)puff(e.x+s*(14+i*11),e.y,3,s);if(way.blow)way.blow(e)}
+      const v=t-H;if(v<.5){const L=way.after[1];e.pose=[way.after[0],L[Math.min(L.length-1,v/.12|0)]]}
+      else{if(!this.posed){this.posed=true;e.flash=.1;Sound.fx('roar');shake(5);this.ring(e,90,way.c);this.ring(e,120,way.c,.14);this.ring(e,150,way.c,.28);$('entry').className='name'}e.pose=way.pose}
+      if(v>2.3)return this.end()}
+    cam.x=lerp(cam.x,clamp(q.x-VW/2,0,Math.max(0,W.w-VW)),.11);cam.y=lerp(cam.y,clamp(q.y-112,0,W.h-VH),.11);stepZones(dt);stepFx(dt)},
+  end(){const{e,q,then}=this;if(!this.hit)Sound.play('boss',.05);Object.assign(e,{x:q.x,y:q.y,vx:0,vy:0,on:'ground',born:.5,pose:[e.id+'_idle',0]});P.inv=.6;Input.clear();this.off();then()},
+  off(){this.on=false;this.e=null;const n=$('entry');n.className='out';this.gone=setTimeout(()=>{n.hidden=true},320)}};

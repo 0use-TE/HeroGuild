@@ -161,6 +161,31 @@ def thrown(f,R=12):
                 if u<1 and R-4.6*(1-u)**.8<r<=R+.2: c[x,y]=(183,165,155,255) if u>.55 else (255,255,255,255)
         o.alpha_composite(s.rotate(-h),(10,10));out.append(o)
     return strip(out)
+def charge(f,box,up,C,n=6,loop=6):
+    """the blade while a blow is drawn back. n frames: the light climbs from the guard to the point, its front edge white. Then `loop` frames: all of it burns, tongues running off it"""
+    C=[tuple(int(c[i:i+2],16) for i in(0,2,4))+(255,) for c in C];p=f.load();x0,y0,x1,y1=box;B={(x,y):sum(p[x,y][:3])<60 for x in range(x0,x1) for y in range(y0,y1) if p[x,y][3]};out=[]
+    at=(lambda x,y:(y1-1-y)/(y1-1-y0)) if up else (lambda x,y:(x1-1-x)/(x1-1-x0))
+    for i in range(n+loop):
+        o=Image.new("RGBA",f.size);q=o.load();full=i>=n;w=(i-n)/loop*6.2832
+        if full:
+            for x in range(x0-7,x1+7):
+                for y in range(y0-9,y1+3):
+                    if (x,y) in B: continue
+                    L=[]                                                   # how far up from the blade, and how high the tongue is there
+                    for j in range(1,9):
+                        if (x,y+j) in B: L.append((j,(3.4+1.9*math.sin(x*1.25-w)+1.5*math.sin(x*2.1+2*w+1))*(1 if not up else 1.25)));break
+                    if up:
+                        for j in(1,2,3):
+                            if (x-j,y) in B or (x+j,y) in B: L.append((j,1.25+1.1*math.sin(y*.85+w+(x<58)*2)+.5*math.sin(y*1.9+2*w)));break
+                    elif (x,y-1) in B: L.append((1,1.1))
+                    for j,h in L:
+                        if j<=h: q[x,y]=C[1] if j<h*.4 else C[2] if j<h*.8 else C[3];break
+        for(x,y),ink in B.items():
+            t=at(x,y);e=(i+1)/n
+            if full: q[x,y]=C[1] if ink else C[0]
+            elif t<=e: q[x,y]=(C[2] if ink else C[0] if t>e-.2 else C[1])
+        out.append(o)
+    return strip(out)
 def shift(f,dx):
     o=Image.new("RGBA",f.size);o.paste(f,(dx,0));return o
 def stroke(cx,cy,rx,ry,a0,a1,wide,tilt=0,comb=True):
@@ -217,15 +242,8 @@ def sheets(ROOT):
     M=lambda f:f.transpose(Image.FLIP_LEFT_RIGHT);O["soldier_third"]=strip([shift(a[5],-1),shift(a[5],-2)]+[M(sweep(M(c[5]),i,44)) for i in(0,1)]+[c[5]])
     O["fxb_slash"]=stroke(84,80,66,20,-205,38,.52,.08,False)
     O["fxb_slash2"]=stroke(60,72,98,24,-172,32,.3,.12,True)                                  # drawn right back: his feet at x=60
-    # the blade alone, white with a pale gold line: it lights up when a blow is drawn right back. One frame held up, one behind him
-    glow=[]
-    for f,(x0,y0,x1,y1) in((a[2],(54,30,64,47)),(cut(O["soldier_slash"])[0],(30,50,49,59))):
-        o=Image.new("RGBA",(100,100));p,q=f.load(),o.load()
-        for y in range(y0,y1):
-            for x in range(x0,x1):
-                if p[x,y][3]: q[x,y]=(255,242,184,255) if sum(p[x,y][:3])<60 else (255,255,255,255)
-        glow.append(o)
-    O["soldier_glow"]=strip(glow)
+    # a blow drawn back: the light on his blade, blue where it is held up to be thrown, fire where it lies behind him for the big cut
+    O["soldier_charge0"]=charge(a[2],(56,34,60,47),True,('ffffff','c4e8ff','6cb4f4','3070c0'));O["soldier_charge1"]=charge(cut(O["soldier_slash"])[0],(35,53,48,57),False,('ffffff','ffe48c','f49038','c04c28'))
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     # goblin king: 200x200 frames, feet y=112, centre x=100

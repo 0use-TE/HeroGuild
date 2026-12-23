@@ -51,30 +51,64 @@ def plate():
     for x,y in((0,0),(n-5,0),(0,n-5),(n-5,n-5)): d.rectangle((x,y,x+4,y+4),fill=ink);d.rectangle((x+1,y+1,x+3,y+3),fill=hx('c8923c'));d.point((x+1,y+1),fill=hx('fff2b8'));d.point((x+3,y+3),fill=hx('8a5c34'))
     O["ui_plate"]=im
     return O
+# ---- skills: like the tools beside them, one big solid thing on the plain dark of the plate. Every skill of a hero has a colour and a pose of its own, and the lower right corner is left to the key
+AIR=('ffffff','c4e8ff','6cb4f4','3070c0','183c78');WIND=('ffffff','d0fff0','70d8c0','2c8c88','144c54');HEAT=('fff8d0','ffd860','f49038','c04c28','601c1c')
+def solid(I,P):
+    """P: {(x,y): colour}, with a line of ink round it"""
+    q=I.im.load();ok=lambda x,y:0<=x<I.n and 0<=y<I.h
+    for x,y in P:
+        for a,b in((1,0),(-1,0),(0,1),(0,-1)):
+            if (x+a,y+b) not in P and ok(x+a,y+b): q[x+a,y+b]=hx(INK)
+    for k,c in P.items():
+        if ok(*k): q[k]=hx(c)
+def sword(I,x,y,L,way='right'):
+    """the soldier's straight, thick sword, a pixel at a time. (x,y) is where the blade meets the guard; way: right, up, or slant (corner to corner)"""
+    if way=='slant':
+        P={}
+        for i in range(L): P.update({(x+i,y-i-1):'ffffff',(x+i,y-i):'e4ecf2',(x+i+1,y-i):'a8b8c8',(x+i+1,y-i-1):'e4ecf2',(x+i+2,y-i):'8498ac'})
+        P[x+L+1,y-L]='ffffff';solid(I,P);P={}
+        for i in range(-3,4): P[x+i,y+i+1]='ffd870' if i<0 else 'e0a040' if i<2 else 'a86830';P[x+i-1,y+i+1]='f0c060' if i<1 else 'b87838'
+        solid(I,P);P={}
+        for i in range(1,5): P[x-i-1,y+i+1]='a86c40';P[x-i,y+i+1]='6c4028'
+        return solid(I,P)
+    at=(lambda u,v:(x+u,y+v)) if way=='right' else (lambda u,v:(x+v,y-u))
+    solid(I,{at(i,j):c for i in range(L) for j,c in enumerate(('ffffff','d8e4ec','94a8bc')) if i<L-1 or j==1})
+    solid(I,{at(-k,j):('ffd870' if j<1 else 'e0a040' if j<3 else 'a86830') for k in(1,2) for j in range(-2,5)})
+    solid(I,{at(-k,j):('a86c40' if j<1 else '6c4028') for k in(3,4,5) for j in(0,1,2)})
+def streak(I,x,y,l,c): solid(I,{(x+i+j,y-i):c[3] if i<l*.3 else c[2] if i<l*.6 else c[1] for i in range(l) for j in(0,1)})
+def sweep(cx,cy,rx,ry,a0,a1,w,p):
+    """a cut: thin where it began, thick where the blade is"""
+    def f(d,z):
+        A=[];B=[]
+        for i in range(61):
+            u=i/60;a=math.radians(a0+(a1-a0)*u);k=w*u**p*min(1,(1-u)*7+.12);A.append(((cx+rx*math.cos(a))*z,(cy+ry*math.sin(a))*z));B.append(((cx+(rx-k)*math.cos(a))*z,(cy+(ry-k*ry/rx)*math.sin(a))*z))
+        d.polygon(A+B[::-1],fill=255)
+    return f
 def skills():
     N=26;O={}
+    def one(k,fn): I=Ic(N);fn(I);b=Image.new("RGBA",(N,N),hx('221c34'));b.alpha_composite(I.im);O["sk_"+k]=b
     def mk(k,c0,c1,fn): I=Ic(N);fn(I);b=backdrop(N,c0,c1);b.alpha_composite(I.im);O["sk_"+k]=b
     def f(I):
-        for y,a,b in((9,2,9),(14,1,8),(19,3,9)): I.part(line([(a,y),(b,y)],1.2),BLUE,False)
-        I.part(moon(12,13,11,-5,9.5),BLUE)
-    mk("crescent",'2c60a8','0e1838',f)
+        for y,a,l in((6,2,6),(11,0,7),(16,3,5)): solid(I,{(a+i,y+j):AIR[3] if i<l*.4 else AIR[2] for i in range(l) for j in(0,1)})
+        I.part(moon(11.5,12,11.5,-5.5,10.5),AIR)
+    one("crescent",f)
     def f(I):
         I.part(poly((4,4),(20,4),(20,13),(12,23),(4,13)),GOLD);I.part(poly((6.5,6.5),(17.5,6.5),(17.5,12.5),(12,19.5),(6.5,12.5)),BLUE);I.part(poly((11,7),(13,7),(13,18),(11,18)),STEEL,False)
         I.part(poly((20,0),(21.4,4.2),(26,6),(21.4,7.6),(20,12),(18.6,7.6),(14,6),(18.6,4.2)),STEEL)
     mk("counter",'54709c','121a30',f)
     def f(I):
-        for y,x in((6,9),(13,3),(20,8)): I.part(line([(x-8,y),(x+3,y)],1.3),BLUE,False);I.part(poly((x+2,y-2),(x+11,y-1.6),(x+16,y),(x+11,y+1.6),(x+2,y+2)),STEEL);I.part(poly((x+1,y-3.4),(x+3,y-3.4),(x+3,y+3.4),(x+1,y+3.4)),GOLD,False)
-    mk("thrusts",'2c60a8','0e1838',f)
+        for y,x,l in((3,10,13),(17,4,12)):                     # the thrusts before and after it, in red
+            solid(I,{(x+i,y+j):('ffc8b8','f07060','c83c44')[j] for i in range(l) for j in range(3) if i<l-1 or j==1});solid(I,{(x-1-k,y+j):('f07060','c83c44')[k] for k in(0,1) for j in range(-1,4)});solid(I,{(x-3-k,y+1):RED[3] for k in range(3)})
+        sword(I,7,10,18)
+    one("thrusts",f)
     def f(I): I.part(moon(9,13,13,-6,11.5),BLUE);I.part(poly((1,24),(3,22),(20,7),(25,1),(20,9),(4,25)),STEEL)
     mk("break",'a04a34','240e14',f)
-    def f(I): I.part(arc(13,13,10.5,150,265,2.6),BLUE,False);I.part(arc(13,13,10.5,-30,85,2.6),BLUE,False);I.part(poly((5,23),(6.5,18.5),(19,6),(23,3),(20,7),(7.5,19.5)),STEEL);I.part(poly((5,15.5),(6.5,14),(12,19.5),(10.5,21)),GOLD,False)
-    mk("throw",'5a6c8c','161a2c',f)
-    def f(I): I.part(arc(13,13,10,-150,130,3),BLUE);I.part(poly((8,12),(20,11.4),(25,13),(20,14.6),(8,14)),STEEL);I.part(poly((7,9.5),(9,9.5),(9,16.5),(7,16.5)),GOLD,False)
-    mk("whirl",'5a6c8c','161a2c',f)
-    def f(I): I.part(moon(13,10,13.5,-2,13.5),BLUE);I.part(poly((8,16),(20,10),(25,6),(22,12),(9,18.5)),STEEL);I.part(poly((5,14),(7,13),(10.5,20),(8.5,21)),GOLD,False)
-    mk("cleave",'5a6c8c','161a2c',f)
-    def f(I): I.part(poly((1,23),(17,8),(25,2),(18,11)),VIO);I.part(poly((2,4),(9,8),(24,23),(14,16)),BLUE);I.part(disc(13,13,3),('ffffff',)*5,False)
-    mk("flash",'5c34a0','140c2c',f)
+    one("throw",lambda I:(streak(I,1,12,9,AIR),streak(I,5,4,4,AIR),streak(I,15,16,8,AIR),sword(I,8,16,12,"slant")))
+    one("whirl",lambda I:(I.part(sweep(12.5,10.5,12,6,182,358,4.2,.5),WIND),sword(I,11,16,15,"up"),I.part(sweep(12.5,11,12,7,2,178,5,.5),WIND)))
+    one("cleave",lambda I:(I.part(sweep(11.5,14,13,12.5,172,362,9,.75),HEAT),sword(I,7,13,17)))
+    def lens(x0,y0,x1,y1,w):
+        mx,my=(x0+x1)/2,(y0+y1)/2;L=math.hypot(x1-x0,y1-y0);u,v=-(y1-y0)/L*w,(x1-x0)/L*w;return poly((x0,y0),(mx+u,my+v),(x1,y1),(mx-u,my-v))
+    one("flash",lambda I:(I.part(lens(1,20,24,2,2.7),VIO),I.part(lens(1,3,21,22,2.7),VIO),I.part(poly((11.5,5),(13.2,9.8),(18,11.5),(13.2,13.2),(11.5,18),(9.8,13.2),(5,11.5),(9.8,9.8)),('ffffff','ffffff','f4e0ff','c89cf4','8c5cd0'))))
     def f(I): I.part(arc(8,13,11,-68,68,2.6),WOOD);I.part(line([(12,3.2),(5,13),(12,22.8)],.9),STEEL,False);arrow(I,3,13,25,13,2,6)
     mk("power",'8a5a2c','24140e',f)
     def f(I):

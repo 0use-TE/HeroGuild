@@ -15,7 +15,7 @@
 /* who he is and what he can do on one plate, the map on another */
 #plate{left:8u;bottom:7u;width:226u;height:56u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}
 #plate>*{margin:-8u}#who{left:7u;top:7u;width:42u;height:42u;box-shadow:0 0 0 1u #8a5c34}
-#skills{left:57u;top:7u;gap:3u}:is(.sk,#pot,#second){box-shadow:0 0 0 1u #5c5474}#pot{position:absolute;left:156u;top:7u}#second{left:191u;top:7u;width:28u;height:28u}#second img{left:3.5u;top:3u}:is(.sk,#pot,#second) kbd{right:1u;bottom:0}
+#skills{left:57u;top:7u;gap:3u}:is(.sk,#pot,#second){box-shadow:0 0 0 1u #5c5474}#pot{position:absolute;left:156u;top:7u}#second{left:191u;top:7u;width:28u;height:28u}#second img{left:3.5u;top:3u}:is(.sk,#pot,#second) kbd{right:1u;bottom:0}.sk kbd{right:0;padding:0 1u 0 2u;background:#0e0a14}
 #hpbar{left:56u;top:38u;width:164u;height:12u;box-shadow:0 0 0 1u #8a5c34}#dash{left:9u;top:44u;gap:3u}#dash i{width:9u;height:3u}
 #corner{right:8u;top:7u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}#purse{margin:-2u 0 3u;justify-content:space-between}#corner #map{margin-bottom:-3u}#gear{left:9u;top:7u}#lesson{left:10u;top:8u}#boss{top:28u}
 .touch #plate{top:7u;bottom:auto;height:56u;width:172u}.touch #second{left:57u}.touch #hpbar{width:110u}
@@ -52,3 +52,7 @@ body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
 /* the cross that closes a menu */
 .frame{position:relative;display:grid;min-width:0}#shut{position:absolute;right:10u;top:10u;width:28u;height:28u;background:0 0/100% 100%;image-rendering:pixelated;cursor:pointer}#shut:hover{filter:brightness(1.35)}#shut:active{transform:translateY(1u)}#shut::after{content:'';position:absolute;inset:-6u}
 .pause #shut{right:auto;left:100%;top:0;margin-left:6u}.touch #shut{width:36u;height:36u}
+/* a lord's entrance (systems/entry.js): two black bars, and his name between them on the left */
+#hud.entry{visibility:hidden}#entry{position:absolute;inset:0;overflow:hidden;pointer-events:none}#entry u,#entry s{position:absolute;left:0;right:0;height:34u;background:#0b0912;animation:etop .3s steps(9) both}#entry u{top:0}#entry s{bottom:0;animation-name:ebot}@keyframes etop{0%{transform:translateY(-34u)}}@keyframes ebot{0%{transform:translateY(34u)}}
+#entry div{position:absolute;left:34u;bottom:52u;opacity:0;text-shadow:2u 0 #0e0a14,-2u 0 #0e0a14,0 2u #0e0a14,0 -2u #0e0a14,2u 2u #0e0a14,-2u -2u #0e0a14,2u -2u #0e0a14,-2u 2u #0e0a14}#entry b{display:block;font:400 32u/38u HGB;letter-spacing:4u;color:var(--c)}#entry i{display:block;height:2u;width:190u;margin:3u 0 5u;background:var(--c);box-shadow:0 0 0 1u #0e0a14}#entry p{color:#f4ecdc;letter-spacing:2u}
+#entry.name div{opacity:1;animation:ename .22s steps(7)}@keyframes ename{0%{transform:translateX(-120u);opacity:0}}#entry.name i{animation:eline .4s steps(12)}@keyframes eline{0%{width:0}}#entry.out div{opacity:0}#entry.out u{transform:translateY(-34u);animation:none;transition:transform .25s steps(8)}#entry.out s{transform:translateY(34u);animation:none;transition:transform .25s steps(8)}
