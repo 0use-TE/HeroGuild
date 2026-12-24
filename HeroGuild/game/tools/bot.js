@@ -3,7 +3,7 @@ window.bot=(runs,skill=.6,opt={})=>{const G=guildGame,{P,W,Game,Input}=G,out=[];
  const hold=(a,v)=>{if(v&&!Input.held(a))Input.press(a);else if(!v)Input.release(a)};
  for(let r=0;r<runs;r++){UI.close();Game.camp();let n=0,room=-9,rt=0,stuck=null,react=0,log=[],hp0=P.hp;Game.run.gear=[...(opt.gear||[])];if(opt.stage!==undefined)Game.run.stage=opt.stage;
   while(n++<60*60*25){if(UI.modal){if(UI.modal==='gear'){UI.close();Game.cleared&&0;W.things=W.things.filter(t=>t.door||t.spirit)}else break}
-   if(room!==Game.run.idx){log.push([Game.run.idx,W.room,Math.round(rt/60),Math.round(hp0-P.hp)]);room=Game.run.idx;rt=0;hp0=P.hp}if(++rt>60*200){stuck=[W.room,Game.phase,Math.round(P.x),Math.round(P.y),W.foes.map(e=>[e.id,Math.round(e.x),Math.round(e.y),e.hp])];break}
+   if(room!==Game.run.idx){log.push([Game.run.idx,W.room,Math.round(rt/60),Math.round(hp0-P.hp),P.hp]);room=Game.run.idx;rt=0;hp0=P.hp}if(++rt>60*200){stuck=[W.room,Game.phase,Math.round(P.x),Math.round(P.y),W.foes.map(e=>[e.id,Math.round(e.x),Math.round(e.y),e.hp])];break}
    const T=Game.run.tool;if(T&&T.cd<=0&&n%30===0&&W.foes.length&&Math.random()<skill*.5)Input.press('tool');
    const F=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x)),f=F[0];let L=0,R=0;hold('attack',false);
    if(f){const d=f.x-P.x,ad=Math.abs(d),rng=P.spirit().id==='archer'?90:24+(f.d.boss?12:0),danger=F.some(e=>e.warn>.05&&e.warn<.2&&Math.abs(e.x-P.x)<(e.act&&e.act.A.rush?115:70))||W.shots.some(s=>s.team==='foe'&&Math.abs(s.x-P.x)<26&&Math.abs(s.y-P.y)<30);

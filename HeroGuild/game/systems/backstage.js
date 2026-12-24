@@ -39,6 +39,24 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     for(const x of e.querySelectorAll('[data-n]'))x.onclick=()=>{Sound.start();Sound.fx('blip');this.note='';acts[+x.dataset.n]();if(this.on)this.draw()};if(f!==undefined)e.querySelector(`[data-n="${f}"]`)?.focus({preventScroll:true})},
   b(label,on,fn,cls='',tip=''){return`<button type="button" data-n="${this.acts.push(fn)-1}" class="${on?'on ':''}${cls}"${tip?` title="${esc(tip)}"`:''}>${label}</button>`},
   // ---- a fight
+  balancePreview(cfg){
+    const stage=Studio.chapters[cfg.stage],node=stage.path[cfg.i];
+    if(node.type==='shop')return '';
+    const room=Balance.room(stage,cfg.i),boss=node.type==='boss';
+    const ids=boss?[node.boss]:[...new Set((node.waves[cfg.set]||node.waves).flat(2))];
+    const rows=ids.map(id=>{
+      const d=FOE(id),hp=Balance.hp(d,room);
+      const damage=[d.dmg,...Object.values(d.skillDmg||{})];
+      if(d.volley)damage.push(d.volley.dmg);
+      const range=list=>Math.min(...list)===Math.max(...list)?list[0]:Math.min(...list)+'～'+Math.max(...list);
+      const hit=def=>range(damage.map(n=>Balance.incoming(n,room,{d},def)));
+      return `<tr><th>${d.name}</th><td>${hp}${d.revive?' / '+Math.round(hp*d.revive):''}</td><td>${range(damage)}</td><td>${hit(0)}</td><td>${hit(ST.def)}</td></tr>`;
+    });
+    const profile=room.boss||room.mob;
+    return `<div class="balance"><h3>本关数值</h3><p>生命 ×${+profile.hp.toFixed(3)}　伤害 ×${+profile.damage.toFixed(3)}${boss?'':'　清场回复 '+room.clearHeal}</p>
+      <table><thead><tr><th>敌人</th><th>生命</th><th>基础伤害</th><th>本关伤害</th><th>预计扣血</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+      <p class="dim">按单次命中计算。预计扣血计入当前减伤和占卜，不含护盾和站立等条件效果。</p></div>`;
+  },
   fight(){const S=Studio,C=S.cfg,N=S.path()[C.i],D=DATA.spirits.spirits,level=C.what==='level',put=o=>()=>{Object.assign(C,o);S.keep()},row=(h,...x)=>`<div class="line"><h4>${h}</h4><div>${x.join('')}</div></div>`,pick=(h,k,L)=>row(h,...L.map(([v,n])=>this.b(n,C[k]===v,put({[k]:v})))),fresh={set:-1,room:'',from:''};
     const crowd=w=>Object.entries(w.reduce((o,id)=>({...o,[id]:(o[id]||0)+1}),{})).map(([id,n])=>FOE(id).name+(n>1?'×'+n:'')).join('、'),small=Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&!FOE(id).boss&&S.met(id).length);
     const what=S.chapters.map((s,k)=>`<h3>第${'一二三四五六'[k]}章　${s.name}</h3><div class="levels">${s.path.map((n,i)=>this.b(`<small>${S.code(k,i)||'小摊'}</small>${S.called(k,i)}`,level&&C.stage===k&&C.i===i,put({what:'level',stage:k,i,...fresh}),n.type)).join('')}${this.b('<small>从头连打</small>整章',C.what==='whole'&&C.stage===k,put({what:'whole',stage:k}))}${k?'':this.b('<small>三波小怪</small>残堡混战',C.what==='keep',put({what:'keep'}))}</div>`).join('')
@@ -50,7 +68,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const state=`<h3>状态</h3>`+pick('生命','hp',[[100,'满血'],[75,'75%'],[50,'50%'],[25,'25%'],[0,'1 点']])+pick('等级','rank',[[-1,'按章节'],[0,'F'],[1,'E'],[2,'D']])+pick('金币','gold',[[0,'0'],[300,'300'],[1000,'1000']])+DATA.town.brews.map(w=>row(w.name,...[0,1,2,3,4,5].map(n=>this.b(n,(C.brew[w.id]||0)===n,()=>{C.brew={...C.brew,[w.id]:n};S.keep()})))).join('')+row('占卜',this.b('不抽',!C.card,put({card:''})),...DATA.town.cards.map(c=>this.b(c.name,C.card===c.id,put({card:c.id}))))+row('面包',this.b('吃了再去',C.meal,()=>{C.meal=!C.meal;S.keep()}));
     // what he would be like with all this on
     S.scene={k:C.what,from:level&&N.type==='boss'?C.from:''};S.dress(C,C.what==='foe'?S.met(C.foe)[0][0]:C.what==='keep'?0:C.stage);const p=v=>(v>0?'+':'')+Math.round(v*100)+'%',num=[['攻击',ST.atk],['暴击',ST.crit],['减伤',ST.def],['移速',ST.speed],['冷却',-ST.cd]].filter(o=>o[1]).map(([n,v])=>`${n} ${p(v)}`);
-    return`<div class="two_"><section>${what}${how}</section><section>${gear}${who}${state}</section></div><footer><button type="button" id="dev_go" data-n="${this.acts.push(()=>S.fight())-1}" class="go">开打</button><div><b>${S.name()}</b>　生命 ${P.hp}/${ST.maxHp}　${num.join('　')}${this.note?`<p class="lose">${this.note}</p>`:''}</div><div class="log">${S.results()||'<p>打完一场，结果会记在这里。不影响存档</p>'}</div></footer>`},
+    return`<div class="two_"><section>${what}${how}${level?this.balancePreview(C):''}</section><section>${gear}${who}${state}</section></div><footer><button type="button" id="dev_go" data-n="${this.acts.push(()=>S.fight())-1}" class="go">开打</button><div><b>${S.name()}</b>　生命 ${P.hp}/${ST.maxHp}　${num.join('　')}${this.note?`<p class="lose">${this.note}</p>`:''}</div><div class="log">${S.results()||'<p>打完一场，结果会记在这里。不影响存档</p>'}</div></footer>`},
   // ---- the catalogue. Everything that can be shown is one entry: what the studio needs for it, and the words and the picture for its card and for the rail
   same:(a,b)=>['k','id','part','move','from'].every(k=>(a[k]||'')===(b[k]||'')),
   demos(page){
@@ -103,7 +121,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const S=Studio,L=this.demos('foes'),all=[...new Set(L.map(d=>d.id))];
     const card=id=>{
       const D=FOE(id),places=S.met(id),[k,i]=places[0],stage=DATA.stages.stages[k],M=L.filter(d=>d.id===id);
-      const hp=D.boss?Math.round(D.hp*(stage.hp[0]+i*stage.hp[1])):D.hp;
+      const hp=D.boss?Balance.hp(D,Balance.room(stage,i)):D.hp;
       const stats='生命 '+hp+(D.revive?' / '+Math.round(hp*D.revive):'')+(D.boss?'':'　伤害 '+D.dmg)+(D.shield?'　盾牌 '+D.shield:'');
       const fight=()=>{Object.assign(S.cfg,{what:'level',stage:k,i,set:-1,room:'',from:''});S.keep();this.go('fight')};
       const action=D.boss?this.b('去打一场',false,fight):this.b('自由对战',false,this.show(M[0]));

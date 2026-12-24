@@ -36,10 +36,10 @@ const Tools={
 function chill(f,t){if(f.hp<=0||f.d.dummy)return;f.freeze=Math.max(f.freeze,f.d.boss?t*.5:t);spark(f.x,f.y-8,8,['#e4f8ff','#7cc4f0'],70,.4)}
 // ---- hearts: the only thing that gives life back. They fall from whoever is beaten, lie where they land, and are taken by touching them; with full life they stay for later
 const Heart={
-  // what one gives back: from a foe, from a boss at half his life, for the boss halfway, for the boss at the end of a chapter. A beaten room gives none, unless something he wears or drank says so
-  N:8,HALF:15,MID:25,LAST:55,
+  // what one gives back: from a foe, from a boss at half his life, for the boss halfway, for the boss at the end of a chapter. Regular rooms use the chapter clear reward
+  N:Balance.hearts.small,HALF:Balance.hearts.halfBoss,MID:Balance.hearts.midBoss,LAST:Balance.hearts.endBoss,
   /** Each kill contributes to the next heart. Armour and shields use the higher base rate. */
-  odds:e=>(e.d.armor||e.d.shield ? .05 : .02)+ST.count('fang')*.05,
+  odds:e=>Balance.heartOdds(e.d,ST.count('fang')),
   from(e){const R=Game.run;if(W.room==='yard')return;R.luck=(R.luck??Math.random())+this.odds(e);if(R.luck>=1){R.luck-=1;this.drop(e.x,e.y-8,this.N,e.dz)}},
   /** `near`: from how far away it comes to him by itself */
   drop(x,y,n,dz,vx=rnd(-45,45),near=36){W.zones.push({t:0,life:1e9,back:true,heart:n,x:clamp(x,8,W.w-8),y,vx,vy:-rnd(120,180),dz,ox:x,step(z,dt){const want=!P.dead&&P.hp<ST.maxHp&&z.t>.35,dx=P.x-z.x,dy=P.y-9-z.y,far=View.active?Math.abs((z.dz??P.dz)-P.dz):0,q=Math.hypot(dx,dy,far);

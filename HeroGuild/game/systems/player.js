@@ -5,7 +5,7 @@ const P={x:40,y:100,vx:0,vy:0,hw:5,dir:1,on:null,hp:100,act:null,push:null,buffs
 const HERO_BASE=Object.freeze({
   charges:2,recharge:.9,dashSpeed:285,duration:.2,inv:.18,
   jump:268,airJump:240,air:1,swapTime:8,swapInv:.35,
-  health:100,hitInv:.9,attack:0,crit:5,critDamage:150,def:0,breakPower:0,cd:0,
+  health:Balance.hero.health,hitInv:Balance.hero.hitInv,attack:0,crit:5,critDamage:150,def:0,breakPower:0,cd:0,
   comboSpeed:100,skillPower:100
 });
 const skillTime=(i,s)=>ST.base.heroes?.[P.spirit().id]?.['cd'+i]??s.cd;
@@ -16,7 +16,7 @@ function statsOf(){const R=Game.run,G=R?R.gear:[],base=R?.tuning||HERO_BASE,
   for(const b of DATA.town.brews){const l=Save.data.brew[b.id]||0;add(b.each,l);if(l>=DATA.town.brewCost.length)add(b.top)}
   if(R){add(R.card&&R.card.stat);if(R.meal)S.hp+=DATA.town.meal.hp;const T=R.tool&&TOOL(R.tool.id);if(T)add(T.stat)}
   for(const id of G){copies[id]=count(id)+1;add(ITEM(id).stat)}
-  return{...S,base,def:Math.min(.6,S.def),cd:Math.min(.5,S.cd),count,has:id=>count(id)>0,maxHp:Math.max(20,base.health+Save.data.rank*10+S.hp),dashes:base.charges+count('snowboot')}}
+  return{...S,base,def:Math.min(Balance.hero.defenceLimit,S.def),cd:Math.min(.5,S.cd),count,has:id=>count(id)>0,maxHp:Math.max(20,base.health+Save.data.rank*Balance.hero.hpPerRank+S.hp),dashes:base.charges+count('snowboot')}}
 /** what one blow is multiplied by, and whether it was a lucky one */
 function hitPower(e,by,dir){let k=1+ST.atk+Relic.power(e,by,dir),c=Math.random()<ST.crit;if(e.d.boss&&e.hp<e.max*.3&&ST.has('axe'))k+=.2*ST.count('axe');if(P.hp<ST.maxHp*.5&&ST.has('mask'))k+=.25*ST.count('mask');if(by==='skill'||by===MARK)k*=ST.base.skillPower/100;return[c?k*(ST.base.critDamage/100):k,c]}
 /** what the things he wears do to somebody he has just hit */
@@ -27,7 +27,7 @@ function healHero(n){const b=P.hp;n*=1+ST.heal;P.hp=Math.min(ST.maxHp,P.hp+n);if
 /** returns true if the blow landed */
 function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
   if(ST.has('guard')&&P.shield<=0){P.shield=12/ST.count('guard');P.inv=.6;Relic.show('fx_ward',7,P.x,P.y-17,55,{on:P,dy:-17});spark(P.x,P.y-10,14,['#c4e8ff','#6cb4f4'],110);Sound.fx('parry');return false}
-  n=Math.max(1,Math.round(n*Game.bite()*(1-ST.def)*(ST.has('stoneboot')&&P.on&&!P.dash&&Math.abs(P.vx)<5?.8**ST.count('stoneboot'):1)));if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=ST.base.hitInv+.5*ST.count('bandage');P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
+  n=Balance.incoming(n,Balance.current(),src,ST.def,ST.has('stoneboot')&&P.on&&!P.dash&&Math.abs(P.vx)<5?.8**ST.count('stoneboot'):1);if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=ST.base.hitInv+.5*ST.count('bandage');P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
   if(P.hp<=0&&Relic.saved())return true;
   if(P.hp<=0&&ST.revive&&!Game.run.risen){Game.run.risen=true;P.hp=Math.round(ST.maxHp*.4);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('星尘盐让你又站了起来');return true}
   if(P.hp<=0){P.hp=0;endAct(true);P.dead=true;P.anim=0;P.vx=0;Sound.fx('die');Game.died();return true}

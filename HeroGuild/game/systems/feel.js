@@ -70,7 +70,7 @@ BRAIN.shield=(e,dt)=>{const want=sign(P.x-e.x),see=Math.abs(P.x-e.x)<e.d.sight&&
 /** keeps his distance, takes aim along a line you can see, and shoots where the line was */
 BRAIN.archer=(e,dt)=>{const gap=Math.abs(P.x-e.x),see=gap<e.d.sight&&!P.dead;if(!see)return BRAIN.walk(Object.assign(e),dt);e.dir=sign(P.x-e.x);const edge=e.on&&e.on!=='ground'&&(e.dir>0?e.x<e.on.x+6:e.x>e.on.x+e.on.w-6);if(gap<64&&!edge&&!e.wall&&e.cd>-.6){e.vx=-e.dir*e.d.speed;return}e.vx=gap>e.d.sight*.8?e.dir*e.d.speed:0;if(e.cd<=0&&e.on){startAttack(e);e.warn=0;e.aim=null}};
 function aimBow(e){const a=e.act,x=e.x+e.dir*8,y=e.y-9;if(a.i<4){const X=Math.abs(P.x-x)||1;e.aim=clamp(Math.atan2(P.y-9-y,X),-.6,.6);if((P.x-e.x)*e.dir<0)e.dir*=-1}if(a.i===6&&!a.shot){a.shot=true;aimBowShot(e)}}
-function aimBowShot(e){const x=e.x+e.dir*8,y=e.y-9;shoot({x,y,kind:'bolt',team:'foe',dmg:e.d.dmg,life:1.6,pierce:1,vx:Math.cos(e.aim)*300*e.dir,vy:Math.sin(e.aim)*300});Sound.fx('bow')}
+function aimBowShot(e){const x=e.x+e.dir*8,y=e.y-9;shoot({x,y,kind:'bolt',team:'foe',d:e.d,dmg:e.d.dmg,life:1.6,pierce:1,vx:Math.cos(e.aim)*300*e.dir,vy:Math.sin(e.aim)*300});Sound.fx('bow')}
 SHOT.bolt=[-4,-3,4,3];
 function drawBolt(s){const v=Math.hypot(s.vx,s.vy),c=s.vx/v,q=s.vy/v;for(let i=-22;i<8;i++){g.fillStyle=i<-7?i%2?'#c84c3c':'#6c2430':i<4?'#cb9a6a':'#ffffff';const x=Math.round(s.x+c*i),y=Math.round(s.y+q*i);g.fillRect(x,y-(i>=4&&i<7?1:0),1,i>=4&&i<7?3:1)}}
 function drawAim(e){if(!e.act||e.d.brain!=='archer'||e.act.i>5||e.aim==null)return;const lock=e.act.i>=4;g.fillStyle=lock?'#ff5040':'#a83c48';const n=lock?150:110;for(let i=14;i<n;i+=lock?3:6)g.fillRect(Math.round(e.x+e.dir*8+Math.cos(e.aim)*i*e.dir),Math.round(e.y-9+Math.sin(e.aim)*i),lock?2:2,1)}

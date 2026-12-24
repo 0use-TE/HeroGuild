@@ -5,7 +5,7 @@ const flies=e=>e.d.brain==='fly'||e.d.brain==='wisp';
 /** a king once the crown has stood him up again wears another skin */
 const skin=e=>e.raged?e.id+'2':e.id;
 function spawn(id,x,y,o={}){const d=FOE(id),e={id,d,x,y,vx:0,vy:0,hw:d.boss?22:7,dir:x>P.x?-1:1,on:null,max:d.hp,hp:d.hp,anim:rnd(0,1),act:null,stun:0,flash:0,cd:rnd(.2,.8),born:0,burn:0,freeze:0,think:0,phase:0,...o};
-  e.max=e.hp=Math.round(d.hp*Game.scale());W.foes.push(e);if(!d.boss){puff(x,y,8);spark(x,y-8,8,['#c8b0ff','#8a70d0'],60,.4)}return e}
+  e.max=e.hp=Balance.hp(d,Balance.current());W.foes.push(e);if(!d.boss){puff(x,y,8);spark(x,y-8,8,['#c8b0ff','#8a70d0'],60,.4)}return e}
 const BASE_BURN={seconds:3,rate:2,dmg:2};
 /** by: combo | skill | swap | left. brk: how hard the blow is on armour. fire: sets alight. */
 function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false,pin=0,cast,shieldDamage}={}){

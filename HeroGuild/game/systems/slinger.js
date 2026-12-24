@@ -43,7 +43,7 @@ function stepSlinger(e){
   if(a.i!==4)return;
   if(!a.at)e.throws=(e.throws||0)+1;
   const spot=a.spots[a.at],x=e.x+e.dir*6,y=e.y-18,T=LOB.t;
-  spot.shot=true;shoot({x,y,kind:'rock',team:'foe',dmg:a.dmg,life:T+.03,grav:LOB.grav,vx:(spot.x-x)/T,vy:(spot.y-4-y)/T-LOB.grav*T/2});Sound.fx('swing');
+  spot.shot=true;shoot({x,y,kind:'rock',team:'foe',d:e.d,dmg:a.dmg,life:T+.03,grav:LOB.grav,vx:(spot.x-x)/T,vy:(spot.y-4-y)/T-LOB.grav*T/2});Sound.fx('swing');
 }
 /** where he takes his stand: a platform, if there is one that is not right beside the hero */
 const perch=x=>{const far=W.plats.filter(p=>Math.abs(p.x+p.w/2-P.x)>70&&!W.foes.some(f=>f.on===p&&f.d.brain==='slinger'));return far.sort((a,b)=>Math.abs(a.x+a.w/2-x)-Math.abs(b.x+b.w/2-x))[0]};

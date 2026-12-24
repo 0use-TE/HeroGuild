@@ -86,7 +86,7 @@ const Troop={
         this.hit(e,a,A.box);
         for(const s of [-1,1]){
           puff(x,e.y,4,s);
-          shoot({x,y:e.y,vx:s*138,kind:'wave',team:'foe',life:.53,dmg:m.wave});
+          shoot({x,y:e.y,vx:s*138,kind:'wave',team:'foe',d:e.d,life:.53,dmg:m.wave});
         }
       }else Sound.fx(k==='charge'?'dash':'swing');
     }

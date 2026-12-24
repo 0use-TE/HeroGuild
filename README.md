@@ -31,6 +31,10 @@
 - `NewAnimations/Townsfolk/`：为本项目绘制的镇民（老农、村姑、铁匠、商人）
 - `.github/workflows/pages.yml`：推送到 `main` 后自动发布到 GitHub Pages
 
+## 战斗数值与复测
+
+从 [数值配置](HeroGuild/game/data/balance.json) 调整章节曲线、生命和治疗，从 [敌人配置](HeroGuild/game/data/enemies.json) 调整单个敌人。详见 [计算规则与自动玩家测试](HeroGuild/game/BALANCE.md)。
+
 ## 重新打包
 
 需要 Python 3、Pillow、NumPy、Noto Serif CJK Bold 字体，以及下面的素材包（放在 `BaseAsset/`）。仓库里没有素材包和由它改出来的角色图，所以只克隆仓库无法重新打包，但可以直接观看成品。
