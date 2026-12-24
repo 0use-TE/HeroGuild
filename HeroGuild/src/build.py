@@ -1,4 +1,4 @@
-"""python3 -I build.py <scratch folder>  ->  ../index.html (one self-contained file)"""
+"""python3 -I build.py <scratch folder>  ->  ../opening.html (one self-contained file)"""
 import sys,os,io,base64,json,subprocess
 from PIL import Image
 SRC=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(SRC));T=sys.argv[1]
@@ -18,4 +18,4 @@ for f in sorted(os.listdir(T)):
 u=json.load(open(N+"Swordsman/Swordsman_Ultimate.json"))
 r=lambda f:open(SRC+"/"+f).read()
 h=r("page.html").replace("/*SCENES*/",r("scenes.js").replace("/*ULT*/",json.dumps(dict(ms=u["ms"],dim=u["dim"],flash=u["flash"],body=u["body"])))).replace("/*SOUND*/",r("sound.js")).replace("/*SRC*/",json.dumps(O))
-open(ROOT+"/HeroGuild/index.html","w").write(h);print(len(O),"images",len(h)//1024,"KB")
+open(ROOT+"/HeroGuild/opening.html","w").write(h);print(len(O),"images",len(h)//1024,"KB")

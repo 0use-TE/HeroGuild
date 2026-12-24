@@ -27,7 +27,10 @@ const SHOT={crescent:[-9,-24,9,2],arrow:[-9,-3,9,3],moon:[-14,-16,14,16],wave:[-
 function shotBox(s){const b=SHOT[s.kind];return s.kind==='quake'&&s.vx<0?[s.x-b[2],s.y+b[1],s.x-b[0],s.y+b[3]]:[s.x+b[0],s.y+b[1],s.x+b[2],s.y+b[3]]}
 function shoot(o){W.shots.push({hit:new Set,vy:0,grav:0,t:0,pierce:1,life:1,...o})}
 function stepShots(dt){sweep('shots',s=>{View.src=s.dz;if(s.team==='foe'&&Game.phase==='wait')return false;s.t+=dt;s.life-=dt;s.vy+=s.grav*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const B=shotBox(s);
-    if(s.team==='hero'){for(const e of W.foes)if(e.hp>0&&!s.hit.has(e)&&!e.gone&&!View.off(s,e,12)&&overlap(B,boxOf(e,e.d.body))){s.hit.add(e);hurtFoe(e,s.dmg,{kb:s.kb,dir:sign(s.vx||e.x-s.x),by:s.by,brk:s.brk,fire:s.fire});if(s.mark)cutInto(e);if(s.daze&&s.hit.size===1)daze(e,s.daze);if(s.stick)QUIVER.into(e,s.x,s.y,sign(s.vx),true);if(s.shake)shake(s.shake);if(--s.pierce<=0){spark(s.x,s.y,4,'#ffffff');return false}}}
+    if(s.team==='hero'){for(const e of W.foes)if(e.hp>0&&!s.hit.has(e)&&!e.gone&&!View.off(s,e,12)&&overlap(B,boxOf(e,e.d.body))){s.hit.add(e);
+      const hit=hurtFoe(e,s.dmg,{kb:s.kb,dir:sign(s.vx||e.x-s.x),by:s.by,cast:s.cast,brk:s.brk,fire:s.fire});
+      if(hit!==false){if(s.mark)cutInto(e);if(s.daze&&s.hit.size===1)daze(e,s.daze);if(s.stick)QUIVER.into(e,s.x,s.y,sign(s.vx),true)}
+      if(s.shake)shake(s.shake);if(--s.pierce<=0){spark(s.x,s.y,4,'#ffffff');return false}}}
     else if(!s.hit.has(P)&&!View.off(s,P,11)&&overlap(B,P.box())){s.hit.add(P);if(hurtHero(s.dmg,sign(s.vx||P.x-s.x),s))return s.kind==='wave'||s.kind==='quake'}
     if(s.kind==='wave'||s.kind==='quake'){s.y=W.groundAt(clamp(s.x,1,W.w-1));if(W.t*60%3<1)puff(s.x,s.y,1)}
     else if(s.kind!=='crescent'&&s.kind!=='moon'&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){if(s.kind==='ball'){spark(s.x,s.y-2,8,['#a0c537','#63ab3f'],70,.3,200,2);Sound.fx('puff')}else puff(s.x,s.y,2);return false}

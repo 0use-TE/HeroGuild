@@ -387,6 +387,108 @@ def field():
     k=p.box(0,F-54,32,56);p.edge(k);p.bricks(k,'stone',3.6);[p.slab(a,F-60,5,6,'stone',4.4) for a in range(0,30,9)];k=p.box(124,F-44,16,46);p.edge(k);p.bricks(k,'stone',3.4);[p.slab(a,F-50,5,6,'stone',4.2) for a in(125,134)];gate(p,30,F,L,inside);[p.bush(x,F+1,7,5) for x in(4,56,103,132)]
     return paste(im,p.bake(L,-.1,(.98,.88,1.02),(1.20,.94,.78),4,back=BACK))
 # ---------------------------------------------------------------- the actors: exactly as they are in the pack
+def harvest_cart():
+    """Side view in the market. The axle is at row 41 and the road at 48."""
+    cart=Image.new('RGBA',(72,49))
+    d=ImageDraw.Draw(cart)
+    ink='#1c1116'
+    def box(x,y,w,h,color):
+        d.rectangle((x,y,x+w-1,y+h-1),fill='#'+color)
+    def line(coords,color,width=1):
+        d.line(coords,fill='#'+color,width=width)
+
+    # Rear stakes and the far rim, visible through the spaces between sacks.
+    for x in (21,62):
+        box(x,22,4,16,'271718');box(x+1,23,2,12,'90593f')
+    box(20,28,46,7,'301a1c')
+    box(21,29,44,2,'734234')
+    # Gathered linen with a flared neck, a red cord and deep folds at the base.
+    sack=(
+        '....kk.kkk.....',
+        '...khmklmhk....',
+        '....klmldk.....',
+        '....krrrok.....',
+        '....koddkk.....',
+        '...klmhlmdk....',
+        '..khmlhlmdsk...',
+        '.khllhllmmdk...',
+        '.khllllllmdsk..',
+        'khhllllllmmdk..',
+        'khllllllmmmdsk.',
+        'kllllllmmmmdsk.',
+        'kllmlmmmmdmdsk.',
+        'kmlmmdmmddmdsk.',
+        'kdmmdmddmddssk.',
+        '.ksddddddsssk..',
+        '..kkssssskkk...',
+        '....kkkkk......')
+    def load(x,y,mirror=False,shade=0):
+        tones=['68402b','996443','c28c55','dbaf71','f1d094','ffe9b5','fff3ce']
+        pal=dict(zip('sdmlh',tones[1+shade:]))
+        pal.update(k='301a1c',r='c65c4c',o='86292a')
+        for j,row in enumerate(sack):
+            for i,c in enumerate(row[::-1] if mirror else row):
+                if c!='.':cart.putpixel((x+i,y+j),hx(pal[c])+(255,))
+    load(36,1,False,0)
+    load(27,9,True,-1);load(44,8,False,0)
+    load(21,18,False,0);load(50,17,True,-1);load(35,16,True,1)
+    # Sheaf stamp on the front bag.
+    line([(42,22),(42,29)],'90552e')
+    for j in (23,25,27):
+        line([(40,j-1),(41,j)],'ae6f2d');line([(44,j-1),(43,j)],'ae6f2d')
+    # Towing shafts, chassis, three planks with lit lips and dark undersides.
+    line([(1,42),(28,39)],'24140f',4);line([(2,41),(28,38)],'cb9a6a')
+    line([(2,42),(28,39)],'734234');box(8,39,3,4,'3d5264');box(8,39,2,1,'97aab5')
+    box(20,36,46,6,'170e10');box(21,37,44,3,'562f25')
+    box(18,29,50,11,'24140f')
+    for j in range(3):
+        y=30+3*j
+        box(19,y,48,2,('ae7850','90593f','734234')[j])
+        box(19,y,47,1,('e6b373','c38a50','ae7850')[j])
+        for x in (25,40,55):
+            box(x+j,y+1,4-j,1,'734234' if j==0 else '562f25')
+    for x in (19,32,51,64):
+        box(x-1,28,5,12,'271718');box(x,29,3,10,'3d5264')
+        box(x,29,1,8,'748a98');box(x,29,3,1,'bccbd3')
+        for y in (31,36):
+            box(x+1,y,2,2,'2a3648');box(x+1,y,1,1,'e6bf5c')
+    for x in (21,64):
+        box(x,26,3,4,'301a1c');box(x+1,27,1,2,'ae7850')
+    # A rope round the load, knotted at each rail.
+    for x,dx in ((33,-3),(52,3)):
+        line([(x,29),(x+dx,21),(x+2*dx,17)],'562f25',3)
+        line([(x,29),(x+dx,21),(x+2*dx,17)],'e6bf78')
+        for j in (0,2):
+            box(x-2,30+j,5,2,'734234');box(x-2,30+j,4,1,'e6bf78')
+    # Six wooden spokes. Eight in-between positions cover one spoke interval.
+    wheels=Image.new('RGBA',(15*8,15))
+    for i in range(8):
+        rim=Image.new('RGBA',(15,15));p=ImageDraw.Draw(rim)
+        for j in range(6):
+            a=math.pi*(j+i/8)/3
+            end=(7+round(6*math.cos(a)),7+round(6*math.sin(a)))
+            p.line(((7,7),end),'#3c211a',2);p.line(((7,7),end),'#ae7850')
+        for r,col in ((7,ink),(6,'#73503a'),(5,'#3c211a')):
+            p.ellipse((7-r,7-r,7+r,7+r),outline=col)
+        p.arc((1,1,13,13),155,306,fill='#cb9a6a')
+        p.ellipse((5,5,9,9),fill='#748a98',outline=ink)
+        p.point((6,6),'#e8f1f4');p.point((7,7),'#271718')
+        wheels.paste(rim,(15*i,0))
+    return {'fm_graincart':cart,'fm_cartwheel':wheels}
+
+def market_cast(O):
+    """The market scene draws one stationary shadow, even during a cheer."""
+    result={}
+    for actor,actions in [('smith',('idle',)),('merchant',('idle','act')),
+                          ('villager',('idle','act')),('woman',('idle','act')),
+                          ('sw',('walk','idle')),('guard',('walk','idle'))]:
+        for action in actions:
+            key=actor+'_'+action
+            a=np.array(O['fm_'+key])
+            a[(a[...,:3]==(83,69,69)).all(2)]=0
+            result['fm_market_'+key]=Image.fromarray(a)
+    return result
+
 def people(html):
     S,_=json.JSONDecoder().raw_decode(html[html.index("const SRC=")+10:]);O={}
     for k,v in S.items():
@@ -400,6 +502,7 @@ def still(im):
 def everything(html,only=None):
     from concurrent.futures import ProcessPoolExecutor as Ex
     O=people(html)
+    O.update(harvest_cart());O.update(market_cast(O))
     S=[Image.fromarray(still(O["fm_"+k+"_idle"])) for k in("soldier","archer","priest","old","wizard","templar","axeman","lancer")]
     with Ex(3) as ex:
         for r in ex.map(one,[(n,S) for n in(only or("star","lit","red","dark","war","field","town","guild"))]): O.update(r)

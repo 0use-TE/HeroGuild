@@ -27,7 +27,7 @@ const Bear={
     if(R&&Math.random()<.35)parts.push({x:e.x+rnd(-20,20),y:e.y-rnd(4,40),vx:rnd(-8,8),vy:rnd(-60,-24),t:rnd(.4,.9),life:.9,c:pick(['#b45cf0','#6c2ca8','#f0c0ff']),grav:0,size:pick([1,2]),dz:e.dz+1});
     const play=(k,ms)=>{let i=0,s=0;while(i<ms.length&&t*1000>(s+=ms[i]))i++;e.pose=[K+k,Math.min(i,ms.length-1)];return i},at=ms=>ms.reduce((n,v)=>n+v,0)/1000/sp;
     if(T.n==='rest'){const dx=P.x-e.x,dz=P.dz-e.dz,w=Math.abs(dx)>58||Math.abs(dz)>8;e.dir=sign(dx);if(w){const v=e.d.speed*sp;if(Math.abs(dx)>58)e.x=clamp(e.x+sign(dx)*v*dt,34,W.w-34);if(Math.abs(dz)>4)e.dz=clamp(e.dz+sign(dz)*v*.5*dt,View.min,View.max)}e.pose=w?[K+'walk',(W.t*9|0)%8]:[K+'idle',(W.t*7|0)%6];if(t<T.wait)return;
-      const near_=Math.abs(dx)<84&&Math.abs(dz)<24,o=(near_?['swipe','swipe','slam','charge']:['charge','slam','drop']).concat(R?['roots','roots']:[]).filter(k=>k!==T.last||k==='swipe'),k=pick(o);go(k,{last:k,left:k==='charge'?R||hot?2:1:0});e.warn=.4;return}
+      const near_=Math.abs(dx)<84&&Math.abs(dz)<24,o=(near_?['swipe','swipe','slam','charge']:['charge','slam','drop']).concat(R?['roots','roots']:[]).filter(k=>k!==T.last||k==='swipe'),k=Studio.choose(R?['swipe','slam','charge','drop','roots']:['swipe','slam','charge','drop'])||pick(o);go(k,{last:k,left:k==='charge'?R||hot?2:1:0});e.warn=.4;return}
     // across, and across again
     if(T.n==='swipe'){const ms=[100,110,130,170,80,90,100,150,80,90,90,100,110];if(!T.lane){T.lane=1;e.dir=sign(P.x-e.x);e.dz=clamp(e.dz+clamp(P.dz-e.dz,-14,14),View.min,View.max);this.box(e,T,e.x+e.dir*6,74,e.dz,14,at(ms.slice(0,4)))}const i=play('attack02',ms);
       if(i>=4&&!T.a){T.a=1;Sound.fx('swing');shake(3);e.kick={vx:e.dir*90,t:.1};this.hit(e,-14,80,e.dz,14,13)}

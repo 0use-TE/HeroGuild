@@ -89,6 +89,62 @@ def front():
     for x in range(60,900,3):
         if (x//60)%3 and q.random()<.8: h=int(q.integers(5,19));p.put(p.line([(x,180),(x+int(q.integers(-4,5)),180-h)],1+(h>12)),ink,1)
     a=np.array(p.bake());m=a[...,3]>0;a[m,:3]=hx("090b1a");a[m&(p.t>1.5),:3]=hx("121630");a[m,3]=255;return Image.fromarray(a)
+def shield_bash(face,colors):
+    """Shield bearer, facing right. The soles sit on row 58, the shield leads the charge."""
+    from PIL import ImageDraw
+    palette={**colors,'a':'7e7773','v':'909090','s':'a4a4a4','h':'b6b6b6','w':'cacaca',
+             'r':'744837','t':'b38575','i':'516977','j':'b7c6cc','F':'fff6c8','f':'fffefa'}
+    ink={k:hx(v)+(255,) for k,v in palette.items()}
+    skull=['..kkkkkk..','.kahhwwvk.','kavhhwwhvk','kvvvshhssk','kvkkhhkskk','kvkksskvkk','.kssssssvk','..ksksksk.']
+    pack=['.kkkkk.','kijjirk','kirttrk','kitrtik','kirtrik','.kiiik.','..kkk..']
+    # Head and pelvis offsets, rear and front foot, shield left/top, tilt.
+    poses=[
+        ( 0,0, 0,-3,0, 3,0, 3,4, 0), ( 0,1, 0,-5,0, 3,1, 4,3, 0),
+        ( 1,0, 0,-5,0, 5,0, 5,2, 1), ( 0,1,-1,-3,1, 3,0, 4,2, 1),
+        ( 0,1,-1,-2,1, 1,0, 3,2, 0), (-1,2,-2,-5,0, 3,1, 2,2, 0),
+        (-2,2,-2,-7,0, 4,0, 1,2,-1), (-2,2,-2,-7,0, 4,0, 1,2,-1),
+        ( 2,1, 0,-7,0, 4,0, 7,1, 1), ( 4,1, 1,-8,1, 5,0,10,1, 1),
+        ( 4,1, 2,-5,2, 6,0,10,1, 1), ( 4,2, 2,-3,1, 7,0,10,2, 1),
+        ( 4,2, 2,-4,0, 8,0, 9,3, 1), ( 3,3, 1,-5,0, 7,0, 8,4, 0),
+        ( 1,2, 0,-6,0, 6,0, 6,4,-1), ( 0,1,-1,-5,0, 5,0, 4,5,-1),
+        (-1,1,-1,-4,0, 4,0, 3,5, 0), ( 0,0, 0,-3,0, 3,0, 3,4, 0)]
+    out=[]
+    for i,(x,y,h,back,lift,front,toe,s,t,tilt) in enumerate(poses):
+        f=Image.new('RGBA',(100,100));draw=ImageDraw.Draw(f)
+        def stamp(tile,u,v):
+            for j,row in enumerate(tile):
+                for k,c in enumerate(row):
+                    if c!='.':f.putpixel((50+u+k,40+v+j),ink[c])
+        def bone(points,color):
+            points=[(50+u,40+v) for u,v in points]
+            for dx,dy in ((1,0),(-1,0),(0,1),(0,-1),(0,0)):
+                draw.line([(u+dx,v+dy) for u,v in points],ink['k' if dx or dy else color])
+        hip=13+min(1,y)
+        for foot,rise,c in ((back,lift,'v'),(front,toe,'h')):
+            bone([(h,hip),(round((h+foot)/2)+1,hip+1),(foot,17-rise),(foot+1,17-rise)],c)
+        bone([(h,hip),(x,9+y),(s+1,t+8)],'s')
+        stamp(['.kkk.','kshsk','krrtk','.kkk.'],h-2,hip-2)
+        stamp(pack,h-7,9+y)
+        stamp(skull,x-2,y+2)
+        # The sword slips behind the guard as it comes up, then emerges on recovery.
+        blade={0:18,1:15,16:14,17:18}.get(i)
+        if blade:
+            stamp(['.......kkkk','...kkkkLWWk','kkkMMLLWWk.','MLLWWWkkk..','kkkkkk.....'],blade-10,9+y)
+        # Steel rim and enamel use the same pattern as the standing guard.
+        for j,row in enumerate(face):
+            line=list(row)
+            if 5<=i<=8:
+                for k,c in enumerate(row):
+                    if c not in '.k' and abs(j+k-(i-5)*5)<2:
+                        line[k]='f' if c in 'GLW' else 'L'
+            stamp([''.join(line)],s+round((7-j)*tilt/7),t+j)
+        if 8<=i<=10:
+            for j,n in ((5,4),(9,8),(13,3)):
+                end=41+(i-8)*2-(3 if j==13 else 0)
+                draw.line((end-n,40+j,end,40+j),ink['M' if j!=9 else 'L'])
+        out.append(f)
+    return strip(out)
+
 def bones(ROOT):
     """the garrison: the pack's skeletons as they are, and one that carries a tall shield"""
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";O={};b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png")
@@ -97,15 +153,26 @@ def bones(ROOT):
     O["skar_attack01"]=b("Skeleton Archer","Attack")
     P=dict(k="000000",W="e8f1f4",L="bccbd3",M="97aab5",D="56707f",E="3d5264",G="e6bf5c",g="ac7628",b="414f96",B="5a70b4",d="303870")
     S=[".kkkkkkk.","kLWWLLMMk","kWgGGGgDk","kLGBBbGDk","kLGBbbGDk","kLGBGdGDk","kLGGWGGDk","kLGBGdGDk","kLGBbdGDk","kLGbbdGDk","kMgGbGgEk","kMDgGgDEk",".kMDgDEk.","..kkDkk..","....k...."]
-    def shield(f,x,y):
+    # A split rim and a fork through the enamel at half durability. Use the
+    # same face on the moving shield, including the tilted charge poses.
+    damaged=list(S)
+    for j,row in enumerate(('....k....','....kW...','...kW....','..kW.....','...kk....','...Wk....','...kWk...','..k...k..','..kW...k.','.k.......'),1):
+        damaged[j]=''.join(c if c!='.' else orig for orig,c in zip(S[j],row))
+    def shield(f,x,y,face):
         o=f.copy()
-        for j,r in enumerate(S):
+        for j,r in enumerate(face):
             for i,c in enumerate(r):
                 if c!='.' and 0<=x+i<100: o.putpixel((x+i,y+j),hx(P[c])+(255,))
         return o
-    for a in("idle","walk","hurt"): O["sksh_"+a]=strip([shield(f,53,(f.getbbox() or (0,42))[1]+3 if a!="hurt" else 44) for f in cut(O["skel_"+a])])
-    F=cut(O["skel_idle"]);O["sksh_block"]=strip([shield(F[0],51,43),shield(F[0],52,43)])
-    O["sksh_death"]=O["skel_death"];O["sksh_attack01"]=strip([shield(f,50 if i<3 else 44,43) if i in(0,5) else f for i,f in enumerate(cut(O["skel_attack01"]))]);return O
+    O["sksh_death"]=O["skel_death"]
+    idle=cut(O["skel_idle"])[0]
+    for suffix,face in (("",S),("_cracked",damaged)):
+        for a in("idle","walk","hurt"):
+            O["sksh_"+a+suffix]=strip([shield(f,53,(f.getbbox() or (0,42))[1]+3 if a!="hurt" else 44,face) for f in cut(O["skel_"+a])])
+        O["sksh_bash"+suffix]=shield_bash(face,P)
+        O["sksh_block"+suffix]=strip([shield(idle,x,43,face) for x in (51,52)])
+        O["sksh_attack01"+suffix]=strip([shield(f,50 if i<3 else 44,43,face) if i in (0,5) else f for i,f in enumerate(cut(O["skel_attack01"]))])
+    return O
 BLUE=("ffffff","d4ecfa","add8ef","54a5f4")
 def star(big):
     """where steel meets bone: a hard white star, then its splinters"""

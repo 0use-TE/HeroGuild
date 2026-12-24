@@ -45,13 +45,52 @@ body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
 .pause .tips{margin:6u 10u 0;color:var(--dim)}.pause .tips b{color:var(--hi)}
 .turned{display:inline-block;transform:rotate(var(--t))}
 
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8u}.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 8u}#about{font-size:11u;line-height:15u}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8u}#about{font-size:11u;line-height:15u}
 
 /* the life of a boss is at the top, also on a phone, between the hero's plate and the purse */
 #bossbg .px+.px{display:none}.touch #bossbg .px{display:none}.touch #bossbg .px+.px{display:block}.touch #boss{width:232u;margin-left:-116u}
 /* the cross that closes a menu */
 .frame{position:relative;display:grid;min-width:0}#shut{position:absolute;right:10u;top:10u;width:28u;height:28u;background:0 0/100% 100%;image-rendering:pixelated;cursor:pointer}#shut:hover{filter:brightness(1.35)}#shut:active{transform:translateY(1u)}#shut::after{content:'';position:absolute;inset:-6u}
 .pause #shut{right:auto;left:100%;top:0;margin-left:6u}.touch #shut{width:36u;height:36u}
++/* Live character tuning in the Dev rail */
+#tuner{font:16px/22px HGB,sans-serif;--gold:#ffd878}
+#tuner .tuneHead,#tuner section{display:flex;align-items:center;gap:5px;margin-bottom:9px}
+#tuner .tuneHead strong{flex:1;color:var(--gold);white-space:nowrap}
+#studio #tuner button,#tuner select{font:inherit;padding:3px 7px;white-space:nowrap}
+#studio #tuner .tuneHead button{padding:3px 5px}
+#studio #tuner [data-action=back]{background:#8c3038}
+#tuner select{flex:1;min-width:84px;border:1px solid #51435e;background:#231d32;color:#e8e0d0;outline-color:var(--gold)}
+#tuneStats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
+#tuneStats div{background:#100d18;color:#bdb0cf;padding:5px 0;text-align:center}
+#tuneStats b{display:block;font-weight:400;color:var(--gold)}
+#tuner .groups{flex-wrap:nowrap}
+#tuner .groups button{flex:1}
+#tuner .tuneRows{display:grid;gap:4px 18px;margin-bottom:10px}
+#tuner .tuneRow{display:grid;grid-template-columns:minmax(0,1fr) 66px 26px;align-items:center;gap:0 6px;padding:4px 0 6px;border-bottom:1px solid #312940}
+#tuner label{grid-column:1;white-space:nowrap;line-height:20px;color:#ebe3d5}
+#tuner small{font-size:14px;color:#a193ba}
+#tuner .changed label,#tuner .changed input[type=number]{color:var(--gold)}
+#tuner input{min-width:0;width:100%;box-sizing:border-box;cursor:auto;outline-color:#ffe6a4}
+#tuner input[type=range]{grid-column:1;appearance:none;cursor:pointer;margin:0;height:17px;background:linear-gradient(to right,#e6a550 var(--fill),#433657 var(--fill)) center/100% 4px no-repeat}
+#tuner input[type=range]::-webkit-slider-thumb{appearance:none;background:#ffe5a1;border:2px solid #bf793d;width:10px;height:14px}
+#tuner input[type=number]{grid-area:1 / 2 / 3 / 3;padding:3px 2px;background:#100d18;color:#f4efdf;font:inherit;text-align:center;border:1px solid #534366;user-select:text}
+#tuner input[type=number]:invalid{border-color:#eb6972}
+#studio #tuner .reset{grid-area:1 / 3 / 3 / 4;font:18px/24px sans-serif;padding:2px;color:#bcb2d4}
+#studio #tuner .changed .reset{color:var(--gold)}
+#tuner p{color:#ad9fc0;font:14px/20px sans-serif}
+#studio.under #tuner{max-width:1100px;margin:auto}
+#studio.under #tuner .tuneRows{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+#studio.under #tuner .tuneHead strong{padding-left:5px}
+#studio.under #tuner select{flex:0 1 172px}
+#studio.under #tuneStats div{padding:2px}
+#studio.under #tuneStats b{display:inline;margin-left:8px}
+@media(min-width:700px){
+  #studio.under #tuner{display:grid;grid-template-columns:1fr auto;column-gap:18px}
+  #studio.under #tuner>*{grid-column:1/-1}
+  #studio.under #tuner .tuneHead{grid-column:1}
+  #studio.under #tuner>section:first-of-type{grid-column:2;min-width:330px}
+}
+
 /* a lord's entrance (systems/entry.js): two black bars, and his name between them on the left */
 #hud.entry{visibility:hidden}#entry{position:absolute;inset:0;overflow:hidden;pointer-events:none}#entry u,#entry s{position:absolute;left:0;right:0;height:34u;background:#0b0912;animation:etop .3s steps(9) both}#entry u{top:0}#entry s{bottom:0;animation-name:ebot}@keyframes etop{0%{transform:translateY(-34u)}}@keyframes ebot{0%{transform:translateY(34u)}}
 #entry div{position:absolute;left:34u;bottom:52u;opacity:0;text-shadow:2u 0 #0e0a14,-2u 0 #0e0a14,0 2u #0e0a14,0 -2u #0e0a14,2u 2u #0e0a14,-2u -2u #0e0a14,2u -2u #0e0a14,-2u 2u #0e0a14}#entry b{display:block;font:400 32u/38u HGB;letter-spacing:4u;color:var(--c)}#entry i{display:block;height:2u;width:190u;margin:3u 0 5u;background:var(--c);box-shadow:0 0 0 1u #0e0a14}#entry p{color:#f4ecdc;letter-spacing:2u}

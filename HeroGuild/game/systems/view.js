@@ -117,4 +117,4 @@ const King={
     e.y=G;e.vy=0;e.dz=22;P.dz=40;P.dash=null;P.stun=0;P.act=null;P.push={vx:sign(P.x-e.x)*150,t:.28};P.vy=-235;P.on=null;P.inv=1.8;View.open();e.st={n:'calm',view:true,t:0,last:'slam'};Game.stop=.22;shake(14);Goo.splash(e.x,G,true,e.dz+1);for(const s of['big','boom','door','splat'])Sound.fx(s);
     for(let i=0;i<70;i++)parts.push({x:e.x+rnd(-60,60),y:G-rnd(0,6),vx:rnd(-170,170),vy:rnd(-330,-90),t:rnd(.6,1.3),life:1.3,c:pick(['#6c3c30','#8c5038','#4a2830','#d08c40','#a0c537']),grav:620,size:pick([2,2,3,4]),dz:rnd(10,56),floor:G});
     this.mark({x:e.x,dz:24,life:1.1,draw:z=>{const a=clamp(1-z.t/1.1,0,1);for(let r=0;r<3;r++)View.hoop(e.x,G+1,(40+z.t*230)*(1-r*.09),(16+z.t*70)*(1-r*.09),['#ffffff','#f0c088','#c67870'][r],3,a)}});
-    UI.toast(Touch.on?'地面被砸开了！摇杆上下也能走，圈和线都可以绕开':`地面被砸开了！${Bind.of('up')} / ${Bind.of('down')} 前后走，${Bind.of('jump')}跳，冲刺也能前后闪`)}};
+  }};

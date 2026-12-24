@@ -52,10 +52,63 @@ const BENCH={
   tools:{
     bomb:{how:'往前扔，看它炸翻一片',foes:[[52],[68],[84]],do:[[.5,'tool']]},gust:{how:'看小怪被卷上天，最后甩出去',foes:[[34],[52],[70]],do:[[.5,'tool']]},scroll:{how:'火焰贴着地面一路烧过去',foes:[[34],[62],[90]],do:[[.5,'tool']]},
     frost:{how:'身边的敌人都会冻住',foes:[[-40],[30],[56]],do:[[.5,'tool']]},drum:{how:'先震开敌人，再看打出来的数字变大',foes:[[24],[34],[-30]],do:[[.5,'tool'],[1.5,'attack',2]]},clock:{how:'先放两个技能，用了沙漏图标马上又亮了',team:['sw','soldier'],foes:[[40]],do:[[.5,'skill1'],[2,'skill2'],[4,'tool']]}},
-  /** the blows a boss can be kept to: [name in his brain, what it is called, only after the crown has stood him up] */
-  moves:{wking:[0,1].flatMap(p=>[['cut','三连斩'],['leap','扑杀'],['rush','疾斩'],['moon','月牙刀气'],['pack','狼群过境']].map(m=>[...m,p])),
-    sking:[['hop','快慢三连砸'],['slam','重压冲击波'],['blade','大剑'],['spit','吐黏液'],['spout','黏液喷泉'],['crown','王冠回旋'],['dash','滑冲'],['hop','快慢三连砸',1],['slam','重压冲击波',1],['blade','大剑',1],['spit','吐黏液',1],['spout','黏液喷泉',1],['crown','王冠回旋',1],['dash','滑冲',1]],
-    gking:[['sweep','横扫'],['spin','旋风斧'],['leap','跳劈冲击波'],['bombs','火石雨'],['sweep','横扫',1],['spin','旋风斧',1],['leap','跳劈冲击波',1],['arcs','斧气',1],['crown','王冠光柱',1]]},
+  // [action, label, second phase]. "turn" starts on the last hit of phase one.
+  moves:{
+    wking:[0,1].flatMap(p=>[['cut','三连斩'],['leap','扑杀'],['rush',p?'三连疾斩':'疾斩'],['moon','月牙刀气'],['pack','狼群过境']].map(m=>[...m,p])).concat([['turn','月下变身']]),
+    sking:[0,1].flatMap(p=>[['hop','快慢三连砸'],['slam','重压冲击波'],['blade','大剑'],['spit','吐黏液'],['spout','黏液喷泉'],['crown','王冠回旋'],['dash','滑冲'],['call',p?'四方召援':'召唤史莱姆']].map(m=>[...m,p])).concat([['turn','砸开地面']]),
+    gking:[['sweep','回身双扫'],['spin','旋风追击'],['leap','跳劈冲击波'],['axe','回旋飞斧'],['bombs','火石雨'],['call','两翼增援'],['turn','王冠复生'],
+      ['sweep','回身双扫',1],['spin','旋风追击',1],['leap','三连跳劈',1],['arcs','高低斧气',1],['crown','王冠光柱',1],['lock','王冠封场',1],['dash','暗影折返',1],['fury','低血狂暴',1]],
+    bking:[['swipe','双爪连扫'],['slam','震地冲击波'],['charge','冲撞落木'],['drop','摇树落物'],['turn','王冠复生'],
+      ['swipe','双爪连扫',1],['slam','双重震地',1],['charge','连续冲撞',1],['drop','摇树落物',1],['roots','树根突刺',1]]
+  },
+  // Each small monster gets one card. These distances only set up the demonstration.
+  basic:{
+    slime:['近身冲撞',18],goblin:['挥斧',18],slinger:['单发投石',116],heavy:['重锤挥击',22],
+    bat:['撕咬',18],skel:['挥剑',18],sksh:['持盾斩击',19],skar:['瞄准射击',116],
+    wolf:['近身横斩',20],bear:['挥爪',22],shroom:['近身冲撞',18],wisp:['幽火弹',104]
+  },
+  foeSkills:{
+    slime:[['jump','蓄力弹跳',84,'蓄力后向目标扑击一次，落地后短暂停顿。']],
+    goblin:[['pounce','飞身跳斩',92,'拉开距离会引来跳斩。落空后有 0.6 秒可以反击。']],
+    slinger:[['volley','三连投石',116,'每第三轮连续投掷三次。每次举石时会标出下一颗的落点。']],
+    heavy:[['charge','重甲冲锋',68,'引它撞墙，会晕 1.5 秒。'],['smash','重锤震地',34,'重锤直击会把你震飞。两侧地波可以跳过。'],['armor','重甲减伤',20,'护甲完好时，普通攻击只造成四成伤害。','被动']],
+    bat:[['dive','红眼俯冲',100,'首招有 50% 概率俯冲。之后每撕咬两次，才会再次俯冲。红眼亮起时锁定位置。']],
+    skel:[['thrust','滑步突刺',74,'红线亮起后不再转向，越过它再回身攻击。']],
+    sksh:[['bash','举盾撞击',49,'正面举盾推进，撞完露出 0.8 秒破绽。'],['block','正面格挡',19,'旋风斩先消耗 6 点耐久，再用全力一斩破盾。绕后可直接攻击。','被动']],
+    skar:[['retreat','后跳射击',38,'近身时向后跳射，落地短暂停顿。']],
+    wolf:[['rush','突进斩',92,'压低身体，向前突进后挥刀。']],
+    bear:[['slam','双拳砸地',20,'双拳同时砸地，身后也有攻击判定。'],['armor','重甲减伤',20,'护甲完好时，普通攻击只造成四成伤害。','被动']],
+    shroom:[['spore','死亡毒雾',18,'倒下后留下毒雾，0.6 秒后开始造成伤害。','被动']]
+  },
+  attacks(id){
+    const D=FOE(id),[name,dx]=this.basic[id];
+    return [['basic',name,dx,'','普攻'],...(this.foeSkills[id]||[])].filter(([move])=>D.moves?.[move]?.enabled!==false).map(([move,sub,dx,how,kind='技能'])=>{
+      const a=move==='basic'?D.attack:move==='rush'?D.rushes:move==='slam'?D.slams:move==='dive'?D.dive:D.moves?.[move];
+      const wind=a?.wind??a?.windup,damage=move==='volley'?D.volley.dmg:move==='spore'?6:D.dmg;
+      const desc=[kind,kind!=='被动'||move==='spore'?(move==='volley'?'每颗 ':move==='spore'?'每次 ':'基础伤害 ')+damage:'',
+        a?.wave?'地波 '+a.wave:'',wind?'蓄力 '+wind+' 秒':'',a?.cd?'冷却 '+a.cd+' 秒':''].filter(Boolean).join('　');
+      return {move,sub,dx,how,kind,desc};
+    });
+  },
+  bossTip(id,move,phase){
+    if(move==='turn')return FOE(id).revive?'第一条血耗尽后，王冠令它复生，恢复 '+Math.round(100*FOE(id).revive)+'% 生命。':'生命降到一半时切换战场，进入第二阶段。';
+    if(id==='sking'&&move==='call')return phase?'生命低于 28% 时，从四个方向召来史莱姆。':'生命低于 66% 时，在两侧各召来一只史莱姆。';
+    if(id==='gking'){
+      if(move==='leap'&&phase)return '第一跳瞄准当前位置，第二跳预判走向，第三跳震出两道紫色地波。';
+      if(move==='fury')return '生命降至 30% 时狂暴。这里用旋风追击演示加速效果。';
+      return this.kingTips[move];
+    }
+    if(id==='bking')return {swipe:'前爪连扫两次，第二击会重新瞄准。',slam:phase?'砸地后连续扩散两圈冲击波。':'避开脚下的红圈，再跳过冲击波。',charge:'离开冲撞路线。它撞晕后，留意头顶落物。',drop:'落点依次亮起，走出标记范围。',roots:'树根呈扇形刺出，移动到两列之间。'}[move];
+  },
+  kingTips:{
+    sweep:'第一斧挥完会重新确认方向。绕背时留意第二斧。',
+    spin:'预警 0.7 秒，追击 2.2 秒。等它停下再靠近。',
+    axe:'先跳过低飞的斧头，留意回程和接斧后的横扫。',
+    call:'实战在七成和三成半血量召援。清掉第一批后演示第二批。',
+    lock:'紫墙向内收拢，墙外会受伤。留在中间，躲开追击。',
+    dash:'先看紫线，冲过后还会沿原路折返。',
+    arcs:'低斧气跳过，高斧气留在地面。演示从狂暴开始。'
+  },
   /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives, what he leaves. What can be drawn back is shown right back, until a moment after the blade has lit up */
   part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
     const s=SP(id).skills[part],a='skill'+(part+1),drawn=s.hold!==undefined;return{team:[id,other],foes:drawn?s.recall?[[38],[66],[128]]:[[34],[52],[76]]:[[s.reach||30]],do:drawn||s.loop?[[.5,a,(s.full??s.most)+.45],...(s.recall?[[3.1,a]]:[])]:[[.5,a],...(s.chain||[]).map((_,i)=>[1.05+i*.5,a])]}},

@@ -1,8 +1,8 @@
 // What a skill can do. Data picks from these by name: {"at": frame, "type": "hit", ...}. Add a new kind here, use it anywhere.
 /** how a blow was struck: by = combo | skill | swap | left (what a spirit left behind); brk = how hard it is on armour */
-const how=(p,e)=>{const a=p.act;return{by:a?a.kind:'skill',brk:e.brk||0,fire:!!(a&&a.last&&ST.has('ember'))}};
+const how=(p,e)=>{const a=p.act;return{cast:a,by:a?a.kind:'skill',brk:e.brk||0,fire:!!(a&&a.last&&ST.has('ember'))}};
 const FXS={
-  hit(p,e,k){const B=boxOf(p,e.box);Studio.mark(B,'#7cf0a0');let n=0;for(const f of W.foes)if(f.hp>0&&!f.gone&&!View.miss(f,16)&&overlap(B,boxOf(f,f.d.body))){hurtFoe(f,e.dmg*k,{kb:e.kb,dir:sign(f.x-p.x)||p.dir,pin:e.pin,...how(p,e)});if(e.mark)cutInto(f);n++}
+  hit(p,e,k){const B=boxOf(p,e.box);Studio.mark(B,'#7cf0a0');let n=0;for(const f of W.foes)if(f.hp>0&&!f.gone&&!View.miss(f,16)&&overlap(B,boxOf(f,f.d.body))){const hit=hurtFoe(f,e.dmg*k,{kb:e.kb,dir:sign(f.x-p.x)||p.dir,pin:e.pin,...how(p,e)});if(hit!==false&&e.mark)cutInto(f);n++}
     if(n){Game.stop=Math.max(Game.stop,e.stop??(e.dmg>25?.07:.035));if(e.shake)shake(e.shake)}else if(e.shake)shake(e.shake*.5);if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else Sound.fx('swing')},
   shot(p,e,k){const n=e.n||1,s=()=>({x:p.x+p.dir*(e.kind==='crescent'?16:14),y:e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});
     for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(e.down||0))*Math.PI/180;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},

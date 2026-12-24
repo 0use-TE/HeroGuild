@@ -1,6 +1,7 @@
 """Rooms you can walk into from the street, the training yard, and the things that stand in them. 720 px of world each."""
 import numpy as np
 from PIL import Image
+from scarecrow import sheets as dummy
 from paint import Paint,noise,rgb,NAMES
 from street import window,lamp,lit,crest,shingles,tree,bush,awning,scale,WALL
 from furniture import new,done,mug,bottle,candle,barrel
@@ -110,17 +111,6 @@ def yard():
     for a in range(0,w,3):
         if p.q.random()<.3: p.spot(a,G-int(p.q.integers(1,5)),1,5,'green',.55)
     A,H=p.light(.80,L);H+=.6-.4*Y/h;A-=(Y>G+8)*.2;p.shade(p.box(0,G-5,w,5),.75);return p.bake(A,H,cap=1.3,cool=(.84,.84,1.06),warm=(1.15,1.0,.82))
-def dummies():
-    """straw man at the pack's own size, six poses: still, two sways, wind-up, swing, follow-through"""
-    from PIL import ImageDraw
-    o=Image.new("RGBA",(700,100))
-    for f,(l,a) in enumerate(((0,0),(2,0),(-2,0),(1,0),(-3,-7),(4,8),(2,4))):
-        im=Image.new("RGBA",(100,100));d=ImageDraw.Draw(im);K=(0,0,0,255);c=lambda s:rgb(s)+(255,);d.rectangle((45,53,55,56),fill=K);d.rectangle((46,54,54,55),fill=c('6e3f3c'));d.rectangle((48,46,52,54),fill=K);d.rectangle((49,46,51,54),fill=c('8c5642'));m=l//2
-        d.rectangle((44+m,38,56+m,50),fill=K);d.rectangle((45+m,39,55+m,49),fill=c('d69a34'));d.rectangle((45+m,39,47+m,49),fill=c('eebe4c'));d.rectangle((53+m,39,55+m,49),fill=c('b47428'));[d.point((45+m+q%11,39+q*7%11),fill=c('8c5024')) for q in range(0,40,3)];d.rectangle((45+m,45,55+m,46),fill=c('8a2c34'))
-        d.rectangle((39+m,39+a//4,61+m,43+a//4),fill=K);d.rectangle((40+m,40+a//4,60+m,42+a//4),fill=c('aa724c'));d.line((40+m,40+a//4,60+m,40+a//4),fill=c('c8935c'))
-        if a: d.line((58+m,41,68+m,41+a),fill=K,width=4);d.line((59+m,41,67+m,41+a),fill=c('c8d0d8'),width=2)
-        d.ellipse((44+l,28,56+l,39),fill=K);d.ellipse((45+l,29,55+l,38),fill=c('e8d0a0'));d.rectangle((45+l,31,46+l,36),fill=c('fff0c8'));d.point((49+l,33),fill=K);d.point((53+l,33),fill=K);d.line((49+l,36,53+l,36),fill=c('8c5642'));d.rectangle((44+l,28,56+l,29),fill=c('7a4a34'));d.rectangle((47+l,26,53+l,28),fill=c('8c5642'));o.paste(im,(f*100,0))
-    return o
 def anvil():
     p=new(52,46,301);p.turned(14,26,24,19,'wood',.5);p.r(13,30,26,2,'iron',.6);p.r(13,40,26,2,'iron',.6);k=p.poly([(2,8),(12,6),(44,6),(44,14),(34,16),(31,21),(36,25),(16,25),(20,21),(17,16),(10,14)]);p.put(k,'iron',.58);p.add(k&(p.Y<9),.3);p.add(k&(p.Y>20),-.16);p.glow(p.box(24,3,14,3),'ff8a30');p.glow(p.box(26,3,8,2),'ffe080');return done(p,lamps=[(30,4,40,34,.5,1)])
 def coal():
@@ -229,15 +219,12 @@ def laundry():
     p=new(176,40,335);X=p.X;y=3+14*(1-((X-88)/88)**2);p.put(abs(p.Y-y)<.8,'paper',.6)
     for a,w,h,m in((18,18,19,'paper'),(44,14,16,'red'),(66,22,20,'paper'),(98,15,17,'blue'),(120,20,18,'paper'),(146,12,14,'green')): t=3+14*(1-((a+w/2-88)/88)**2);p.put(p.box(a,int(t),w,h),m,.66+np.sin((X-a)*.7)*.08);p.bevel(a,int(t),w,h,.1,-.16)
     return out(p)
-def dummy():
-    D=dummies();cut=lambda *f:(lambda o:[o.paste(D.crop((i*100,0,i*100+100,100)),(j*100,0)) for j,i in enumerate(f)] and o)(Image.new("RGBA",(100*len(f),100)))
-    return dict(dummy_idle=cut(0),dummy_hurt=cut(0,1,2),dummy_attack01=cut(3,4,4,5,6,0))
 def everything():
     F=dict(in_smithy=smithy,in_alchemy=alchemy,in_shrine=shrine,room_yard=yard)
     from concurrent.futures import ProcessPoolExecutor as Ex
     J=dict(in_smithy_f=('stone',211,[(150,226,240,80,1.0,1),(150,226,110,40,.5,1),(318,232,120,70,.3,1),(36,232,90,50,.25,1)],.54),in_alchemy_f=('planks',212,[(206,240,210,90,.4,.5),(246,270,130,60,.5,-.6),(74,232,110,60,.3,1),(36,232,90,50,.2,1)],.46,(2*206,.5,120,'plum')),in_shrine_f=('stone',213,[(198,240,260,120,.7,0),(198,240,120,60,.4,0)],.46,(2*198,.42,150,'blue')))
     with Ex(7) as ex: R={k:ex.submit(f) for k,f in F.items()};R.update({k:ex.submit(ground,*a) for k,a in J.items()});O={k:v.result() for k,v in R.items()}
     for k,f in dict(anvil=anvil,coal=coal,grind=grind,cauldron=cauldron,altar=altar,brazier=brazier,acounter=acounter,books=books,fountain=fountain,cart=cart,post=post,bench=bench,flowers=flowers,hay=hay,laundry=laundry).items(): O["f_"+k]=f()
-    O["f_stall0"],O["f_stall1"]=stall(0),stall(1);D=dummies();O.update(pots());O["f_tent"]=tent();O["f_pigeon"]=pigeon();O["f_fore"]=fore()
-    cut=lambda *f:(lambda o:[o.paste(D.crop((i*100,0,i*100+100,100)),(j*100,0)) for j,i in enumerate(f)] and o)(Image.new("RGBA",(100*len(f),100)))
-    O["dummy_idle"]=cut(0);O["dummy_hurt"]=cut(0,1,2);O["dummy_attack01"]=cut(3,4,4,5,6,0);return O
+    O["f_stall0"],O["f_stall1"]=stall(0),stall(1);O.update(pots());O["f_tent"]=tent();O["f_pigeon"]=pigeon();O["f_fore"]=fore()
+    O.update(dummy())
+    return O

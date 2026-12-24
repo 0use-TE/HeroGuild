@@ -202,27 +202,87 @@ def drake():
     return strip(frames)
 
 # ---- the light of the four qualities. An ordinary thing has none
-RIM={1:('183c78','3070c0','6cb4f4','c4e8ff','ffffff'),2:('2c1c50','54348c','8c5cd0','c89cf4','ffffff'),3:('7a4c24','c8923c','f0c860','fff2b8','ffffff')}
+# Each stand is 28 pixels from the next. Keep the persistent light in its
+# own column, with a quiet central area for the 16-pixel item.
+RIM=(('393445','69647a','b4b0c5','e5dfef','ffffff'),
+     ('122859','2356b7','449eff','81dfff','e4ffff'),
+     ('391667','6525b9','ae56fc','e39aff','fff0ff'),
+     ('632513','b84a13','fc951c','ffdc50','fffbd0'))
+
+def stand_glow(q):
+    frames=[]
+    for i in range(16):
+        im=Image.new('RGBA',(28,52))
+        d=ImageDraw.Draw(im)
+        t=TAU*i/16
+        def c(n,a=255): return hx(RIM[q][n])[:3]+(int(a),)
+        def star(x,y,r):
+            d.line((x-r,y,x+r,y),c(3))
+            d.line((x,y-r-1,x,y+r+1),c(3))
+            d.point((x,y),c(4))
+        pulse=math.sin(t)
+        # A stepped wash behind the find, brightest above the stone.
+        for y in range(1,42):
+            for x in range(28):
+                radius=math.hypot((x-13.5)/14,(y-30)/17)
+                if radius<1:
+                    d.point((x,y),c(1 if radius>.7 else 2, (1-radius**2)*178+8*pulse))
+        for side in (-1,1):
+            def pts(*L): return [(round(13.5+side*x),y) for x,y in L]
+            if q==1:
+                # Silver-blue crescent of light at the foot.
+                d.line(pts((1,40),(8,39),(11,37),(11,35)),c(2))
+                d.line(pts((1,40),(7,39),(9,38)),c(4))
+            if q==2:
+                # Two tongues of amethyst flame curve around the item.
+                h=21+round(3*math.sin(t+side))
+                d.polygon(pts((3,41),(10,40),(13,34),(12,30),(11,h),(9,h+6),(10,32),(7,36)),c(1,225))
+                d.polygon(pts((4,40),(9,40),(12,34),(11,h+4),(10,34)),c(2))
+                d.line(pts((5,40),(9,38),(11,34),(11,31)),c(3))
+                d.line(pts((4,40),(8,39),(10,36)),c(4))
+                d.line(pts((1,15),(6,20),(9,24)),c(2,200))
+                d.line(pts((1,16),(5,20)),c(3))
+            if q==3:
+                # Sunbeams and gilded feathers below the halo.
+                for x in (2,5,9):
+                    top=round(6+4*math.sin(t+x*1.7)+x*.7)
+                    for y in range(top,38):
+                        d.line(pts((x,y),(x+1,y)),c(3,(y-top)*3))
+                for j in range(3):
+                    y=29+4*j+round(pulse)
+                    x=13-j
+                    d.polygon(pts((4,39),(x,y),(x-1,y+5),(6,41)),c(1))
+                    d.line(pts((5,39),(x,y)),c(3),2)
+                    d.line(pts((6,38),(x,y)),c(4))
+            # Motes rise at staggered intervals on either side.
+            for j in range(q):
+                u=(i/16+j/q+side*.16)%1
+                x,y=pts((10+2*math.sin(u*TAU+j),round(39-u*(21+q*3))))[0]
+                if .1<u<.9:d.point((x,y),c(4 if u<.6 else 3))
+        if q==1:
+            if i in (1,2,3,4,5):star(22,22,2 if i==3 else 1)
+        if q==2:
+            d.polygon([(14,12),(17,16),(14,20),(11,16)],c(1))
+            d.polygon([(14,13),(16,16),(14,19),(12,16)],c(3))
+            d.line((14,15,14,17),c(4))
+        if q==3:
+            d.ellipse((1,17,26,41),outline=c(1))
+            d.ellipse((2,18,25,40),outline=c(3))
+            d.arc((2,18,25,40),i*22.5,i*22.5+65,fill=c(4))
+            d.arc((2,18,25,40),180+i*22.5,245+i*22.5,fill=c(4))
+            # A small three-point crown, separate from the item silhouette.
+            d.polygon([(8,11),(11,14),(14,9),(17,14),(20,11),(18,17),(10,17)],c(1))
+            d.polygon([(9,12),(12,15),(14,10),(16,15),(19,12),(18,16),(10,16)],c(3))
+            d.line((11,16,17,16),c(4))
+            star(14,9,1+(i%8==0))
+        frames.append(im)
+    return strip(frames)
+
 def glint():
     """rare: a short blue star"""
     F=[]
     for i in range(6):
         k=(.35,.8,1,.7,.4,.18)[i];F.append(nest(25,25,[(spikes(12.5,12.5,[(j*TAU/4,12*k) for j in range(4)]+[(j*TAU/4+TAU/8,5.4*k) for j in range(4)],q),c) for q,c in((1,'3070c0'),(.78,'6cb4f4'),(.55,'c4e8ff'),(.34,'ffffff'))]))
-    return strip(F)
-def aura():
-    """epic: violet light licks up round the plinth, drawn like the fire but slower and darker. A loop"""
-    import flames
-    F=[];N=8;T=('2c1c50','54348c','8c5cd0','c89cf4','f4e0ff')
-    for i in range(N):
-        im=Image.new("RGBA",(44,40));p=im.load()
-        for k in range(4):
-            for j,(x,W0,H) in enumerate(((3,4.4,17),(12,5.4,27),(21,5.4,25),(30,4.4,18))):
-                q=flames.tongue(22,34,W0,H,k,((i+j*3)%N)/N,j%2).load()
-                for y in range(34):
-                    for u in range(22):
-                        X=x-6+u
-                        if q[u,y][3] and 0<=X<44: p[X,y+6]=hx(T[k])
-        F.append(im)
     return strip(F)
 def pillar():
     """legendary: a column of gold comes down, strikes, thins out. Straight edges that flicker, and bright streaks running down it"""
@@ -249,25 +309,30 @@ def pillar():
                 if 0<=y<h: p[X,y]=hx('fff2b8');y+1<h and p.__setitem__((X,y+1),hx('f0c860'))
         F.append(im)
     return strip(F)
-def halo():
-    """legendary, standing: thin rays of two lengths turn slowly behind it, and nothing in the middle but the thing itself. A loop"""
-    F=[];N=12
-    for i in range(N):
-        A=[(j*TAU/16+i/N*TAU/8,(23 if j%2==0 else 15)+2*math.sin(i/N*TAU+j*1.7)) for j in range(16)];im=nest(50,50,[(spikes(25,25,A,1,.055),'7a4c24'),(spikes(25,25,A,.8,.055),'c8923c'),(spikes(25,25,A,.58,.06),'f0c860')]);p=im.load()
-        for j in range(3):
-            u=(i/N+j/3)%1;x,y=int(25+(-14,2,13)[j]+math.sin(u*6)*1.5),int(40-u*34);p[x,y]=hx('ffffff');p[x,y+1]=hx('fff2b8')
-        F.append(im)
-    return strip(F)
 def plinths(base):
-    """the merchant's plinth, with a cloth in the colour of the quality"""
-    O={};C=[(r,g,b) for n,(r,g,b,a) in base.getcolors(999) if a and r>g*1.35 and r>b*1.2 and g<120];C=sorted(set(C),key=sum)
-    for q,r in((1,BLUE),(2,VIO),(3,GOLD)):
-        im=base.copy();p=im.load()
-        for x in range(im.width):
-            for y in range(im.height):
-                if p[x,y][:3] in C and p[x,y][3]: i=C.index(p[x,y][:3])/max(1,len(C)-1);p[x,y]=hx((r[2],r[1],r[1])[min(2,int(i*3))] if q==3 else r[3] if i<.34 else r[2] if i<.7 else r[1])
+    O={}
+    for q,ramp in enumerate(RIM):
+        im=base.copy()
+        d=ImageDraw.Draw(im)
+        dark,shade,main,edge,white=map(hx,ramp)
+        # Cloth with a light lip and rank inlays, readable without color.
+        d.rectangle((7,2,16,7),dark)
+        d.rectangle((7,2,16,5),shade)
+        d.line((7,2,16,2),main)
+        d.line((7,6,16,6),main)
+        if q:
+            d.line((2,2,21,2),edge)
+            d.line((5,10,18,10),main)
+            for j in range(q):
+                x=11+4*j-2*(q-1)
+                d.rectangle((x,4,x+1,5),white)
+                d.line((x,6,x+1,6),edge)
+        else:
+            d.line((7,6,16,6),edge)
         O[f"rw_plinth{q}"]=im
+        if q: O[f'fx_stand{q}']=stand_glow(q)
     return O
+
 # ---- what the older trinkets and the tools set off
 HEATS=('9f3232','d95e38','ed984b','ffc568','fff6d8')
 def turned(im,n,a0=0,step=None,size=None):
@@ -413,4 +478,4 @@ def older():
     import trinkets
     I=Ic(24);trinkets.clock(I);return dict(fx_jester=jester(),fx_pop=pop(),fx_holy=holy(),fx_rime=rime(96,13),fx_rime2=rime(62,11),fx_beat=beat(),fx_sands=hourglass(I.im),fx_thorns=thorns(),fx_ward=ward(),fx_guard=guardlet())
 def everything(plinth):
-    c,h=cloud();O=dict(fx_firefly=firefly(),fx_icespike=icespikes(),fx_breath=breath(),fx_cloud=c,fx_hail=h,fx_claw=claw(),fx_shards=shards(),fx_soul=soul(),fx_wings=wings(),fx_drake=drake(),fx_glint=glint(),fx_aura=aura(),fx_goldfall=pillar(),fx_halo=halo());O.update(plinths(plinth));O.update(older());return O
+    c,h=cloud();O=dict(fx_firefly=firefly(),fx_icespike=icespikes(),fx_breath=breath(),fx_cloud=c,fx_hail=h,fx_claw=claw(),fx_shards=shards(),fx_soul=soul(),fx_wings=wings(),fx_drake=drake(),fx_rare_glint=glint(),fx_goldfall=pillar());O.update(plinths(plinth));O.update(older());return O

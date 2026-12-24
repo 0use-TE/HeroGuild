@@ -204,11 +204,182 @@ def stroke(cx,cy,rx,ry,a0,a1,wide,tilt=0,comb=True):
                 q[x,y]=(255,255,255,255) if d<.45 and v>.3 else (201,213,217,255) if v>.42 else (183,165,155,255)
         out.append(o)
     return strip(out)
+# The origin is the trailing shoulder in the original 100px pose. Hand-keying
+# the attachment keeps it independent of hit flashes, weapon trails and facing.
+CAPE_COLOURS={k:hx(v) for k,v in zip('#dsmhlg',('100b19','44162e','761e3d','a82845','d64850','ff7970','efb75c'))}
+CAPES={
+    'hang':(6,[
+        '     ######',
+        '    #hmmsss#',
+        '   #lhmssd#',
+        '   #hmssmd#',
+        '  #hhmsmms#',
+        '  #hmsmmss#',
+        ' #hmsshmssd#',
+        '#hhmsmmsgd#',
+        ' #ggsggdd#',
+        '  ##d###',
+        '    #']),
+    'sway':(7,[
+        '      ######',
+        '     #hmmsss#',
+        '    #lhmssd#',
+        '    #hmssmd#',
+        '   #hhmsmms#',
+        '  #hhmsmmss#',
+        ' #hmsshmssd#',
+        '#hmssmmggd#',
+        ' #ggsggdd#',
+        '  ##d###',
+        '    #']),
+    'stream':(11,[
+        '       ########',
+        '    ###hhhmmsms#',
+        '  ##hlhhmmsssd#',
+        ' #hhmmsssmmsd#',
+        '#mmssmmhhmsd#',
+        ' ##dshhmsggd#',
+        '  #mmsggdd##',
+        ' #ggdd####',
+        '  ####']),
+    'lift':(11,[
+        '  ###    ######',
+        ' #hh#####lhhmms#',
+        '  #mlhhhhhmmssd#',
+        '  #mmmmmsssmmd#',
+        ' #hssssmhhmgd#',
+        '#hmshhhmggdd#',
+        ' #ggggdd####',
+        '  ######']),
+    'fall':(10,[
+        '        ######',
+        '      ##hmmmss#',
+        ' ### #lhmsssd#',
+        '#lhh#hmmshms#',
+        ' #hmmsshmggd#',
+        '  #sgggdd###',
+        '   #####']),
+    'down':(10,[
+        '       #######',
+        '  #####hhmssdd#',
+        ' #hhmmssmmggd#',
+        '#ggssgggdd###',
+        ' #########']),
+    'back':(6,[
+        '   #########',
+        '  #ghhmmmshg#',
+        '  #hmsmhmssh#',
+        '  #mssmhmssmh#',
+        ' #hmsmhmmhssmh##',
+        ' #hssmhmshmsmhh#',
+        ' #msshhmsmmhgg#',
+        '#hmssmhmssgg##',
+        '#ggssmmsgd##',
+        ' ##ggggg##',
+        '   #####'])
+}
+CAPE_POSES={
+    'Idle':[(44,y,k) for y,k in zip((45,45,44,44,45,45),('hang','hang','sway','sway','sway','hang'))],
+    'Walk':[(44,y,k) for y,k in zip((45,44,45,46)*2,('stream','lift','lift','stream')*2)],
+    'Hurt':[(42,45,'sway'),(42,45,'stream'),(42,45,'sway'),(42,45,'hang')],
+    'Death':[(44,45,'hang'),(46,46,'sway'),(50,49,'fall'),(53,52,'down')],
+    'Attack01':[(44,45,'hang'),(44,44,'sway'),(44,44,'sway'),
+                (46,46,'lift'),(46,46,'stream'),(46,46,'stream'),(45,45,'sway')],
+    'Attack02':[(44,45,'hang')]+[(44,44,'lift'),(55,44,'stream'),(49,45,'back'),(50,45,'back')]*2+
+               [(44,44,'lift'),(45,45,'sway')],
+    'Attack03':[(44,45,'hang'),(45,40,'sway'),(44,38,'hang'),(45,37,'lift'),
+                (49,49,'lift'),(48,50,'fall'),(48,50,'fall'),(45,47,'stream'),(45,46,'sway')]
+}
+def king_pose(f,action,index):
+    x,y,shape=CAPE_POSES[action][index]
+    origin,rows=CAPES[shape]
+    cloak=Image.new('RGBA',f.size)
+    # Reverse the train as his back swings through the turn.
+    facing=-1 if action=='Attack02' and index in (2,4,6,8) else 1
+    for j,row in enumerate(rows):
+        for i,k in enumerate(row):
+            if k!=' ': cloak.putpixel((x+facing*(i-origin),y+j),CAPE_COLOURS[k])
+    if shape=='back':
+        f.alpha_composite(cloak)
+        return f
+    cloak.alpha_composite(f)
+    return cloak
+
+def armored_smash(attack,thrust):
+    """Keep the overhead windup. Plant the mace at x+16, with its spikes on row 57."""
+    frames=cut(attack)
+    # The stock swing ends five pixels below the soles. Shorten the downward
+    # angle of the haft and keep the head visible through the fading trail.
+    trail=(hx('b7a59b'),hx('f4edea'))
+    palette={'#':'000000','h':'5b1e1a','w':'784b48','s':'c5d0d5','m':'9c726f'}
+    for f in frames[4:]:
+        stroke=f.crop((64,36,73,62))
+        f.paste((0,0,0,0),(57,35,74,63))
+        for y in range(stroke.height):
+            for x in range(stroke.width):
+                c=stroke.getpixel((x,y))
+                if c in trail:
+                    f.putpixel((64+x,36+round(y*21/25)),c)
+        for j,row in enumerate((
+            '##.....##..##',
+            'hw###..#s##s#',
+            '#hwww##hmmh#',
+            '.####wwhsmh#',
+            '.....##hmmh#',
+            '......#s##s#',
+            '......##..##',
+        )):
+            for i,c in enumerate(row):
+                if c!='.':f.putpixel((57+i,51+j),hx(palette[c]))
+    frames.append(cut(thrust)[2])  # lift the head level before returning to idle
+    return strip(frames)
+
+def orc_pounce(attack):
+    """Jump in the same 100px cells as the walk and ground attack. Physics supplies the lift."""
+    ready,raise_axe,back,slash,impact,rest=cut(attack)
+    crouch=Image.new("RGBA",ready.size)
+    crouch.paste(ready.crop((0,42,100,55)),(0,44))
+    crouch.paste(ready.crop((47,55,54,57)),(47,55))
+    # Bend the trailing leg, then pull the front knee up under the belt.
+    def airborne(src,tucked):
+        f=src.copy()
+        f.paste((0,0,0,0),(43,55,55,57))
+        for x,y in ((44,53),(53,52) if tucked else (51,54)):
+            f.paste(ready.crop((47,55,50,57)),(x,y))
+        return f
+    high=airborne(back,True)
+    # Connect the backswing to the descending arc with a separate overhead pose.
+    over=airborne(raise_axe,True)
+    over.paste((0,0,0,0),(55,30,72,45))
+    over.paste((0,0,0,0),(56,45,72,51))
+    ink={'#':'000000','h':'4c3029','s':'516d7d','m':'9badb7','l':'f4edea','a':'b7a59b'}
+    for j,row in enumerate((
+        '.......####.....',
+        '..aaaa#hss##....',
+        '......#hsmmm##..',
+        '......#h#smmml#.',
+        '.....#h##smml#..',
+        '.....#h##smll#..',
+        '....#h#.#mll#...',
+        '....#h#..###....',
+        '...#h#..........',
+        '...#h#..........',
+        '..#h#...........',
+        '..#h#...........',
+        '.#h#............',
+        '.#h#............',
+        '.##.............')):
+        for i,c in enumerate(row):
+            if c!='.':over.putpixel((55+i,35+j),hx(ink[c]))
+    return strip([ready,crouch,raise_axe,airborne(back,False),high,over,slash,impact,rest])
+
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
     for k,c in(("sw","Swordsman"),("soldier","Soldier"),("archer","Archer"),("slime","Slime"),("orc","Orc"),("aorc","Armored Orc")):
         for a in("Idle","Walk","Hurt","Death","Attack01","Attack02"): O[f"{k}_{a.lower()}"]=b(c,a)
+    O["aorc_smash"]=armored_smash(O["aorc_attack01"],O["aorc_attack02"])
+    O["orc_pounce"]=orc_pounce(O["orc_attack01"])
     O["soldier_attack03"]=b("Soldier","Attack03");O["sw_thrusts"]=b("Swordsman","Attack3");O["bat_walk"]=b("Bat","Flying")
     for a in("Hurt","Death","Attack01"): O["bat_"+a.lower()]=b("Bat",a)
     O["bat_idle"]=O["bat_walk"]
@@ -246,7 +417,13 @@ def sheets(ROOT):
     O["soldier_charge0"]=charge(a[2],(56,34,60,47),True,('ffffff','c4e8ff','6cb4f4','3070c0'));O["soldier_charge1"]=charge(cut(O["soldier_slash"])[0],(35,53,48,57),False,('ffffff','ffe48c','f49038','c04c28'))
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
+    O.update(king_sheets(ROOT))
+    return O
+
+def king_sheets(ROOT):
     # goblin king: 200x200 frames, feet y=112, centre x=100
+    O={}
+    folder=ROOT+'/BaseAsset/Characters(100x100 split)/Elite Orc/Elite Orc/'
     GM={'b1a9a6':'c9a24c','9a8b85':'a87c34','d2cecc':'f0d070','98857d':'9c7030','d5cac5':'f4dc88','b7a59b':'c09844','f4edea':'fff2b8','d7d5d2':'f4dc88','868634':'868634'}
     GM={hx(a):hx(c) for a,c in GM.items()}
     def epx(im):
@@ -258,20 +435,14 @@ def sheets(ROOT):
                 q[x*2,y*2]=a;q[x*2+1,y*2]=b2;q[x*2,y*2+1]=c;q[x*2+1,y*2+1]=f
         return o
     for a in("Idle","Walk","Hurt","Death","Attack01","Attack02","Attack03"):
-        F=[];last=None
-        for f in cut(b("Elite Orc",a)):
-            q=f.load();cloak=Image.new("RGBA",f.size);G=[(x,y) for y in range(100) for x in range(100) if q[x,y]==hx('7d984b')]
+        F=[]
+        poses=cut(load(folder+'Elite Orc_'+a+'.png'))
+        assert len(poses)==len(CAPE_POSES[a]),a
+        for i,f in enumerate(poses):
+            q=f.load()
             for y in range(100):
                 for x in range(100): q[x,y]=GM.get(q[x,y],q[x,y])
-            # painted red by a blow or falling over, he keeps the cloak he had: it goes down with his shoulders
-            top=f.getbbox()[1];at=last
-            if G and(a!="Death" or not last): x0=round(sum(x for x,_ in G)/len(G))-9;y0=min(y for _,y in G)+4;at=last=(x0,y0,top)
-            if at:
-                x0,y0=at[0]+(7 if a=="Death" and len(F)>1 else 0),min(52,at[1]+(max(0,len(F)-1)*4 if a=="Death" else 0))
-                for j in range(min(11,57-y0)):
-                    w=4+j*2//5;
-                    for i in range(-w,2): cloak.putpixel((x0+i+2,y0+j),hx('000000') if i==-w or j==10 or y0+j==56 else hx('6c2450' if (i+j//4)%4==0 else '9c3870' if i>-w+2 else 'c45a90'))
-            cloak.alpha_composite(f);F.append(epx(cloak))
+            F.append(epx(king_pose(f,a,i)))
         O["gking_"+a.lower()]=strip(F)
         O["gking2_"+a.lower()]=cursed(O["gking_"+a.lower()])
     return O

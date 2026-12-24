@@ -24,13 +24,35 @@ const flashSoul=(x,y,k)=>{if(k>=1)return;glow(x,y,20*(1-k)+4,'160,220,255',.4*(1
 function last2(t){const cam=t*16;tile('bg_farm_0',0);tile('bg_farm_1',cam*.2);tile('bg_farm_2',cam*.5);const G=150;rect('#4e2f28',0,G,320,30);rect('#3a2220',0,G+9,320,21);for(let i=0;i<322;i++){const x=i+(Math.round(cam)%2);rect(i%3?'#7d9f4b':'#a6c05c',i,G-1-(hash(i+Math.round(cam))*3|0),1,4)}
   for(let i=0;i<9;i++){const x=-30+t*78-i*23+Math.sin(i*4)*7;if(x<-30||x>350)continue;shadow(x,G+1);who('orc_walk',loop(t*1.7+i*.13,8),x,G+1-Math.abs(Math.sin(t*13+i))*3);if((t*8+i|0)%3===0)rect('#d6b088',x-9-hash(i)*5,G-2,2,2)}
   const x=-96+t*74;shadow(x,G+2,10);beast('gking_walk',loop(t*1.6,8),x,G+2,false);tile('fg_farm',cam*1.4);fade(1-at(t,0,.5));fade(at(t,4.4,5))}
+/** Market sprites are 100px cells. Idle and celebration strips have different lengths. */
+function marketActor(name,action,time,x,ground,jump=0,flip=false){
+  const key='market_'+name+'_'+action;
+  shadow(x,ground+1);
+  who(key,loop(time,IM[key].width/100,flip?100:110),x,ground-jump,{flip});
+}
+function grainCart(x,y,travel){
+  // A 7px radius wheel advances one sixth of a turn per spoke. Negative for leftward travel.
+  const n=Math.round(travel*24/(7*Math.PI)),frame=((n%8)+8)%8;
+  shadow(x+43,y+1,24);
+  pic('graincart',x,y-48);
+  for(const axle of [27,59]){
+    g.drawImage(IM.cartwheel,frame*15,0,15,15,x+axle-7,y-14,15,15);
+  }
+}
 /** the market street, everybody out */
-function last3(t){const cam=Math.round(lerp(90,60,ease(at(t,0,6)))),G=140;g.drawImage(IM.town,-cam,0);const hx=lerp(350,196,ease(at(t,.3,2.8))),w=t<2.8;
-  for(const[k,x,o]of[['villager',70,0],['woman',98,.4],['merchant',44,.8],['smith',22,.2]]){const j=t>1.6?Math.abs(Math.round(3*Math.sin(t*7+o*5))):0;shadow(x,G);who(t>1.6&&k!=='smith'?k+'_act':k+'_idle',loop(t+o,k==='villager'||k==='woman'?10:k==='merchant'?11:6,110),x,G-j)}
-  shadow(hx,G);who(w?'sw_walk':'sw_idle',loop(t,w?8:6),hx,G,{flip:true});
-  const cx=hx+34;rect('#170e10',cx-1,G-20,48,14);rect('#90593f',cx,G-19,46,12);rect('#ae7850',cx,G-19,46,2);for(let r=0;r<3;r++)for(let i=0;i<4-r;i++){const X=cx+3+i*11+r*5,Y=G-29-r*8;rect('#170e10',X-1,Y-1,11,11);rect('#d8c4a4',X,Y,9,9);rect('#f8f0dc',X,Y,4,3);rect('#a28671',X+3,Y-2,3,2)}
-  for(const q of[8,36]){glow(cx+q,G-4,6,'23,14,16',1);glow(cx+q,G-4,4,'144,89,63',1);const a=w?t*-6:0;rect('#e6c394',cx+q+Math.cos(a)*3,G-4+Math.sin(a)*3,1,1);rect('#e6c394',cx+q-Math.cos(a)*3,G-4-Math.sin(a)*3,1,1)}
-  shadow(hx+92,G);who(w?'guard_walk':'guard_idle',loop(t,w?8:6),hx+92,G,{flip:true});
+function last3(t){
+  // One arrival curve for the convoy and camera. The crowd stays planted on the street.
+  const arrival=ease(at(t,.3,2.8)),G=140;
+  const hx=Math.round(lerp(350,196,arrival)),action=arrival<1?'walk':'idle';
+  const offset=Math.round(10*(1-arrival));
+  g.drawImage(IM.town,-60-offset,0);
+  for(const[k,x,o]of[['villager',83,0],['woman',115,.4],['merchant',52,.8],['smith',22,.2]]){
+    const cheer=t>1.6,jump=cheer?Math.abs(Math.round(3*Math.sin(t*7+o*5))):0;
+    marketActor(k,cheer&&k!=='smith'?'act':'idle',t+o,x-offset,G,jump);
+  }
+  grainCart(hx+3,G,hx-196+offset);
+  marketActor('sw',action,t,hx,G,0,true);
+  marketActor('guard',action,t,hx+92,G,0,true);
   for(let i=0;i<26;i++){const u=(t*.22+hash(i))%1;if(t>1.6)rect(['#f0c060','#fff','#c65c4c','#8fd0ff'][i%4],hash(i*3)*320+Math.sin(t*2+i)*6,u*150,2,1+i%2)}fade(1-at(t,0,.5));fade(at(t,6.6,7.3))}
 /** somewhere below: eight places in a ring, two of them lit */
 function last4(t){full('#07040e');const D=160,H=132,wake=at(t,1,2.2);for(let i=0;i<8;i++){const a=i/8*6.283-1.57+t*.05,x=D+Math.cos(a)*118,y=74+Math.sin(a)*52,on=i<2;if(on){stone(x,y,t+i,9)}else{glow(x,y,4,'60,40,90',.35);g.globalAlpha=.5;g.drawImage(tinted('stone','#3a2a54'),Math.round(x-3),Math.round(y-4));g.globalAlpha=1}}

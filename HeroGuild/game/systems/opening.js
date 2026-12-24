@@ -5,8 +5,8 @@ return{reel,paint,ends:ENDS,cue:cueSound,sound:runSound,lines:LINES,face:FACE,im
 const FILM_CUT=82,FILM_TITLE=82.2,SLAM=1.15,BRIDGE=3.85,DASH=1.25,HIT=.6,STRIKE=BRIDGE+HIT,GAP=170,CLIMB=360+GAP;                         // leave the film just before its own title; the menu lands its logo on the same drum
 const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
   fit(){const m=UI.zoom,k=m*4/3,c=$('reel');if(c.width!==320*m){c.width=320*m;c.height=180*m}this.k=k},
-  /** the film plays by itself until it has once been watched to the end or skipped; after that the page starts at the main menu, where it is one of the entries */
-  start(){Save.data.film?this.menu():this.play()},
+  // The opening is available from the main menu, including on a fresh save.
+  start(){this.menu()},
   seen(){if(Save.data.film)return;Save.data.film=true;Save.write()},
   menu(){this.mode='';$('film').hidden=true;$('hud').hidden=true;UI.title(true)},
   play(){UI.close();Sound.play(null);Sound.start();this.mode='film';this.t=0;this.age=0;Input.clear();this.line=null;this.heard=false;$('hud').hidden=true;$('film').hidden=false;$('film').className='';$('say').textContent='';this.fit();FILM.cue(0)},

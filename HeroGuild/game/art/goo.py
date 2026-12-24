@@ -6,6 +6,36 @@ from PIL import Image
 from sprites import hx
 from slimeking import CROWN,CP,grow
 K,D,M,L,B,S=(hx(c) for c in('000000','2f5854','3b7d4f','63ab3f','a0c537','d8f088'))
+def royalaxe():
+    # Twelve poses of the king's gold-edged axe.
+    from PIL import ImageDraw
+    out=Image.new("RGBA",(42*12,42))
+    for i in range(12):
+        a=math.pi*i/6
+        c,s=math.cos(a),math.sin(a)
+        im=Image.new("RGBA",(42,42))
+        d=ImageDraw.Draw(im)
+        def poly(color,*xy):
+            d.polygon([(round(21+x*c-y*s),round(21+y*c+x*s)) for x,y in xy],fill='#'+color)
+        for j in range(2):
+            for k in range(21):
+                t=a+math.pi*j-k*.054
+                x,y=round(21+17*math.cos(t)),round(21+17*math.sin(t))
+                d.rectangle((x,y,x+1,y+int(k<12)),fill=(255,224,144,245-10*k))
+        poly('1b101f',(-3,-14),(3,-14),(2,13),(3,15),(-3,15),(-2,12))
+        poly('92332a',(-1,-6),(1,-6),(1,13),(-1,13))
+        poly('ffc654',(-1,10),(1,10),(1,12),(-1,12))
+        for v in [-1,1]:
+            poly('190e1d',(v,-12),(v*6,-13),(v*9,-16),(v*13,-11),(v*14,-6),(v*12,1),(v*7,-3),(v,-4))
+            poly('ffda73',(v,-11),(v*7,-12),(v*9,-14),(v*12,-10),(v*13,-6),(v*11,-2),(v*7,-4),(v,-5))
+            poly('a84b28',(v,-10),(v*7,-11),(v*10,-9),(v*10,-5),(v,-6))
+            poly('fff6ce',(v*10,-12),(v*12,-9),(v*12,-5),(v*11,-7))
+        poly('462136',(-4,-8),(0,-13),(4,-8),(0,-3))
+        poly('ff9949',(-2,-8),(0,-11),(2,-8),(0,-5))
+        poly('fff6ba',(-1,-9),(0,-10),(1,-9),(0,-7))
+        out.paste(im,(42*i,0))
+    return out
+
 def blur(a,n):
     for _ in range(n):
         for x in(0,1): q=np.pad(a,1,mode="edge");a=(q[1:-1,1:-1]*2+(q[:-2,1:-1]+q[2:,1:-1] if x else q[1:-1,:-2]+q[1:-1,2:]))/4
@@ -46,6 +76,27 @@ def surge(n=6):
                 if p[x,y][:3] in(M[:3],L[:3]): p[x,y]=L if p[x,y][:3]==M[:3] else B
         F.append(f)
     return strip(F)
+def minisplash():
+    """A low skirt of slime and two beads flung out from each side of the landing."""
+    frames=[]
+    for i in range(9):
+        drops=[]
+        for side in (-1,1):
+            # Spread over the ground, then break up at the edges.
+            edge=14+min(i,4)*2
+            for x in range(5+2*i,edge+1):
+                drops.append((28+side*x,15,2.4-i*.21+.8*math.cos(x)))
+            for speed,height,radius,duration in ((14,5,1.8,6),(8,9,1.55,8)):
+                t=(i+.25)/duration
+                if t>1: continue
+                x=10+speed*t
+                y=4*t*(1-t)*(height+side)
+                # The tips detach as the splash rises.
+                for u in np.linspace(min(1,i*.45),1,8):
+                    drops.append((28+side*(9+(x-9)*u),14-y*u,radius*(1-.42*t)*(.6+.4*u)))
+        frames.append(goo(56,16,drops,floor=15,soft=2))
+    return strip(frames)
+
 def splash(big,n=7):
     """goo thrown up on both sides of where he comes down; the middle of the ground at (w/2,h-4)"""
     w,h,R,V=(190,84,34,1.) if big else (124,50,28,.62);F=[]
@@ -262,7 +313,45 @@ def crown():
                 k=max(q,key=q.get);f.putpixel((x,y),k if k[3] else (0,0,0,0))
         F.append(f)
     return strip(F)
-def everything(): return dict(fx_surge=surge(),fx_splash=splash(True),fx_splat=splash(False),fx_spout=spout(),fx_boil=boil(),fx_crest=crest(),fx_stones=stones(),fx_slab=slabs('own'),fx_slab2=slabs('crown'),fx_dust=dust(),fx_boom=boom(),fx_meteor=meteor(),fx_scorch=scorch(),fx_mark=ring('ff5a30','ffd060','c83c28'),fx_rune=ring('b45cf0','f0c0ff','5a1c98'),fx_beam=beam(),fx_arc=arc(),fx_crown=crown())
+def slime_jump():
+    """A short squash, a single airborne arc, then a grounded squash.
+    The foot stays on row 56. Only moveBody supplies the height of the leap.
+    """
+    def pose(w,h,tilt,tail_y,tail_x,ground=False):
+        y,x=np.mgrid[0:100,0:100]
+        u=x-49.5
+        v=56-y
+        # A rounded leading edge and a trailing tip that follows the momentum.
+        t=(v-.5)/(h-2)
+        cx=tilt*(t-.5)
+        r=w*.5*np.sqrt(np.clip(1-((t-(.27 if ground else .5))/(.73 if ground else .5))**2,0,1))
+        body=(t>=0)&(t<=1)&(abs(u-cx)<=r)
+        for q in np.linspace(0,1,18):
+            X=-(w*.27+(tail_x-w*.27)*q)
+            Y=h*.42+(tail_y-h*.42)*q
+            body|=((u-X)**2+(v-Y)**2<=max(.7,min(w,h)*.31*(1-q)+.6)**2)&(v>=1)
+        ink=np.zeros((100,100,4),np.uint8)
+        ink[grow(body)]=K
+        ink[body]=D
+        s=(u-cx)/w
+        edge=t+1.25*s**2
+        ink[body&((abs(s)>.39)|(t<.27+.09*np.sin(12*s)))]=M
+        ink[body&((edge>.80)|(s<-.42)&(t>.2))]=L
+        ink[body&(((s+.03)/.34)**2+((t-.83)/.32)**2<1)]=B
+        ink[body&(s<-.34)&(t>.42)&(t<.66)]=B
+        ink[body&(t<.15+.045*np.sin(17*s))]=D
+        ink[body&((s-.33)**2+(t-.27)**2<.009)]=L
+        return Image.fromarray(ink)
+    # Idle width through full compression. Reuse the sequence in reverse on impact.
+    ground=[pose(w,h,0,2,tip,True) for w,h,tip in
+            [(16,11,11),(18,10,12),(20,9,12),(22,8,13),(24,7,14)]]
+    air=[pose(*p) for p in [
+        (16,12,4,2,11),(13,16,6,2,10),(13,17,6,3,9),(14,16,5,4,9),
+        (15,15,3,5,9),(16,14,1,6,9),(16,14,0,7,9),(16,14,-1,8,9),
+        (15,15,-3,10,9),(14,16,-5,12,9),(13,17,-6,14,10)]]
+    return strip(ground+air)
+
+def everything(): return dict(fx_minisplash=minisplash(),slime_jump=slime_jump(),fx_surge=surge(),fx_splash=splash(True),fx_splat=splash(False),fx_spout=spout(),fx_boil=boil(),fx_crest=crest(),fx_stones=stones(),fx_slab=slabs('own'),fx_slab2=slabs('crown'),fx_dust=dust(),fx_boom=boom(),fx_meteor=meteor(),fx_scorch=scorch(),fx_mark=ring('ff5a30','ffd060','c83c28'),fx_rune=ring('b45cf0','f0c0ff','5a1c98'),fx_beam=beam(),fx_arc=arc(),fx_crown=crown())
 if __name__=="__main__":
     import sys
     O=everything();O={k:v for k,v in O.items() if len(sys.argv)<3 or k in sys.argv[2].split(',')};w=max(o.width for o in O.values());b=Image.new("RGBA",(w,sum(o.height+4 for o in O.values())),(208,120,90,255));y=0

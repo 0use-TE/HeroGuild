@@ -4,6 +4,11 @@ const Goo={
   cell(k,w,i,x,y,ax,ay,flip){const im=IMG[k],X=Math.round(x),Y=Math.round(y);g.save();g.translate(X,Y);g.nudge(x-X,y-Y);if(flip)g.scale(-1,1);g.drawImage(im,i*w,0,w,im.height,-ax,-ay,w,im.height);g.restore()},
   /** in front of the hero or behind him, once there is a floor */
   deep:(dz,o)=>View.active?Object.defineProperty({...o,dz},'back',{get:()=>dz<P.dz}):o,
+  landSlime(x,y){
+    W.zones.push({t:0,life:.3,ox:x,draw(z){
+      Goo.cell('fx_minisplash',56,Math.min(8,z.t*30|0),x,y,28,15);
+    }});
+  },
   splash(x,y,big,dz){W.zones.push(this.deep(dz,{t:0,life:big?.5:.4,ox:x,draw(z){const i=Math.min(6,z.t/z.life*7|0);big?Goo.cell('fx_splash',190,i,x,y,95,80):Goo.cell('fx_splat',124,i,x,y,62,46)}}));spark(x,y-4,big?18:8,['#d8f088','#a0c537','#63ab3f'],big?190:130,.5,300,2)},
   /** the ground bubbles, and then it goes up. Seen from the side there is a line on the ground, on the open floor an oval that fills */
   spout(x,dz,dmg,late=0){const T=.66,y=View.active?W.ground[0][2]:W.groundAt(x),floor=View.active,alive=()=>Game.boss&&Game.boss.hp>0;

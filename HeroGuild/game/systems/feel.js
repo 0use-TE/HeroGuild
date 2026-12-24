@@ -7,14 +7,37 @@ const Feel={
   // ---- the hero's blows
   chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;begin(C,'combo');P.act.hit=new Set;P.vy=-70;P.push=null;P.step=0;Sound.fx('leap');return true},
   /** while he drops, whatever is under the blade is carried down with him */
-  hero(){const a=P.act;if(!a||!a.def.slam)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);hurtFoe(e,12,{dir:P.dir,by:'combo',brk:8});if(!e.d.boss&&e.hp>0)e.vy=300}}},
-  slam(p){Relic.slam(p);const S0=p.act.def.slam,S=ST.has('hammer')?{r:S0.r*2,dmg:S0.dmg*(1+.8*ST.count('hammer'))}:S0,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',brk:8});},
+  hero(){const a=P.act;if(!a||!a.def.slam)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);if(hurtFoe(e,12,{dir:P.dir,by:'combo',cast:a,brk:8})!==false&&!e.d.boss&&e.hp>0)e.vy=300}}},
+  slam(p){Relic.slam(p);const S0=p.act.def.slam,S=ST.has('hammer')?{r:S0.r*2,dmg:S0.dmg*(1+.8*ST.count('hammer'))}:S0,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',cast:p.act,brk:8});},
   // ---- what a blow does to the one it hits
-  /** a shield held towards the blow stops it. Swap, the breaking cut and the chop from above split it; plain blows wear it down */
-  block(e,dir,by,brk,dot){if(!e.d.shield||e.bare||dot||e.stun>0||e.freeze>0)return false;const a=e.act;if(a&&a.i>0&&a.i<5||dir===e.dir)return false;const last=P.act&&P.act.last;e.wear=(e.wear||0)+(by==='combo'?last?3:1:3);
-    if(brk||e.wear>=e.d.shield){this.unshield(e,dir);return true}
-    e.held=.22;e.kick={vx:dir*(last?120:36),t:.1};if(by==='combo'&&P.on)P.push={vx:-P.dir*50,t:.06};const x=e.x+e.dir*9;spark(x,e.y-9,8,['#ffffff','#f4dc8c','#bccbd3'],130,.22);this.play('fxb_star',x,e.y-9,-dir,30);Game.stop=Math.max(Game.stop,.04);Sound.fx('parry');return true},
-  unshield(e,dir){e.bare=true;e.act=null;e.stun=1.1;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.12);shake(5);Sound.fx('glass');Sound.fx('parry');this.play('fxb_burst',e.x+e.dir*8,e.y-9,dir,46);this.light(e.x,e.y-9,'c',.3);this.bones(e.x,e.y,16,dir,['#e6bf5c','#414f96','#bccbd3','#e8f1f4']);number(e.x,e.y-28,'!','#ffd860',2);e.kick={vx:dir*150,t:.16}},
+  shieldLeft(e){return e.bare?0:Math.max(0,e.d.shield-(e.wear||0))},
+  // A cast can outlive its animation (thrown blade, delayed hits). Keep a
+  // separate wear budget per target and release, never per animation frame.
+  shieldCost(e,by,cast,heavy){
+    if(heavy)return heavy;
+    const plunge=cast?.def?.slam;
+    if(by==='combo'&&!plunge)return cast?.last?3:1;
+    const cost=by==='swap'||plunge?6:2;
+    if(!cast)return cost;
+    const wear=cast.shieldWear??=new WeakMap(),spent=wear.get(e)||0;
+    const delta=Math.min(cost,6-spent);
+    wear.set(e,spent+delta);
+    return delta;
+  },
+  block(e,dir,by,cast,dot,heavy){
+    if(!e.d.shield||e.bare||dot||e.stun>0||e.freeze>0||dir===e.dir)return false;
+    const a=e.act;
+    if(a?.special==='bash'?a.go:a&&a.i>0&&a.i<5)return false;
+    e.wear=Math.min(e.d.shield,(e.wear||0)+this.shieldCost(e,by,cast,heavy));
+    if(!this.shieldLeft(e)){this.unshield(e,dir);return true}
+    e.held=.22;
+    if(by==='combo'&&P.on)P.push={vx:-P.dir*50,t:.06};
+    const x=e.x+e.dir*9;
+    spark(x,e.y-9,8,['#ffffff','#f4dc8c','#bccbd3'],130,.22);
+    this.play('fxb_star',x,e.y-9,-dir,30);Game.stop=Math.max(Game.stop,.04);Sound.fx('parry');
+    return true;
+  },
+  unshield(e,dir){e.bare=true;e.act=null;e.held=0;e.warn=0;e.stun=1.1;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.12);shake(5);Sound.fx('glass');Sound.fx('parry');this.play('fxb_burst',e.x+e.dir*8,e.y-9,dir,46);this.light(e.x,e.y-9,'c',.3);this.bones(e.x,e.y,16,dir,['#e6bf5c','#414f96','#bccbd3','#e8f1f4']);number(e.x,e.y-28,'!','#ffd860',2);e.kick={vx:dir*150,t:.16}},
   struck(e,dir,kb,by){if(e.d.dummy)return;const heavy=kb>=150,my=e.d.boss&&by!=='left'?clamp(P.y-10,e.y+e.d.body[1]+6,e.y):e.y+(e.d.body[1]+e.d.body[3])/2,X=e.d.boss?clamp(P.x+dir*20,e.x+e.d.body[0]+6,e.x+e.d.body[2]-6):e.x,big=heavy||e.hp<=0;// one big burst for a blow, however many it hits; the rest get the small star
     if(by!=='skill'&&by!==MARK&&!this.still)this.play(big&&!W.zones.some(z=>z.pic==='fxb_burst'&&z.t<.1&&Math.abs(z.x-X)<70)?'fxb_burst':'fxb_star',X,my,dir,big?40:28);this.light(X,my,'c',big?.24:.1);if(e.d.goo)spark(X,my,big?16:7,e.d.goo,big?170:110,.45,320,2);if(e.d.boss){if(heavy){Game.stop=Math.max(Game.stop,.09);shake(3)}return}
     if(by==='combo'&&!P.on&&P.act&&!P.act.def.slam)P.vy=Math.min(P.vy,-95);                              // striking in the air keeps both of them there
@@ -46,7 +69,8 @@ FXS.chop=p=>Feel.slam(p);
 BRAIN.shield=(e,dt)=>{const want=sign(P.x-e.x),see=Math.abs(P.x-e.x)<e.d.sight&&!P.dead;if(e.bare||!see)return BRAIN.walk(e,dt);if(want!==e.dir){e.vx=0;if((e.turn=(e.turn||0)+dt)>.55){e.dir=want;e.turn=0}return}e.turn=0;const d=e.dir;if(near(e,e.d.attack.range)){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e)}else{BRAIN.walk(e,dt);e.dir=d;if(e.act)e.act=null}};
 /** keeps his distance, takes aim along a line you can see, and shoots where the line was */
 BRAIN.archer=(e,dt)=>{const gap=Math.abs(P.x-e.x),see=gap<e.d.sight&&!P.dead;if(!see)return BRAIN.walk(Object.assign(e),dt);e.dir=sign(P.x-e.x);const edge=e.on&&e.on!=='ground'&&(e.dir>0?e.x<e.on.x+6:e.x>e.on.x+e.on.w-6);if(gap<64&&!edge&&!e.wall&&e.cd>-.6){e.vx=-e.dir*e.d.speed;return}e.vx=gap>e.d.sight*.8?e.dir*e.d.speed:0;if(e.cd<=0&&e.on){startAttack(e);e.warn=0;e.aim=null}};
-function aimBow(e){const a=e.act,x=e.x+e.dir*8,y=e.y-9;if(a.i<4){const X=Math.abs(P.x-x)||1;e.aim=clamp(Math.atan2(P.y-9-y,X),-.6,.6);if((P.x-e.x)*e.dir<0)e.dir*=-1}if(a.i===6&&!a.shot){a.shot=true;shoot({x,y,kind:'bolt',team:'foe',dmg:e.d.dmg,life:1.6,pierce:1,vx:Math.cos(e.aim)*300*e.dir,vy:Math.sin(e.aim)*300});Sound.fx('bow')}}
+function aimBow(e){const a=e.act,x=e.x+e.dir*8,y=e.y-9;if(a.i<4){const X=Math.abs(P.x-x)||1;e.aim=clamp(Math.atan2(P.y-9-y,X),-.6,.6);if((P.x-e.x)*e.dir<0)e.dir*=-1}if(a.i===6&&!a.shot){a.shot=true;aimBowShot(e)}}
+function aimBowShot(e){const x=e.x+e.dir*8,y=e.y-9;shoot({x,y,kind:'bolt',team:'foe',dmg:e.d.dmg,life:1.6,pierce:1,vx:Math.cos(e.aim)*300*e.dir,vy:Math.sin(e.aim)*300});Sound.fx('bow')}
 SHOT.bolt=[-4,-3,4,3];
 function drawBolt(s){const v=Math.hypot(s.vx,s.vy),c=s.vx/v,q=s.vy/v;for(let i=-22;i<8;i++){g.fillStyle=i<-7?i%2?'#c84c3c':'#6c2430':i<4?'#cb9a6a':'#ffffff';const x=Math.round(s.x+c*i),y=Math.round(s.y+q*i);g.fillRect(x,y-(i>=4&&i<7?1:0),1,i>=4&&i<7?3:1)}}
 function drawAim(e){if(!e.act||e.d.brain!=='archer'||e.act.i>5||e.aim==null)return;const lock=e.act.i>=4;g.fillStyle=lock?'#ff5040':'#a83c48';const n=lock?150:110;for(let i=14;i<n;i+=lock?3:6)g.fillRect(Math.round(e.x+e.dir*8+Math.cos(e.aim)*i*e.dir),Math.round(e.y-9+Math.sin(e.aim)*i),lock?2:2,1)}
