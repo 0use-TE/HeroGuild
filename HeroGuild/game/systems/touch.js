@@ -54,15 +54,15 @@ const Touch={on:false,asked:false,stick:null,keys:new Set,was:'',icons:[],
     if(matchMedia('(pointer:coarse)').matches)this.show(true)},
   show(v){if(v===this.on||v&&Studio.on)return;this.on=v;document.body.classList.toggle('touch',v);UI.sized=null;$('skip').textContent=v?'点一下跳过':'按任意键跳过';if(!v)this.free()},
   pull(v){const s=this.stick,dx=v.clientX-s.x,dy=v.clientY-s.y,l=Math.hypot(dx,dy)||1,k=Math.min(1,s.r/l);$('stick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;this.lean(dx/s.r,dy/s.r)},
-  /** in the houses and the street there is depth to walk into; in a fight up means nothing, so that nobody jumps by accident */
-  lean(x,y){const K=this.keys=new Set;if(x<-.28)K.add('@left');if(x>.28)K.add('@right');if(y>(View.on?.35:.55))K.add('@down');if(y<-.4&&(Hall.on()||View.on))K.add('@up');this.hold()},
+  /** in the houses and the street there is depth to walk into; in a fight up means nothing, so that nobody jumps by accident; only a sword about to be thrown can be aimed */
+  lean(x,y){this.tilt=[x,y];const K=this.keys=new Set;if(x<-.28)K.add('@left');if(x>.28)K.add('@right');if(y>(View.on?.35:.55))K.add('@down');if(y<-.4&&(Hall.on()||View.on||drawing()&&P.act.def.recall))K.add('@up');this.hold()},
   hold(){for(const c of['@left','@right','@down','@up']){const w=this.keys.has(c);if(w&&!down.has(c))keyDown(c);else if(!w&&down.has(c))keyUp(c)}},
-  free(){this.stick=null;this.keys=new Set;for(const[,k]of this.PADS)keyUp(k);for(const c of['@left','@right','@down','@up'])keyUp(c);for(const e of $('touch').querySelectorAll('.in'))e.classList.remove('in');$('stick').style.transform='';$('stick').firstChild.style.transform=''},
+  free(){this.stick=this.tilt=null;this.keys=new Set;for(const[,k]of this.PADS)keyUp(k);for(const c of['@left','@right','@down','@up'])keyUp(c);for(const e of $('touch').querySelectorAll('.in'))e.classList.remove('in');$('stick').style.transform='';$('stick').firstChild.style.transform=''},
   /** every frame: which buttons mean something just now, and how long the skills still need */
   step(){if(!this.on)return;const turn=innerHeight>innerWidth;if($('turn').hidden===turn)$('turn').hidden=!turn;if(turn&&Game.playing())UI.pause();
     if(this.edit)return;
     const film=Opening.mode==='film'||Finale.on,play=!turn&&!film&&!Opening.mode&&Game.mode!=='title'&&!UI.modal,home=Hall.on(),R=Game.run,T=R&&R.tool,t=UI.target;if($('touch').hidden===play){$('touch').hidden=!play;if(!play)this.free()}
-    $('t_pause').hidden=!play;$('t_full').hidden=Full.app||turn;if(this.wide!==Full.on){this.wide=Full.on;$('t_full').style.backgroundImage=`url(${SRC[Full.on?'tc_unfull':'tc_full']})`}if(!play)return;if(this.stick)this.hold();
+    $('t_pause').hidden=!play;$('t_full').hidden=Full.app||turn;if(this.wide!==Full.on){this.wide=Full.on;$('t_full').style.backgroundImage=`url(${SRC[Full.on?'tc_unfull':'tc_full']})`}if(!play)return;if(this.stick)this.tilt?this.lean(...this.tilt):this.hold();
     const see=[home,!!t,!!(t&&t.alt),!!(T&&!home),!!P.spirits[1]&&!home].join();if(see!==this.was){this.was=see;for(const n of['attack','s0','s1','s2'])$('t_'+n).hidden=home;$('t_use').hidden=!t;$('t_alt').hidden=!(t&&t.alt);$('t_tool').hidden=!T||home;$('t_swap').hidden=!P.spirits[1]||home}
     // the same button is a door, a word with somebody, the ring of stones or simply a hand
     const kind=!t?this.kind:t.ring?'warp':t.door||t.way?'door':t.n?'talk':'hand';if(kind!==this.kind){this.kind=kind;$('t_use').children[0].style.backgroundImage=`url(${SRC['tc_'+kind]})`}
