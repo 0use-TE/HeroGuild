@@ -64,7 +64,7 @@ const drawing=()=>!!(P.act&&P.act.pull!==undefined&&!P.act.loosed);
 function useSkill(i){const s=SP(P.spirit().id).skills[i];if(!s)return false;if(P.blade&&P.blade.slot===P.cur){Blade.call();return true}const next=nextOf(i);if(next){begin(next,'skill');if(s.chain){P.act.link=i;const c=P.chain;c.queued=false;c.t=s.window;if(++c.n>=s.chain.length)P.chain=null}return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;begin(s,'skill');P.act.slot=i;if(s.hold!==undefined){P.act.pull=0;return true}cooling(i,s);if(s.chain){P.act.link=i;P.chain={slot:P.cur,skill:i,n:0,t:s.window}}blessing();return true}
 /** a trinket that answers every skill */
 function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.4,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,18,{kb:0,dir:1,by:'left'});Sound.fx('shine')}},draw(z){const w=z.t<.12?1:Math.round(9*(1-z.t/.4));g.fillStyle='#f4d87c';g.fillRect(Math.round(f.x)-w,Math.round(cam.y),w*2,Math.round(f.y-cam.y));g.fillStyle='#fffbe0';g.fillRect(Math.round(f.x-w/2),Math.round(cam.y),Math.max(1,w),Math.round(f.y-cam.y))}})}}
-function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=P.blade=null;P.anim+=dt;P.vx=0;moveBody(P,dt);return}
+function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=P.blade=null;const a=P.anim;P.anim+=dt;P.vx=0;P.flash=P.inv=0;moveBody(P,dt);if(a<.3&&P.anim>=.3){if(P.on)for(const s of[-1,1])puff(P.x+s*6,P.y,4,s);spark(P.x,P.y-5,9,['#ffffff','#add8ef','#54a5f4'],22,1.1,-45)}return}
   P.anim+=dt;P.inv-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=Math.max(0,P.swapCd-dt);P.comboT-=dt;if(P.chain&&P.act?.link===undefined&&(P.chain.t-=dt)<=0)P.chain=null;P.stun=(P.stun||0)-dt;if(P.hunt)P.hunt.t-=dt;Tools.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt);
   if(W.room==='yard'){P.hp=Math.min(ST.maxHp,P.hp+dt*20);for(const c of P.cds)if(c)for(let i=0;i<c.length;i++)c[i]=Math.max(0,c[i]-dt*2)}
   if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge>.85){P.recharge=0;P.charges++}}else P.charges=ST.dashes;
@@ -92,7 +92,7 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   else{P.vx=mv*sp;if(mv)P.dir=mv}
   if(P.stun>0&&!P.push)P.vx=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&P.vy>0&&!drawing();if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt}
 function drawHero(){if(P.veil>0&&!P.dead)return;if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y-1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
-  if(P.dead){k=id+'_death';f=Math.min(3,P.anim*5|0)}
+  if(P.dead){k=id+'_death';f=Math.min(3,P.anim*10|0)}
   else if(P.act){k=P.act.def.anim;f=P.act.def.frames[P.act.i]}
   else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/.2*5|0))}
   else if(P.stun>0){k=id+'_hurt';f=2}
