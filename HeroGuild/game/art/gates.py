@@ -2,9 +2,9 @@
 as in Skul; the lord's gate and the merchant's have a shape of their own. gate_<kind>_<0 shut, 1 half, 2 open>, floor on row 68, middle on column 36"""
 import numpy as np
 from film import Flat,hx
-LIGHT=dict(stone=("16305c","2c68a8","58b0ec","b4e4ff","ffffff"),gear=("30184c","5c3490","9c68d8","d8b4f8","ffffff"),gold=("4c2810","a05c1c","eca838","fce08c","fffbe4"),tool=("12382c","24704c","54b878","b0f0b4","fbfff0"),
+LIGHT=dict(stone=("16305c","2c68a8","58b0ec","b4e4ff","ffffff"),gear=("30184c","5c3490","9c68d8","d8b4f8","ffffff"),gold=("4c2810","a05c1c","eca838","fce08c","fffbe4"),
  boss=("340c14","7c1820","d83c30","fc9450","ffe8a8"),shop=("4c2810","a05c1c","eca838","fce08c","fffbe4"))
-GEM=dict(stone='blue',gear='violet',gold='gold',tool='green',boss='red',shop='gold')
+GEM=dict(stone='blue',gear='violet',gold='gold',boss='red',shop='gold')
 def gate(kind,open_):
     p=Flat(72,70,9);X,Y=p.X,p.Y;b=68;c=36;top=26;boss=kind=='boss';shop=kind=='shop';q=p.q
     hole=(p.ell(c,top,12.6,12.6)&(Y<=top))|((abs(X-c)<=12)&(Y>top)&(Y<b-5))
