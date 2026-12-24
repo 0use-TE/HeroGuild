@@ -3,7 +3,7 @@
  "tags": {
   "fire": {"name": "火焰", "color": ["#ffd070", "#f0803c", "#a83c28"], "set": [{"n": 2, "desc": "燃烧伤害翻倍"}, {"n": 3, "desc": "对着火的敌人伤害 +20%"}]},
   "ice": {"name": "寒冰", "color": ["#e4f8ff", "#7cc4f0", "#3c78b8"], "set": [{"n": 2, "desc": "对冻住的敌人伤害 +20%"}, {"n": 3, "desc": "技能有三分之一几率冻住敌人"}]},
-  "holy": {"name": "神圣", "color": ["#fffbe0", "#f4d87c", "#b88a3c"], "set": [{"n": 2, "desc": "每打完一关，掉落的爱心多回 5 点", "stat": {"clear": 5}}, {"n": 3, "desc": "生命低于三分之一时，受到的伤害 -35%"}]},
+  "holy": {"name": "神圣", "color": ["#fffbe0", "#f4d87c", "#b88a3c"], "set": [{"n": 2, "desc": "每打完一关，掉一颗回 5 点的爱心", "stat": {"clear": 5}}, {"n": 3, "desc": "生命低于三分之一时，受到的伤害 -35%"}]},
   "crit": {"name": "暴击", "color": ["#ffd0d8", "#e85870", "#982840"], "set": [{"n": 2, "desc": "暴击率 +8%", "stat": {"crit": 0.08}}, {"n": 3, "desc": "暴击伤害 +35%", "stat": {"critd": 0.35}}]},
   "iron": {"name": "铁壁", "color": ["#eef2f6", "#9aa8b8", "#566478"], "set": [{"n": 2, "desc": "受到的伤害 -8%", "stat": {"def": 0.08}}, {"n": 3, "desc": "生命上限 +15", "stat": {"hp": 15}}]},
   "gale": {"name": "疾风", "color": ["#e4ffe4", "#80d890", "#3c8c5c"], "set": [{"n": 2, "desc": "移动速度 +10%", "stat": {"speed": 0.1}}, {"n": 3, "desc": "技能冷却 -10%", "stat": {"cd": 0.1}}]}},
@@ -31,7 +31,7 @@
   {"id": "whistle", "name": "唤灵哨", "tags": ["gale", "holy"], "desc": "下场时留下的东西能用两回", "cost": 60},
   {"id": "lava", "name": "熔岩护符", "tags": ["fire", "crit"], "desc": "着火的敌人倒下时会爆炸", "cost": 0},
   {"id": "soul", "name": "猎牙项链", "tags": ["crit", "iron"], "desc": "每打倒一个敌人，5 秒内攻击 +6%，最多叠 4 层", "cost": 0},
-  {"id": "fang", "name": "狼牙", "tags": ["holy", "crit"], "desc": "敌人更容易掉落爱心", "cost": 0},
+  {"id": "fang", "name": "狼牙", "tags": ["holy", "crit"], "desc": "普通敌人也有机会掉落爱心", "cost": 0},
   {"id": "frostmail", "name": "霜甲", "tags": ["ice", "iron"], "desc": "受伤：冻住身边的敌人", "cost": 0},
   {"id": "thorn", "name": "荆棘护符", "tags": ["iron", "gale"], "desc": "受伤：刺伤身边的敌人", "cost": 40},
   {"id": "guard", "name": "卫兵旧盾", "tags": ["iron", "holy"], "desc": "每 12 秒挡下一次攻击", "cost": 0},

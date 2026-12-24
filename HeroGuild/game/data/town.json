@@ -29,7 +29,7 @@
  ],
  "brews": [
   {"id": "force", "pot": "power", "name": "狮心酒", "desc": "攻击 +3%", "each": {"atk": 0.03}, "top": {"brk": 0.3}, "best": "击破重甲和首领更快"},
-  {"id": "life", "pot": "heal", "name": "橡木心", "desc": "生命上限 +4", "each": {"hp": 4}, "top": {"clear": 4}, "best": "每打完一关掉落的爱心多回 4 点"},
+  {"id": "life", "pot": "heal", "name": "橡木心", "desc": "生命上限 +4", "each": {"hp": 4}, "top": {"clear": 4}, "best": "每打完一关，掉一颗回 4 点的爱心"},
   {"id": "haste", "pot": "haste", "name": "雨燕露", "desc": "技能冷却 -2%", "each": {"cd": 0.02}, "top": {"swap": 1.5}, "best": "换人冷却减少 1.5 秒"},
   {"id": "ward", "pot": "revive", "name": "星尘盐", "desc": "受到的伤害 -2%", "each": {"def": 0.02}, "top": {"revive": 1}, "best": "每次出门，倒下时能站起来一次"}
  ],
