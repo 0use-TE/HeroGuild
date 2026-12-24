@@ -2,18 +2,37 @@
 import struct
 from PIL import Image,ImageDraw,ImageFont
 U=100
+# in the small size: two that need a softer edge to stay readable, and one that is full already
+SOFT={'拿':105,'碎':92};DENSE='辈'
+def mend(im,cut,low=70,both=170):
+    """a stroke that falls between two rows or columns is too faint in either and would be gone altogether: it is put on the brighter of the two"""
+    W,H=im.size;p=im.load();q=[[p[x,y] for x in range(W)] for y in range(H)];new=set()
+    for dx,dy in ((1,0),(0,1)):
+        at=lambda x,y:q[y][x] if 0<=x<W and 0<=y<H else 0
+        hit={(x,y) for y in range(H) for x in range(W) if low<at(x,y)<=cut and low<at(x+dx,y+dy)<=cut and at(x,y)+at(x+dx,y+dy)>both and at(x-dx,y-dy)<=cut and at(x+2*dx,y+2*dy)<=cut}
+        while hit:                                                          # whole strokes, so that they stay straight
+            run=[hit.pop()]
+            for s in (1,-1):
+                x,y=run[0]
+                while (x+dy*s,y+dx*s) in hit: x+=dy*s;y+=dx*s;hit.remove((x,y));run.append((x,y))
+            if len(run)<2: continue
+            far=sum(at(x+dx,y+dy) for x,y in run)>sum(at(x,y) for x,y in run)
+            new|={(x+dx*far,y+dy*far) for x,y in run}
+    for x,y in new: p[x,y]=255
 def make(chars,size,path="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",cut=118,name="HG"):
     F=ImageFont.truetype(path,size,index=2);asc=size+1;chars=sorted(set(chars)|{' '},key=ord);G=[(b'',U*size//2,0,(0,0,0,0),0,0)]
     for ch in chars:
-        adv=max(1,round(F.getlength(ch)));im=Image.new("L",(size*2,size*2));ImageDraw.Draw(im).text((2,asc),ch,font=F,fill=255,anchor="ls");p=im.load();R=[];open_={}
+        adv=max(1,round(F.getlength(ch)));im=Image.new("L",(size*2,size*2));ImageDraw.Draw(im).text((2,asc),ch,font=F,fill=255,anchor="ls");c0=SOFT.get(ch,cut) if size<16 else cut
+        if size<16 and ord(ch)>0x2e80 and ch not in DENSE: mend(im,c0)
+        p=im.load();R=[];open_={}
         for y in range(size*2+1):
             runs=set()
             if y<size*2:
                 x=0
                 while x<size*2:
-                    if p[x,y]>cut:
+                    if p[x,y]>c0:
                         a=x
-                        while x<size*2 and p[x,y]>cut: x+=1
+                        while x<size*2 and p[x,y]>c0: x+=1
                         runs.add((a,x))
                     else: x+=1
             for k in [k for k in open_ if k not in runs]: R.append((k[0]-2,asc-y,k[1]-2,asc-open_.pop(k)))
