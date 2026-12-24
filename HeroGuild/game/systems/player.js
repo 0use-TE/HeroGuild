@@ -111,6 +111,6 @@ function drawHero(){if(P.veil>0&&!P.dead)return;if(P.home&&!P.dead&&(P.home.t>.4
   if(P.act&&P.act.loosed&&P.act.full&&k==='soldier_slash'&&f===1)sprite(EDGE[k].k,6+(P.act.t*12|0)%6,P.x-P.dir,P.y-lift(k),{flip:P.dir<0});   // still alight as he steps into it
   if(E&&P.act.pull>.15){const a=P.act,u=drawn(a);if(a.def.recall)Blade.way(a);sprite(E.k,a.full?6+(a.lit*12|0)%6:Math.min(5,u*6|0),P.x,P.y-lift(k),{flip:P.dir<0});
     if(a.full&&a.lit<.24){const q=a.lit/.24,r=6+20*(1-(1-q)**2),y=P.y-9;dotRing(P.x,y,r,E.c[2],Math.round(r*(q<.6?4:1.6)),.8);if(q<.7)dotRing(P.x,y,r-1.5,E.c[0],Math.round(r*3),.8)}chargeBar(E,u,a.full?a.lit:-1)}
-  else if(P.act&&P.act.def.loop&&P.act.spun>.1){const a=P.act;chargeBar(EDGE[k],Math.min(1,a.spun/a.def.most),a.u===1?(a.i-a.def.loop)*.035:-1)}
+  else if(P.act&&P.act.def.loop&&P.act.spun>.1){const a=P.act;chargeBar(EDGE[k],Math.min(1,a.spun/a.def.most),a.u===1?(a.i-a.def.loop)*.03:-1)}
   else if(drawing()&&P.act.full&&(P.anim*5|0)%2){const x=Math.round(P.x+P.dir*11),y=Math.round(P.y)-7;g.fillStyle='#fff2b8';g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5);g.fillStyle='#ffffff';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}
   if(ST.has('guard')&&P.shield<=0){g.fillStyle='rgba(200,220,240,.7)';for(let i=0;i<14;i++){const a=i/14*6.283+P.anim;g.fillRect(Math.round(P.x+Math.cos(a)*13),Math.round(P.y-9+Math.sin(a)*13),1,1)}}}
