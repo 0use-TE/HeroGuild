@@ -234,7 +234,7 @@ const Royal={
       if(t<2.2){
         pose('attack02',1+(t*12|0)%9);
         e.vx=clamp((P.x-e.x)*3,-115,115)*Math.min(1,t*2.5)*speed;
-        if(t>=(S.tick||0)){S.tick=t+.18;strike(e,[-46,-28,46,4],8);Sound.fx('swing')}
+        if(t>=(S.tick||0)){S.tick=t+.18;strike(e,[-46,-28,46,4],e.d.skillDmg.spin);Sound.fx('swing')}
       }else{e.vx=0;pose('attack02',10);if(t>3.1)rest(.6)}
       return;
     }
@@ -251,7 +251,7 @@ const Royal={
         pose('attack03',e.vy<0?2:3);
         if(e.on){
           e.vx=0;S.land=u;pose('attack03',4);
-          strike(e,[-20,-52,66,6],13.5);
+          strike(e,[-20,-52,66,6],e.d.skillDmg.leap);
           const x=clamp(e.x+e.dir*32,8,W.w-8);
           if(!R||final)Goo.quake(e,x,R,false);
           else{shake(4);Sound.fx('door');puff(x,e.y,10);spark(x,e.y-4,12,['#da79ff','#ffffff'],80,.36)}
@@ -277,7 +277,7 @@ const Royal={
       if(back&&!a.turn){a.turn=true;Sound.fx('swing');spark(a.x,a.y,10,['#ffc850','#fff8df'],70,.3)}
       const key=back?'caught':'out',B=[a.x-11,a.y-11,a.x+11,a.y+11];
       Studio.mark(B,'#ff6060');
-      if(!a[key]&&overlap(B,P.box())){a[key]=true;hurtHero(10.5,back?-a.d:a.d,e)}
+      if(!a[key]&&overlap(B,P.box())){a[key]=true;hurtHero(e.d.dmg,back?-a.d:a.d,e)}
       if(back&&q>=1){e.dir=dir;begin('sweep',{catch:true,last:'axe'});e.warn=.4;Sound.fx('parry')}
       return;
     }
@@ -292,7 +292,7 @@ const Royal={
       if(u-wind<S.length/S.speed&&!e.wall){
         e.vx=e.dir*S.speed;pose('attack02',1+((u-wind)*16|0)%4);
         if(S.snap.unshift([e.x,e.y,...e.pose])>6)S.snap.pop();
-        if(!S.hit){const b=boxOf(e,[-14,-28,28,1]);Studio.mark(b,'#ff6060');if(overlap(b,P.box())){S.hit=true;hurtHero(10.5,e.dir,e)}}
+        if(!S.hit){const b=boxOf(e,[-14,-28,28,1]);Studio.mark(b,'#ff6060');if(overlap(b,P.box())){S.hit=true;hurtHero(e.d.dmg,e.dir,e)}}
       }else{
         e.vx=0;
         if(!S.back){begin('dash',{back:true,home:S.start});e.warn=.36}
@@ -311,14 +311,14 @@ const Royal={
     }
     if(S.n==='crown'){
       pose('attack01',2);
-      if(!S.sent){S.sent=true;Sound.fx('rise');shake(2);Crown.pillars(hot?2:1)}
+      if(!S.sent){S.sent=true;Sound.fx('rise');shake(2);Crown.pillars(hot?2:1,e.d.dmg)}
       if(u>(hot?1.9:1.2))rest(1.3);
       return;
     }
     if(S.n==='bombs'){
       const n=hot?4:3;e.dir=dir;pose('attack01',u<.15?0:u<.3?1:2);
       if(S.at===undefined){S.at=0;Sound.fx('roar');shake(3)}
-      if(S.at<n&&u>=.5+S.at*.7){S.at++;Goo.stone(clamp(P.x,16,W.w-16),P.on&&P.on.y)}
+      if(S.at<n&&u>=.5+S.at*.7){S.at++;Goo.stone(clamp(P.x,16,W.w-16),P.on&&P.on.y,e.d.dmg)}
       if(u>.6+n*.7)rest(1.7);return;
     }
     if(S.n==='arcs'){
@@ -329,8 +329,8 @@ const Royal={
       pose('attack01',q<.5?2:q<.58?3:4);
       if(q>=.5&&S.at<i){
         S.at=i;Sound.fx('swing');Sound.fx('slash');shake(3);e.kick={vx:e.dir*60,t:.06};
-        strike(e,[-10,-44,46,4],10.5);
-        const x=e.x+e.dir*30;shoot({x,y:S.y,vx:e.dir*225*speed,kind:'arc',team:'foe',dmg:9.5,life:2});
+        strike(e,[-10,-44,46,4]);
+        const x=e.x+e.dir*30;shoot({x,y:S.y,vx:e.dir*225*speed,kind:'arc',team:'foe',dmg:e.d.skillDmg.arc,life:2});
         spark(x,S.y,8,['#f0c0ff','#b45cf0'],130,.3);
       }
     }
@@ -346,7 +346,7 @@ const Royal={
         if(z.t<.65)return;
         const b=[d<0?0:z.x-5,y-145,d<0?z.x+5:W.w,y+2];
         Studio.mark(b,'#bc58ff');
-        if(overlap(b,P.box())&&hurtHero(8,-d,e))P.push={vx:-d*190,t:.15};
+        if(overlap(b,P.box())&&hurtHero(e.d.skillDmg.wall,-d,e))P.push={vx:-d*190,t:.15};
       },draw(z){
         const x=Math.round(z.x);
         if(z.t<.65){Goo.cell('fx_rune',52,(z.t*18|0)%8,x,y,26,6);return}
