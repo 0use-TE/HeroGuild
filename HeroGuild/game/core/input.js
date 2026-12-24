@@ -38,6 +38,6 @@ const keyDown=c=>{const a=actionOf(c);if(!a)return false;if(!down.has(c)){down.a
 /** some keyboards, input methods and remote desktops send a key without saying which one it is: `code` is empty, for the right Shift above all (the left one always has its name). Then it is worked out from what else is known, once, before anybody asks */
 const nameless=e=>{if(e.code&&e.code!=='Unidentified')return;const k=e.key||'',n=e.keyCode,c=k==='Shift'||n===16?'ShiftRight':n>=65&&n<=90?'Key'+String.fromCharCode(n):n>=48&&n<=57?'Digit'+(n-48):n>=96&&n<=105?'Numpad'+(n-96):k===' '||n===32?'Space':/^(Arrow\w+|Enter|Escape|Backspace|Home|End|PageUp|PageDown|Insert|Delete)$/.test(k)?k:'';Object.defineProperty(e,'code',{value:c})};
 addEventListener('keydown',nameless,true);addEventListener('keyup',nameless,true);
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(Finale.key(e)||Studio.key(e)||Opening.key(e)){e.preventDefault();return}if(UI.key(e)){e.preventDefault();return}if(UI.modal)return;if(keyDown(e.code))e.preventDefault()});
-addEventListener('keyup',e=>keyUp(e.code));addEventListener('blur',()=>{Input.clear();if(Game.playing())UI.pause()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(Back.on)return;if(Finale.key(e)||Studio.key(e)||Opening.key(e)){e.preventDefault();return}if(UI.key(e)){e.preventDefault();return}if(UI.modal)return;if(keyDown(e.code))e.preventDefault()});
+addEventListener('keyup',e=>keyUp(e.code));addEventListener('blur',()=>{Input.clear();if(Game.playing()&&!Back.on)UI.pause()});
 cv.addEventListener('mousedown',e=>{if(!UI.modal)keyDown('Mouse'+e.button)});addEventListener('mouseup',e=>keyUp('Mouse'+e.button));cv.addEventListener('contextmenu',e=>e.preventDefault());

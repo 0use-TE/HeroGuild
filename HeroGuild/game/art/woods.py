@@ -222,6 +222,23 @@ def floor(t,W,kind):
         k=p.ell(c,8,52,17);p.put(k,'gold',2.4);[p.put(p.line([(a,b),(a+int(q.integers(-6,7)),b+int(q.integers(-1,2)))],1),'gold',3.4+q.uniform(-.8,1)) for a,b in((int(c+q.uniform(-50,50)),int(q.uniform(0,22))) for _ in range(90))]
     for x in range(W): d=1+int(q.integers(0,3));p.r(x,0,1,d,mat,tn+q.uniform(-.4,1.1))
     L=[] if t=='grove' else [(c-120,20,120,.7,0),(c+130,24,120,.7,0)];return p.bake(L,-.1,AIR[t],WARM,4)
+def slab(W):
+    """the wolves' ledge from above: bare rock in broad plates, worn pale where they stand, with cracks between and a little moss in them"""
+    W+=60;H=92;p=Flat(W,H,97);X,Y=p.X,p.Y;q=p.q;c=W//2;p.put(p.box(0,0,W,H),'stone',3.5);p.t+=np.sin(X/37.+np.sin(Y/11.)*.8)*.3-np.clip((Y-62)/30.,0,1)*.8;y=0
+    for h in(9,12,15,19,24,30):                                                                # the plates get larger towards the lens
+        x=-int(q.integers(0,40))
+        while x<W:
+            w=int(q.integers(26,54)*(.7+y/70));k=p.box(x,y,w,h);p.add(k,q.uniform(-.35,.4));L=[(x+w,y)]
+            for j in(.35,.7,1): L.append((x+w+int(q.integers(-4,5)),y+int(h*j)))
+            for u,v in zip(L,L[1:]): p.put(p.line([u,v],1),'stone',1.5);p.put(p.line([(u[0]+1,u[1]),(v[0]+1,v[1])],1),'stone',4.6)
+            x+=w
+        L=[(x,y+h+int(q.integers(-1,2))) for x in range(0,W+20,18)]
+        for u,v in zip(L,L[1:]): p.put(p.line([u,v],1),'stone',1.4);p.put(p.line([(u[0],u[1]+1),(v[0],v[1]+1)],1),'stone',4.8)
+        y+=h
+    for _ in range(26): x,y=int(q.integers(0,W)),int(q.integers(3,H-3));p.put(p.ell(x,y,q.uniform(3,10)*(.7+y/80),1+y/45),'green',2.7+q.uniform(-.4,.7))
+    for x0,y0,s in((c-96,22,1),(c+40,50,-1),(c+128,18,1),(c-30,70,-1)): [p.put(p.line([(x0+i*6,y0),(x0+i*6+13*s,y0+9)],1),'stone',1.3) for i in range(3)]      # where they sharpen their claws
+    for _ in range(60): x,y=int(q.integers(0,W)),int(q.integers(2,H-1));p.r(x,y,2+int(y/40),1,'stone',5+q.uniform(-.6,.6))
+    return p.bake([(c-20,20,190,.45,0)],-.1,AIR["moon"],(1.05,1.05,1.1),4)
 def front(t):
     """close to the lens: ferns and a hanging bough, only their shape"""
     p=Flat(1100,180,64+len(t));q=p.q
@@ -238,7 +255,7 @@ def everything():
     for t in("grove","lumber","root"):
         for k,P in D[t]["pieces"].items(): O[f"pc_{t}_{k}"]=piece(f"{t}_{k}",P,D[t]["piece"],D[t]["h"]-D[t]["up"],D[t]["up"])
     O.update(room_glade=glade(D["glade"]),room_trail=trail(D["trail"]),room_hollow=hollow(D["hollow"]),room_ledge=ledge(D["ledge"]),room_edge=stall(D["edge"],"grove"),room_lodge=stall(D["lodge"],"root"))
-    O.update(floor_glade=floor("grove",480,"glade"),floor_trail=floor("root",480,"trail"),floor_hollow=floor("root",480,"hollow"));return O
+    O.update(floor_glade=floor("grove",480,"glade"),floor_trail=floor("root",480,"trail"),floor_hollow=floor("root",480,"hollow"),floor_ledge=slab(460));return O
 def view(O,D,room,seed=0):
     """what it will look like, without the game"""
     R=D[room];t=R["theme"];W=R["w"];im=Image.new("RGBA",(W,R["h"]))

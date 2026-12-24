@@ -1,4 +1,4 @@
-// The Misty Forest: what lives there, and the two who lead them. The wolf and the wisp fight from the side and on an open floor alike; the bear only knows the open floor (see view.js: x along, dz into the picture).
+// The Misty Forest: what lives there, and the bear. The wolf who leads them has a file of his own (wolfking.js). The wolf and the wisp fight from the side and on an open floor alike; the bear only knows the open floor (see view.js: x along, dz into the picture).
 SHOT.orb=[-5,-5,5,5];
 const Forest={
   /** fog behind the fighters, and a thin veil in front of their feet */
@@ -18,20 +18,6 @@ Object.assign(BRAIN,{
   bear(e,dt){const was=e.act;BRAIN.walk(e,dt);if(e.act&&e.act!==was&&Math.random()<.45){const A=e.d.slams;e.act={A,i:0,t:0,name:A.anim};e.warn=.5}},
   /** hangs in the air a little way off and spits cold fire */
   wisp(e,dt){const see=!P.dead&&Math.abs(P.x-e.x)<e.d.sight,d=sign(P.x-e.x),gap=Math.abs(P.x-e.x),ty=(View.active?W.groundAt(e.x)-16:P.y-34)+Math.sin(W.t*2+e.max)*6;e.dir=d;if(see&&e.cd<=0&&gap<170&&!(View.active&&View.off(e,P,14))){startAttack(e);e.warn=.4;return}const want=see?P.x-d*96:e.x+Math.sin(W.t+e.max)*30;e.vx=clamp((want-e.x)*1.6,-e.d.speed,e.d.speed);e.vy=clamp((ty-e.y)*2.4,-50,50)},
-  // ---- the one who leads the wolves. He crosses the whole ledge in one step; the line on the ground says where he will come out
-  wolfKing(e,dt){const S=e.st||(e.st={n:'rest',t:.9,last:''}),hot=e.hp<e.max*.5,sp=hot?1.18:1,gap=Math.abs(P.x-e.x);S.t-=dt*sp;const next=(n,t)=>{S.n=n;S.t=t;S.i=0;S.k=0;S.fresh=false},anim=(k,ms)=>{S.k+=dt*1000*sp;while(S.i<ms.length&&S.k>ms[S.i]){S.k-=ms[S.i];S.i++;S.fresh=true}e.pose=[k,Math.min(S.i,ms.length-1)];return S.i>=ms.length};
-    if(S.n==='rest'){const w=gap>54&&S.t<.6;e.dir=sign(P.x-e.x);e.vx=w?e.dir*e.d.speed*sp:0;e.pose=w?['wking_walk',(W.t*11|0)%8]:['wking_idle',(W.t*8|0)%6];
-      if(e.phase<2&&e.hp<e.max*(e.phase?.33:.66)){e.phase++;next('howl',1.1);e.vx=0;e.warn=.5;Sound.fx('roar');return}
-      if(S.t<0){const o=(gap<66?['slash','slash','rush']:['rush','rush','slash']).filter(k=>k!==S.last||k==='rush'),k=pick(o);S.last=k;e.vx=0;e.warn=.4;S.left=k==='rush'?hot?3:1:hot?2:1;next(k,9);S.aim=null}}
-    else if(S.n==='slash'){if(anim('wking_attack01',[110,120,120,120,130,70,80,110,120])){if(--S.left>0&&gap<100){e.dir=sign(P.x-e.x);e.warn=.25;next('slash',9);S.i=2;return}return next('rest',.65)}if(S.fresh){S.fresh=false;if(S.i===5){e.kick={vx:e.dir*230,t:.13};Sound.fx('slash');if(hot)shoot({x:e.x+e.dir*40,y:e.y,vx:e.dir*175,kind:'wave',team:'foe',dmg:9,life:.9})}if(S.i===5||S.i===6)strike(e,[-12,-58,62,4],14)}}
-    else if(S.n==='rush'){if(!S.aim){const d=sign(P.x-e.x),x1=clamp(P.x+d*rnd(62,84),24,W.w-24),D=hot?.5:.66;e.dir=d;S.aim={x0:e.x,x1,D};S.k=0;const q=S.aim,y=e.y;W.zones.push({t:0,life:D/sp,back:true,draw(z){const u=z.t/z.life,L=Math.min(q.x0,q.x1),R=Math.max(q.x0,q.x1),w=(R-L)*Math.min(1,u*1.8),x=Math.round(d>0?L:R-w),c=u>.75&&(W.t*20|0)%2?'#ffffff':'#ff5040';g.fillStyle='#14101c';g.fillRect(x-1,y-3,Math.round(w)+2,4);g.fillStyle=c;g.fillRect(x,y-2,Math.round(w),2);const X=Math.round(q.x1);g.fillRect(X-d*4-2,y-7,4,2);g.fillRect(X-d*2-2,y-5,4,2)}})}
-      const q=S.aim;S.k+=dt*sp;e.vx=0;if(S.k<q.D){e.pose=['wking_attack02',Math.min(3,S.k/q.D*4|0)];return}
-      const u=Math.min(1,(S.k-q.D)/.15);if(!S.go){S.go=1;S.hit=false;Sound.fx('dash');Sound.fx('slash');puff(q.x0,e.y,10,-e.dir)}
-      if(u<1){const was=e.x;e.x=lerp(q.x0,q.x1,u);e.pose=['wking_attack02',4+(u*3|0)];const B=[Math.min(was,e.x)-16,e.y-34,Math.max(was,e.x)+16,e.y+3];Studio.mark(B,'#ff6060');if(!S.hit&&overlap(B,P.box())){if(hurtHero(15,e.dir,e))S.hit=true}if(Math.random()<.7)spark(e.x,e.y-14,2,['#ffffff','#a8b8e0'],70,.3);return}
-      e.x=q.x1;const f=7+((S.k-q.D-.15)*14|0);e.pose=['wking_attack02',Math.min(12,f)];if(!S.cut&&f>=7){S.cut=1;strike(e,[-14,-56,58,4],12)}if(f>=(S.left>1?9:13)){S.go=S.cut=0;if(--S.left>0){S.aim=null;e.warn=.25}else next(hot?'pant':'rest',hot?1.5:.7)}}
-    // three times through: then he has no breath left, and that is the moment
-    else if(S.n==='pant'){e.vx=0;e.pose=['wking_idle',(W.t*14|0)%6];if(Math.random()<.12)puff(e.x+e.dir*18,e.y-26,1,e.dir);if(S.t<0)next('rest',.4)}
-    else if(S.n==='howl'){e.vx=0;e.pose=['wking_attack01',3];if(!S.i){S.i=1;hush(1,.5);for(let j=0;j<3;j++)W.zones.push({t:-j*.16,life:.6,draw(z){if(z.t<0)return;const u=z.t/.6;g.globalAlpha=1-u;dotRing(e.x,e.y-34,8+u*70,'#e4ecff',44,.8);g.globalAlpha=1}});for(const s of[-1,1]){const x=clamp(e.x+s*110,18,W.w-18);spawn('wolf',x,W.groundAt(x))}}if(S.t<0)next('rest',.5)}},
   bearKing(e,dt){Bear.step(e,dt)}});
 // ---- the bear. Everything he does is drawn on the floor first
 const Bear={

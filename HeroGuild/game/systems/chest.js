@@ -17,6 +17,6 @@ const Chest={NEAR:78,
           if(all.go&&z.down&&(z.wait-=dt)<=0&&!P.dead){z.fly=(z.fly||60)+900*dt;if(q<9){Sound.fx('coin');spark(z.x,z.y,2,['#fff4b8','#f8c840'],40,.25);return z.take()}const s=Math.min(q,z.fly*dt);z.x+=dx/q*s;z.y+=dy/q*s;return}
           if(z.down)return;z.vy+=760*dt;z.x=clamp(z.x+z.vx*dt,8,W.w-8);z.y+=z.vy*dt;const k=Math.round(z.x/5),fl=W.groundAt(z.x)-1-(heap[k]||0)*2;if(z.vy>0&&z.y>=fl){z.y=fl;if(z.vy>150){z.vy*=-.3;z.vx*=.4}else{z.down=true;heap[k]=(heap[k]||0)+1}}},
         draw(z){if(z.t>=0)Goo.cell('fx_coin',9,z.down&&!z.fly?4:(z.t*16+z.turn|0)%4,z.x,z.y,4,z.down&&!z.fly?6:4)}};W.zones.push(c)}},
-  /** he walks out with something still lying there: the gold comes along, and of every three trinkets the one furthest left. With all places taken nothing is thrown away for it; tools and spirits stay, because they would push out what he chose */
+  /** he walks out with something still lying there: the gold comes along, and of every three trinkets the best, and of equals the one furthest left. With all places taken nothing is thrown away for it; tools and spirits stay, because they would push out what he chose */
   collect(){for(const z of W.zones.filter(z=>z.give))z.give();for(const z of W.zones.filter(z=>z.take))z.take();
-    for(;;){const t=W.things.filter(t=>t.free&&!Game.run.gear.includes(t.free)).sort((a,b)=>a.x-b.x)[0];if(!t||Game.run.gear.length>=DATA.items.slots)return;t.use()}}};
+    for(;;){const t=W.things.filter(t=>t.free).sort((a,b)=>ITEM(b.free).q-ITEM(a.free).q||a.x-b.x)[0];if(!t||Game.run.gear.length>=DATA.items.slots)return;t.use()}}};

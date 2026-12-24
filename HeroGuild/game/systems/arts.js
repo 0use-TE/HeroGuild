@@ -1,6 +1,5 @@
 // The big skills: ones that fill a good part of the screen. Data names them the same way as the small ones ("type": "flurry" ...).
-const MARK='flurry';   // blows that come by the dozen: each counts for little when it comes to calling the partner back
-HASTE[MARK]=.15;
+const MARK='flurry';   // rapid hits with grouped damage numbers
 /** a blade of light, thick in the middle, drawn in the three tones of the swordsman's own sheet */
 function streak(x,y,L,h,dir,a=1){g.globalAlpha=a;for(const[c,q,l]of[['#54a5f4',1,1],['#add8ef',.75,.9],['#ffffff',.45,.8]]){g.fillStyle=c;const H=Math.max(1,h*q);for(let j=-Math.floor(H);j<=Math.floor(H);j++){const w=Math.round(L*l*(1-Math.abs(j)/(H+1))**.7),o=Math.round((L-w)*.62);g.fillRect(Math.round(dir>0?x+o:x-o-w),Math.round(y+j),w,1)}}g.globalAlpha=1}
 const caught=B=>W.foes.filter(f=>f.hp>0&&!f.gone&&!View.miss(f,26)&&overlap(B,boxOf(f,f.d.body)));

@@ -6,9 +6,9 @@ INK='0e0a14';GOLD=('fff2b8','f0c860','c8923c','7a4c24','3e2414');IRON=('8c86a4',
 STEEL=('ffffff','d4e0ea','94a8bc','56687e','2e3a4c');WOOD=('c8925c','9c643c','74462c','4c2c20','301a16');BLUE=('ffffff','c4e8ff','6cb4f4','3070c0','183c78');RED=('ffc8b8','f07060','c83c44','8a2438','4c1428');GREEN=('e8ffc0','a4d85c','5c9c44','34683c','1c3c2c');FIRE=('fff8c8','ffd060','f08c38','b84428','601c1c');VIO=('f4e0ff','c89cf4','8c5cd0','54348c','2c1c50')
 class Ic:
     """icon painter: parts are drawn big, snapped to pixels, then lit from the upper left"""
-    def __init__(s,n,h=None,k=1): s.n=n;s.h=h or n;s.k=k;s.im=Image.new("RGBA",(n,s.h));s.all=set()
+    def __init__(s,n,h=None,k=1,off=0): s.off=off;s.n=n;s.h=h or n;s.k=k;s.im=Image.new("RGBA",(n,s.h));s.all=set()
     def part(s,fn,ramp,out=True,flat=False):
-        z=8;m=Image.new("L",(s.n*z,s.h*z));fn(ImageDraw.Draw(m),z*s.k);m=m.resize((s.n,s.h),Image.BOX);M={(x,y) for x in range(s.n) for y in range(s.h) if m.getpixel((x,y))>118};q=s.im.load()
+        z=8;m=Image.new("L",(s.n*z,s.h*z));fn(ImageDraw.Draw(m),z*s.k);m=(m.transform(m.size,Image.AFFINE,(1,0,-s.off*z,0,1,-s.off*z)) if s.off else m).resize((s.n,s.h),Image.BOX);M={(x,y) for x in range(s.n) for y in range(s.h) if m.getpixel((x,y))>118};q=s.im.load()
         if not M: return s
         if out:
             for x,y in M:

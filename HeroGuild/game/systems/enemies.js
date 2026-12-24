@@ -6,18 +6,22 @@ const flies=e=>e.d.brain==='fly'||e.d.brain==='wisp';
 const skin=e=>e.raged?e.id+'2':e.id;
 function spawn(id,x,y,o={}){const d=FOE(id),e={id,d,x,y,vx:0,vy:0,hw:d.boss?22:7,dir:x>P.x?-1:1,on:null,max:d.hp,hp:d.hp,anim:rnd(0,1),act:null,stun:0,flash:0,cd:rnd(.2,.8),born:0,burn:0,freeze:0,think:0,phase:0,...o};
   e.max=e.hp=Math.round(d.hp*Game.scale());W.foes.push(e);if(!d.boss){puff(x,y,8);spark(x,y-8,8,['#c8b0ff','#8a70d0'],60,.4)}return e}
-/** by: combo | skill | swap | left. brk: how hard the blow is on armour. fire: sets alight */
-function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false,pin=0}={}){if(e.hp<=0||e.born<.3&&e.d.boss||Feel.block(e,dir,by,brk,dot))return;if(e.fall)return;const open=e.broken>0,iron=e.d.armor&&!e.d.dummy&&!open;let shard=false,crit=false;if(brk)brk*=1+ST.brk;
-  if(!dot){const E=hitPower(e);crit=E[1];dmg*=rnd(.94,1.06)*E[0];if(fire)e.burn=3;if(e.freeze>0&&ST.has('icebook')){e.freeze=0;dmg+=20;shard=true;spark(e.x,e.y-10,24,['#ffffff','#e4f8ff','#7cc4f0'],150,.45,240,2);Sound.fx('glass')}
+const BASE_BURN={seconds:3,rate:2,dmg:2};
+/** by: combo | skill | swap | left. brk: how hard the blow is on armour. fire: sets alight. */
+function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false,pin=0}={}){
+  if(e.hp<=0||e.born<.3&&e.d.boss)return;
+  if(Feel.block(e,dir,by,brk,dot)||e.fall)return;
+  const open=e.broken>0,iron=e.d.armor&&!e.d.dummy&&!open;let shard=false,crit=false;if(brk)brk*=1+ST.brk;
+  if(!dot){const E=hitPower(e,by,dir);crit=E[1];dmg*=rnd(.94,1.06)*E[0];if(fire)e.burn=Math.max(e.burn||0,BASE_BURN.seconds*(by==='combo'?Math.max(1,ST.count('ember')):1));if(e.freeze>0&&ST.has('icebook')){e.freeze=0;dmg+=20*ST.count('icebook');shard=true;spark(e.x,e.y-10,24,['#ffffff','#e4f8ff','#7cc4f0'],150,.45,240,2);Sound.fx('glass')}
     if(open)dmg*=1.35;else if(iron&&!brk)dmg*=.4;
-    if(e.d.boss&&!open)e.guard=(e.guard||0)+(brk||(by==='skill'?4:by==='combo'?1.5:.8));if(HASTE[by])P.swapCd=Math.max(0,P.swapCd-HASTE[by])}
+    if(e.d.boss&&!open)e.guard=(e.guard||0)+(brk||(by==='skill'?4:by==='combo'?1.5:.8));}
   const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;Game.stat.dmg+=had-Math.max(0,e.hp);if(e.d.dummy){e.hp=e.max;kb=0}e.flash=.08;const big=!dot&&(open||shard||crit);if(by===MARK)tally(e,e.x,e.y+e.d.body[1]-10,dmg,open?'#ffd850':'#a8dcff',big?2:1,big?'!':'');else number(e.x,e.y+e.d.body[1]-4,dmg+(big?'!':''),dot?'#ffa050':shard?'#a8e8ff':crit?'#ff8c70':open?'#ffd850':iron&&!brk?'#9aa8b8':by==='combo'?'#ffffff':'#a8dcff',big?2:1);if(!dot){spark(e.x-dir*3,e.y+e.d.body[1]/2,5,iron&&!brk?['#c8d4e0','#ffffff']:['#ffffff','#ffe8b0'],110,.25);Sound.fx('hit')}
   if(e.hp>0&&(iron&&brk||e.d.boss&&!open&&(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0]))crack(e);
   // once his arm is up only a heavy blow stops him, and lighter ones hardly move him; and whoever has been hit twice in a row pulls himself together and strikes back
   // pin: a blow out of a whirl. Whoever is light enough is held in it, however often he has been hit
   if(pin&&!e.d.boss&&!e.d.dummy&&!iron){e.act=null;e.warn=0;e.stun=Math.max(e.stun,pin);e.kick={vx:clamp((P.x+(sign(e.x-P.x)||1)*21-e.x)*6,-70,70),t:.1};if(flies(e))e.vy=clamp((P.y-14-e.y)*4,-60,60)}
   else if(!e.d.boss&&!dot){const set=e.act&&e.act.i>=1&&kb<180;if(!e.d.dummy&&!iron&&!set&&(kb>=180||!(e.poise>0))){e.act=null;e.stun=Math.max(e.stun,.24);if((e.combo=(e.combo||0)+1)>=2){e.combo=0;e.poise=1.3;e.cd=Math.min(e.cd,.1)}}e.kick={vx:dir*kb*(iron||set?.35:1),t:.12};if(flies(e))e.vy=-40}
-  if(e.hp<=0){if(e.d.rage&&!e.raged)return Crown.fall(e);e.hp=0;e.act=null;e.dead=0;e.vx=0;if(e.burn>0&&ST.has('lava')){Fire.burst(e.x,e.y);Sound.fx('boom');Feel.still=true;for(const f of [...W.foes])if(f!==e&&f.hp>0&&Math.hypot(f.x-e.x,f.y-e.y)<50)hurtFoe(f,14,{kb:120,dir:sign(f.x-e.x),by:'left',fire:true});Feel.still=false}if(ST.has('soul'))Charm.tooth();Game.killed(e)}
+  if(e.hp<=0){if(e.d.rage&&!e.raged)return Crown.fall(e);e.hp=0;e.act=null;e.dead=0;e.vx=0;if(e.burn>0&&ST.has('lava')){Fire.burst(e.x,e.y);Sound.fx('boom');Feel.still=true;for(const f of [...W.foes])if(f!==e&&f.hp>0&&Math.hypot(f.x-e.x,f.y-e.y)<50)hurtFoe(f,14*ST.count('lava'),{kb:120,dir:sign(f.x-e.x),by:'left',fire:true});Feel.still=false}if(ST.has('soul'))Charm.tooth();Game.killed(e)}
   if(e.d.boss)Heart.boss(e);if(!dot)Feel.struck(e,dir,kb,by)}
 /** armour bursts, or a boss loses his footing: for a moment he does nothing and takes more */
 /** a boss: how much it takes to stagger him, the first time and the next, and how often in one fight */
@@ -102,17 +106,17 @@ const Crown={
       W.zones.push({t:-r*.85-T,life:.46,step(z){if(z.t<0||z.hit||off())return;z.hit=true;if(i===0||x>P.x-GAP/2&&x<P.x+GAP/2){Sound.fx('boom');shake(4)}W.zones.push({t:0,life:.4,glow:'w',x,y:y-24});const B=[x-11,y-110,x+11,y+3];Studio.mark(B,'#ff6060');if(overlap(B,P.box()))hurtHero(10.5,sign(P.x-x)||1,null)},draw(z){if(z.t>=0&&!off())Goo.cell('fx_beam',60,Math.min(7,z.t/.058|0),x,y+1,30,126)}})}}};
 function stepFoes(dt){sweep('foes',e=>{e.anim+=dt;e.flash-=dt;e.cd-=dt;e.born+=dt;e.warn=(e.warn||0)-dt;e.freeze-=dt;e.poise=(e.poise||0)-dt;e.held=(e.held||0)-dt;e.down=(e.down||0)-dt;if(e.freeze<=0)e.broken=(e.broken||0)-dt;
     if(e.hp<=0){e.dead+=dt;if(flies(e))moveBody(e,dt);else moveBody(e,dt);return e.dead<(e.d.boss?2.2:.9)}
-    if(e.burn>0){const b=e.burn;e.burn-=dt;if(Math.ceil(b*2)!==Math.ceil(e.burn*2)){hurtFoe(e,ST.set('fire',2)?4:2,{dot:true});if(e.hp<=0)return true}if(Math.random()<.15)spark(e.x+rnd(-6,6),e.y-12,1,Fire.COL,20,.4,-80)}
+    if(e.burn>0){const b=e.burn;e.burn-=dt;if(Math.ceil(b*BASE_BURN.rate)!==Math.ceil(e.burn*BASE_BURN.rate)){hurtFoe(e,BASE_BURN.dmg*(ST.set('fire',2)?2:1)*Math.max(1,ST.count('furnace')),{dot:true});if(e.hp<=0)return true}if(Math.random()<.15)spark(e.x+rnd(-6,6),e.y-12,1,Fire.COL,20,.4,-80)}
     if(e.freeze>0&&!e.d.boss){e.vx=0;if(!flies(e))moveBody(e,dt);return true}const k=e.freeze>0?dt*.5:dt;
     if(e.fall)Crown.step(e,dt);else if(e.flee){e.vx=sign(e.x-P.x)*95;e.dir=sign(e.vx);if(e.x<14||e.x>W.w-14)return false}else if(e.d.boss){if(e.broken>0){e.vx=0;e.pose=IMG[e.id+'_hurt']?[skin(e)+'_hurt',e.brokenMax-e.broken<.25?1:2]:[e.id+'_jump',6]}else if(e.born>1.1&&!P.dead&&!Studio.still)BRAIN[e.d.brain](e,k);else{e.vx=0;e.pose=[skin(e)+'_idle',(W.t*7|0)%6]}}
     else if(e.air){e.stun-=dt;e.vx=e.air.vx;Feel.fly(e)}else if(e.stun>0){e.stun-=dt;e.vx=0}else if(e.act){e.vx=0;stepAttack(e,k)}else if(Studio.still)e.vx=0;else if(e.born>.45)BRAIN[e.d.brain](e,k);
     const v=e.vx;if(e.kick){e.vx+=e.kick.vx;if((e.kick.t-=dt)<=0)e.kick=null}
     if(flies(e)){e.x=clamp(e.x+e.vx*dt,8,W.w-8);e.y=clamp(e.y+e.vy*dt,24,W.groundAt(e.x));if(e.stun>0||e.act)e.vy*=.94}else moveBody(e,dt);const w=e.wall;e.vx=v;e.wall=w;return true});Feel.apart(dt)}
 function drawFoe(e){const s=e.bare?'skel':e.d.sheet;drawAim(e);let k=s+'_idle',f=(e.anim*7|0)%frames(s+'_idle'),alpha=1;
-  if(e.hp<=0){k=(e.d.boss?skin(e):s)+'_death';f=Math.min(3,e.dead*(e.d.boss?2.4:7)|0);alpha=clamp((e.d.boss?2.2:.9)*2-e.dead*2,0,1)}
+  if(e.hp<=0){k=(e.d.boss?skin(e):s)+'_death';f=Math.min(e.d.falls?frames(k)-1:3,e.dead*(e.d.falls||(e.d.boss?2.4:7))|0);alpha=clamp((e.d.boss?2.2:.9)*2-e.dead*2,0,1)}
   else if(e.d.boss){if(e.pose)[k,f]=e.pose}else if(e.act){k=e.act.name;f=e.act.i}else if(e.air){k=s+'_hurt';f=2}else if(e.down>0&&e.stun>.12&&e.d.bony){k='skel_death';if(s==='skar')k='skar_death';f=e.stun>.24?2:1}else if(e.held>0){k='sksh_block';f=1}else if(e.stun>0){k=s+'_hurt';f=2}else if(Math.abs(e.vx)>4||flies(e)){k=s+'_walk';f=(e.anim*9|0)%frames(k)}
   if(e.born<.4&&!e.d.boss)alpha=e.born/.4;if(e.hp>0&&!flies(e)&&!(e.swirl>W.t)){g.fillStyle='rgba(20,16,28,.28)';const gy=W.groundAt(e.x),w=e.d.boss?e.d.body[2]+4:9;g.fillRect(Math.round(e.x)-w,Math.round(e.on?e.y:gy),w*2,2)}
-  if(e.burn>0&&e.hp>0)Fire.on(e);sprite(k,f,e.x+(e.flash>0&&Game.stop>0?(Game.stop*60&1)*2-1:0),e.y-lift(k),{flip:e.dir<0,flash:e.flash>0&&!e.d.boss,alpha,over:e.freeze>0?.55:e.d.boss&&e.flash>0?.2:0,overColor:e.freeze>0?'#7cc4f0':'#ffffff'});
+  if(e.burn>0&&e.hp>0)Fire.on(e);sprite(k,f,e.x+(e.flash>0&&Game.stop>0?(Game.stop*60&1)*2-1:0),e.y-lift(k),{flip:e.dir<0,flash:e.flash>0&&!e.d.boss,alpha,over:e.freeze>0?.55:e.d.boss&&e.flash>0?.2:e.burn>0?.18+.06*Math.sin(W.t*16):0,overColor:e.freeze>0?'#7cc4f0':e.burn>0?'#ff7030':'#ffffff'});
   if(e.burn>0&&e.hp>0)Fire.on(e,true);drawCuts(e);
   if(e.warn>0&&e.hp>0){const x=Math.round(e.x),y=Math.round(e.y+e.d.body[1]-(e.d.boss?26:12));g.fillStyle='#14101c';g.fillRect(x-2,y-8,4,11);g.fillStyle='#ff5040';g.fillRect(x-1,y-7,2,6);g.fillRect(x-1,y,2,2)}
   if(e.broken>0&&e.hp>0&&!e.d.boss)for(let i=0;i<3;i++){const a=W.t*5+i*2.09,x=Math.round(e.x+Math.cos(a)*9),y=Math.round(e.y+e.d.body[1]-12+Math.sin(a)*3);g.fillStyle='#14101c';g.fillRect(x-2,y-1,5,3);g.fillRect(x-1,y-2,3,5);g.fillStyle='#ffd860';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}

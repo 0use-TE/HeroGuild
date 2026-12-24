@@ -2,6 +2,8 @@
 const Entry={on:false,t:0,e:null,
   /** a lord who is not in this list is only announced, as before. q: where he will stand. at(u,e,q): what he does before the blow, u 0..1; after: frames when it falls; pose: how he stands for his name */
   WAYS:{
+    // he comes down with the blade first, looks up, and sings; at the end he stands as he will stand in the fight
+    wking:{c:'#a8dcff',hit:.7,at(u,e,q){e.y=q.y-190*(1-u*u);e.x=q.x+70*(1-u);e.pose=['wking_leap',Math.min(9,5+u*5|0)]},after:v=>['wking_land',Math.min(12,v/.5*13|0)],pose:v=>v<.45?['wking_howl',v*20|0]:v<1.5?['wking_sing',((v-.45)*12|0)%6]:['wking_calm',Math.min(5,(v-1.5)*20|0)],blow(e){Wolf.dust(e,e.x-56,true)}},
     sking:{c:'#b8e860',hit:.8,at(u,e,q){e.y=q.y-190*(1-u*u);e.pose=['sking_jump',u<.75?3:4]},after:['sking_jump',[5,5,6]],pose:['sking_blade',1],blow(e){Goo.splash(e.x,e.y,true,View.active?e.dz+1:undefined);Sound.fx('splat')}},
     gking:{c:'#ffd860',hit:.8,at(u,e,q){e.y=q.y-190*(1-u*u);e.x=q.x+46*(1-u);e.pose=['gking_attack03',u<.6?2:3]},after:['gking_attack03',[4,5,6,7]],pose:v=>v<.28?['gking_attack01',1]:['gking_idle',(v*7|0)%6]}},
   /** title: the line under his name; then: what comes after it */
@@ -12,7 +14,7 @@ const Entry={on:false,t:0,e:null,
     if(t>.3&&['jump','attack','use','dash','skill1','skill2','skill3'].some(a=>Input.hit(a)))return this.end();
     if(t<H)way.at(t/H,e,q);
     else{if(!this.hit){this.hit=true;e.x=q.x;e.y=q.y;Sound.play('boss',.05);Sound.fx('big');Sound.fx('door');shake(9);Game.stop=.08;for(const s of[-1,1])for(let i=0;i<4;i++)puff(e.x+s*(14+i*11),e.y,3,s);if(way.blow)way.blow(e)}
-      const v=t-H;if(v<.5){const L=way.after[1];e.pose=[way.after[0],L[Math.min(L.length-1,v/.12|0)]]}
+      const v=t-H;if(v<.5){if(typeof way.after==='function')e.pose=way.after(v);else{const L=way.after[1];e.pose=[way.after[0],L[Math.min(L.length-1,v/.12|0)]]}}
       else{if(!this.posed){this.posed=true;e.flash=.1;Sound.fx('roar');shake(5);this.ring(e,90,way.c);this.ring(e,120,way.c,.14);this.ring(e,150,way.c,.28);$('entry').className='name'}e.pose=typeof way.pose==='function'?way.pose(v-.5):way.pose}
       if(v>2.3)return this.end()}
     cam.x=lerp(cam.x,clamp(q.x-VW/2,0,Math.max(0,W.w-VW)),.11);cam.y=lerp(cam.y,clamp(q.y-112,0,W.h-VH),.11);stepZones(dt);stepFx(dt)},

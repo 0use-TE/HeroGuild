@@ -74,27 +74,6 @@ def orb():
         F.append(o)
     return strip(F)
 # ---------------------------------------------------------------- the two leaders
-def scarf(f,o):
-    """the wolf who leads them wears a red cloth round his neck, and his fur has gone silver"""
-    q=o.load()
-    for y in range(100):
-        for x in range(100):
-            r,g,b,a=q[x,y]
-            if a and r+g+b>60:
-                h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
-                if .5<h<.68 and s>.12: q[x,y]=tuple(int(255*i) for i in colorsys.hsv_to_rgb(.64,s*.55,min(1,v*1.28)))+(a,)
-    X,Y=head(f);row=[x for x in range(X-9,X+7) if f.getpixel((x,Y+9))[3]]
-    if len(row)<7: return o                                                    # half gone already: nothing to tie it to
-    for j in(9,10):
-        for x in row:
-            if q[x,Y+j][3] and q[x,Y+j][:3]!=(0,0,0): q[x,Y+j]=RED if j==9 else DARK
-    x0=row[0]
-    for i,(dx,dy) in enumerate(((-1,8),(-2,8),(-3,7),(-4,7),(-5,8),(-1,9),(-2,9),(-3,9),(-4,8))): q[x0+dx,Y+dy]=RED if i<5 else DARK
-    for dx,dy in((-1,7),(-2,7),(-3,6),(-4,6),(-5,7),(-6,8),(-5,9),(-4,9),(-3,10),(-2,10),(-1,10)):
-        if not q[x0+dx,Y+dy][3]: q[x0+dx,Y+dy]=K
-    return o
-def leader(F,paint):
-    return strip([epx(paint(f)) for f in F])
 CROWN=["Y...Y...Y...Y","YY.YYY.YYY.YY","GYYGYYGYYGYYG","GGGGGRRRGGGGG","oGGGGRRRGGGGo",".ooooooooooo."]
 CR=dict(Y=hx("fff2b8"),G=hx("f0c860"),o=hx("a87c34"),R=hx("6c2ca8"))
 def crowned(im2,f,dy=0,lost=False):
@@ -123,12 +102,11 @@ def everything(ROOT):
     for a in("Idle","Walk","Hurt","Death","Attack01"): O["shroom_"+a.lower()]=strip([shroom(f) for f in cut(b("Slime",a))])
     O["wisp_idle"]=O["wisp_walk"]=strip([wisp(i*1.05) for i in range(6)]);O["wisp_hurt"]=strip([wisp(i,3) for i in range(4)]);O["wisp_death"]=strip([wisp(i,3,1-i*.24,i*2) for i in range(4)])
     O["wisp_attack01"]=strip([wisp(0,0),wisp(1,1,1.08),wisp(2,1,1.18),wisp(3,1,1.28),wisp(4,2,.96),wisp(5,2,1)]);O["fx_orb"]=orb()
-    for a in("Idle","Walk","Hurt","Death","Attack01","Attack02"): O["wking_"+a.lower()]=leader(cut(O["wolf_"+a.lower()]),lambda f:scarf(f,f.copy()))
     for a in("Idle","Walk","Hurt","Death","Attack01","Attack02","Attack03"):
         F=cut(O["bear_"+a.lower()]);G=[crowned(epx(f),f,lost=a=="Death" and i>1) for i,f in enumerate(F)];O["bking_"+a.lower()]=strip(G);O["bking2_"+a.lower()]=strip([crowned(dark(epx(f)),f,lost=a=="Death" and i>1) for i,f in enumerate(F)])
     O["bfree_idle"]=strip([epx(f) for f in cut(O["bear_idle"])]);return O
 if __name__=="__main__":
-    import sys;O=everything(sys.argv[2]);R=["shroom_idle","shroom_attack01","shroom_death","wisp_idle","wisp_attack01","wisp_death","wolf_death","wking_idle","wking_attack01","wking_attack02","wking_hurt","bking_idle","bking_attack01","bking_attack03","bking_death","bking2_idle","bking2_attack02"]
+    import sys;O=everything(sys.argv[2]);R=["shroom_idle","shroom_attack01","shroom_death","wisp_idle","wisp_attack01","wisp_death","wolf_death","bking_idle","bking_attack01","bking_attack03","bking_death","bking2_idle","bking2_attack02"]
     print({k:(v.width//v.height) for k,v in O.items()});S=Image.new("RGBA",(1500,1),(90,110,100,255));T=[]
     for k in R:
         im=O[k];z=im.height//100;h=62*z if z>1 else 44;s=Image.new("RGBA",(1500,h),(96,120,112,255));w=100*z;c=(110,90) if z>1 else (56,56)

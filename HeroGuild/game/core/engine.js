@@ -3,7 +3,7 @@ const VW=320,VH=180,cv=document.getElementById('view');
 const IMG={},WHITE={},clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],sign=v=>v<0?-1:1;
 const GEO=k=>k.startsWith('fxb_')?{w:160,cx:80,cy:96}:k.startsWith('sking')?{w:128,cx:64,cy:88}:/^(gking|wking|bking|bfree)/.test(k)?{w:200,cx:100,cy:112}:{w:100,cx:50,cy:56};
 /** how far a figure is lifted so that its soles rest on the ground line instead of in the turf; some sheets are drawn lower than others */
-const SOLE={gking:1,gking2:1,sking:1,orcs:1,wking:1,bking:1,bking2:1,skar:1,sksh:2},lift=k=>1+(SOLE[k.split('_')[0]]||0);
+const SOLE={gking:1,gking2:1,sking:1,orcs:1,wking:1,wking2:1,bking:1,bking2:1,skar:1,sksh:2},lift=k=>1+(SOLE[k.split('_')[0]]||0);
 const frames=k=>IMG[k].width/GEO(k).w|0;
 const loadAll=()=>Promise.all(Object.entries(SRC).map(([k,u])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{IMG[k]=i;ok()};i.onerror=()=>no(new Error('image '+k));i.src=u})));
 function tinted(k,color){const id=k+color;if(WHITE[id])return WHITE[id];const c=document.createElement('canvas'),i=IMG[k];c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return WHITE[id]=c}

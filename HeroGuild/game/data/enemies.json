@@ -17,5 +17,5 @@
              "slams": {"anim": "bear_attack03", "ms": [120,130,150,170,170,90,110,140,170], "hit": 5, "box": [-34,-18,34,3], "range": 30, "cd": 1.9, "lunge": 0}},
  "shroom": {"name": "毒菇史莱姆", "goo": ["#d8a0e0","#a468c8","#6c3c94"], "sheet": "shroom", "brain": "hop", "spore": true, "hp": 48, "dmg": 8, "speed": 40, "sight": 150, "gold": 4, "body": [-10,-13,10,0], "attack": {"anim": "shroom_attack01", "ms": [100,140,110,80,90,110], "hit": 3, "box": [0,-10,28,2], "range": 26, "cd": 1.2, "lunge": 90}},
  "wisp":   {"name": "鬼火", "goo": ["#ffffff","#70dcd0","#3494a8"], "sheet": "wisp", "brain": "wisp", "hp": 39, "dmg": 8, "speed": 52, "sight": 230, "gold": 5, "body": [-7,-20,7,-3], "attack": {"anim": "wisp_attack01", "ms": [120,150,160,180,140,160], "hit": 99, "box": [0,0,0,0], "range": 0, "cd": 2.4, "lunge": 0}},
- "wking":  {"name": "狼人头领", "sheet": "wking", "brain": "wolfKing", "boss": true, "hp": 860, "dmg": 13, "speed": 78, "gold": 60, "body": [-14,-34,14,0]},
+ "wking":  {"name": "狼人头领", "sheet": "wking", "brain": "wolfKing", "boss": true, "hp": 1250, "dmg": 13, "speed": 76, "gold": 60, "falls": 14, "body": [-16,-46,16,0]},
  "bking":  {"name": "熊人", "sheet": "bking", "brain": "bearKing", "rage": true, "boss": true, "hp": 760, "dmg": 13, "speed": 46, "gold": 110, "body": [-21,-36,21,0]}}

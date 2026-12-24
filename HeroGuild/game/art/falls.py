@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 from sprites import hx,strip
 WHITE=hx('ffffff')
-PAL=dict(sking=[hx(c) for c in('1e4420','63ab3f','d8f088')],gking=[hx(c) for c in('38145c','b45cf0','f0c0ff')])
+PAL=dict(sking=[hx(c) for c in('1e4420','63ab3f','d8f088')],gking=[hx(c) for c in('38145c','b45cf0','f0c0ff')],wking=[hx(c) for c in('16265c','7cb4ec','e4f6ff')])
 def grid(w,h): Y,X=np.mgrid[0:h,0:w].astype(float);return X,Y
 def lay(shape,L,P):
     """three nested shapes, dark rim around the widest"""
@@ -88,7 +88,7 @@ def smoke():
     return strip(F)
 def everything():
     O=dict(fx_smoke=smoke())
-    for k in('sking','gking'): O.update({'fx_crack_'+k:cracks(PAL[k]),'fx_pop_'+k:pop(PAL[k]),'fx_end_'+k:burst(PAL[k])})
+    for k in PAL: O.update({'fx_crack_'+k:cracks(PAL[k]),'fx_pop_'+k:pop(PAL[k]),'fx_end_'+k:burst(PAL[k])})
     return O
 if __name__=="__main__":
     import sys

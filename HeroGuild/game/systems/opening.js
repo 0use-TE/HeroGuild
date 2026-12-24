@@ -20,7 +20,7 @@ const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
     if(!l)return;const n=Math.min(l[4].length,Math.floor((T-l[0])*20)+1);if(n!==this.shown){if(l[3]&&n%2&&this.heard)Sound.fx('blip');this.shown=n;$('say').textContent=l[4].slice(0,n)}},
   // ---- the film played to its end: one unbroken shot from the town gate, up through the clouds, to the menu above them
   /** nobody stands at the gate: the hero fades, and the star rises from where he stood */
-  bridge(){this.seen();const c=this.still=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(FILM.reel,0,0);this.mode='bridge';this.rung=0;this.trail=u=>this.star($('reel').getContext('2d'),STRIKE+u,.3,q=>this.light(q),q=>this.height(q),STRIKE);$('film').className='cut bridge';UI.title(true,BRIDGE);$('menu').classList.add('ice');this.climb()},
+  bridge(){if(Studio.on)return Back.filmed();this.seen();const c=this.still=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(FILM.reel,0,0);this.mode='bridge';this.rung=0;this.trail=u=>this.star($('reel').getContext('2d'),STRIKE+u,.3,q=>this.light(q),q=>this.height(q),STRIKE);$('film').className='cut bridge';UI.title(true,BRIDGE);$('menu').classList.add('ice');this.climb()},
   /** how far the camera has climbed, 0..CLIMB, `b` seconds after the last blow */
   height(b){const k=clamp((b-.9)/3.2,0,1);return CLIMB*k*k*k*(k*(k*6-15)+10)},
   /** the light of the spirit stone, in screen pixels: out of his hands, ahead of the camera, then into the logo */
@@ -42,7 +42,7 @@ const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
     else for(const s of this.shards){x.save();x.translate(s.c[0]+s.x+s.vx*v,s.c[1]+s.y+s.vy*v+330*v*v);x.rotate(s.r*v);x.translate(-s.c[0],-s.c[1]);x.globalAlpha=clamp((.8-v)*3,0,1);x.drawImage(s.i,0,0);x.restore()}
     this.slivers(x,this.SLASH,u);for(const[a,b,vx,vy,l,c]of this.bits)if(v<l){x.fillStyle=c;const q=v<l*.5?3:2;x.fillRect(Math.round(a+vx*v),Math.round(b+vy*v+240*v*v),q,q)}x.restore()},
   // ---- skipped: a short way of its own, three seconds in all. The scene stops where it was and melts into the night of the menu while the star rises through it
-  dash(){this.seen();const c=this.still=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(FILM.reel,0,0);this.mode='dash';this.rung=0;$('film').className='cut bridge';UI.title(true,DASH);$('menu').classList.add('ice');this.trail=u=>this.star($('reel').getContext('2d'),DASH+HIT+u,0,q=>this.arc(q),()=>0,DASH+HIT);Sound.play(null,.5);this.soar()},
+  dash(){if(Studio.on)return Back.filmed();this.seen();const c=this.still=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(FILM.reel,0,0);this.mode='dash';this.rung=0;$('film').className='cut bridge';UI.title(true,DASH);$('menu').classList.add('ice');this.trail=u=>this.star($('reel').getContext('2d'),DASH+HIT+u,0,q=>this.arc(q),()=>0,DASH+HIT);Sound.play(null,.5);this.soar()},
   /** up from below the edge, a wide arc over the right of the picture, faster and faster into the place of the logo */
   arc(b){const s=clamp(b/(DASH+HIT),0,1),k=.6*s+.4*s*s*s,q=1-k,f=(a,b,c,d)=>q*q*q*a+3*q*q*k*b+3*q*k*k*c+k*k*k*d;return[f(290,470,560,UI.lx),f(392,250,-20,UI.ly)]},
   soar(){if(this.mode!=='dash')return;const b=Title.m+DASH,x=$('reel').getContext('2d'),k=this.k*240/640;if(b>=DASH+HIT)return this.strike();
