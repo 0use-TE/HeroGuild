@@ -96,10 +96,41 @@ def bard(im):
         y=(50,53,55,53,51,54)[f];d.ellipse((CX-4,y-2,CX+1,y+3),fill=INK);d.ellipse((CX-3,y-1,CX,y+2),fill=c('edbeb6'));d.ellipse((CX+13,42,CX+18,47),fill=INK);d.ellipse((CX+14,43,CX+17,46),fill=c('edbeb6'));o.paste(k,(f*FW,0))
     return o
 def maid(C):
-    o=Image.new("RGBA",(FW*8,FH));M=mugs()
+    o=Image.new("RGBA",(FW*8,FH))
+    # Palm, forearm and rolled sleeve share the body's two-pixel grid.
+    arm=(
+        'ww#pss#',
+        'mwwph#',
+        'meee#',
+        '.###',
+    )
+    colors={'#':INK,'s':c('edbeb6'),'p':c('f2dad2'),'h':c('cd917e'),
+            'w':c('fff8e8'),'m':c('d6cfc1'),'e':c('aca495')}
     for f in range(8):
-        im=dye(keep(C.folk("Village Woman","Walk",f),42,56),(40,36,60,48),(-20,25),215,1.1,1.0,.32);k=big(im);d=ImageDraw.Draw(k);y=32+(f%4>1)*2;stroke(d,[(CX+8,46),(CX+15,42),(CX+15,y+6)],4,c('e8e0d8'));d.ellipse((CX+12,y+3,CX+18,y+8),fill=INK);d.ellipse((CX+13,y+4,CX+17,y+7),fill=c('edbeb6'))
-        d.ellipse((CX+2,y,CX+29,y+5),fill=INK);d.ellipse((CX+3,y,CX+28,y+4),fill=c('8893a2'));d.line((CX+6,y+1,CX+24,y+1),fill=c('d0dadc'));[k.alpha_composite(M,(CX+3+a,y-9)) for a in(0,8,16)];o.paste(k,(f*FW,0))
+        im=dye(keep(C.folk("Village Woman","Walk",f),42,56),(40,36,60,48),(-20,25),215,1.1,1.0,.32)
+        k=big(im);d=ImageDraw.Draw(k)
+        shoulder=k.getbbox()[1]+20
+        # Remove the old basket and close the skirt below the raised arm.
+        k.paste((0,0,0,0),(48,shoulder-2,FW,FH))
+        d.rectangle((48,shoulder+8,49,65),fill=INK)
+        y=shoulder-6
+        # Tuck the elbow into the apron, with the palm under the middle mug.
+        d.rectangle((44,shoulder+6,47,shoulder+7),fill=colors['m'])
+        for j,row in enumerate(arm):
+            for i,ch in enumerate(row):
+                if ch=='.': continue
+                x0,y0=44+2*i,y+6+2*j
+                d.rectangle((x0,y0,x0+1,y0+1),fill=colors[ch])
+        d.rectangle((46,y,67,y+3),fill=INK)
+        d.rectangle((48,y+4,65,y+5),fill=INK)
+        d.rectangle((48,y+2,65,y+3),fill=c('8893a2'))
+        for x in (48,54,60):
+            d.rectangle((x,y-8,x+7,y+1),fill=INK)
+            d.rectangle((x+2,y-6,x+5,y-1),fill=MP['b'])
+            d.rectangle((x+2,y-4,x+3,y-1),fill=MP['h'])
+            d.rectangle((x+2,y-6,x+5,y-5),fill=MP['W'])
+            d.rectangle((x+2,y-8,x+3,y-7),fill=MP['w'])
+        o.paste(k,(f*FW,0))
     return o
 def everything(root):
     C=Cast(root);O={};mer=keep(C.folk("Merchant"),42,60,((40,30,44,50),))

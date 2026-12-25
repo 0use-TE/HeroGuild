@@ -147,6 +147,46 @@ def winter(I):
     I.part(poly((2.4,10),(1.6,2),(6.4,5.4),(12,.6),(17.6,5.4),(22.4,2),(21.6,10)),GOLD);I.part(disc(12,7,1.8),BLUE,False);I.part(disc(6,7.8,1.2),ICE,False);I.part(disc(18,7.8,1.2),ICE,False)
 @pic
 def egg(I): I.part(poly((3,16),(6,13),(18,13),(21,16),(19,22.6),(5,22.6)),WOOD);I.part(poly((12,1),(17,5),(19.4,12),(17,18),(12,20),(7,18),(4.6,12),(7,5)),('ffe0c0','f08850','c84838','842438','40142c'));[I.part(poly((x,y-2.4),(x+2,y),(x,y+2.4),(x-2,y)),HOT,False) for x,y in((10,7),(14.6,11),(9,13.4))];I.part(line([(3.4,18),(20.6,18)],2),('c8925c','9c643c','74462c','4c2c20','301a16'))
+def websac(I):
+    I.part(poly((5,5),(10,4),(15,1),(14,5),(21,4),(17,10),(21,15),(19,21),(10,23),(3,18),(3,12),(8,8)),VIO)
+    I.part(disc(11,14,7.3),LEAF)
+    for x,y in [(7,14),(13,11),(13,17)]: I.part(disc(x,y,2.7),PAPER)
+    for pts in [[(3,11),(17,20)],[(4,17),(16,7)],[(9,21),(19,12)]]: I.part(line(pts,1.4),W,False)
+def chalice(I):
+    I.part(poly((10,12),(14,12),(14,18),(19,21),(19,23),(5,23),(5,21),(10,18)),GOLD)
+    I.part(poly((2,5),(22,5),(20,11),(16,15),(8,15),(4,11)),GOLD)
+    I.part(poly((5,7),(19,7),(17,11),(12,13),(7,11)),RED,False)
+    I.part(line([(4,5),(20,5)],2.4),HOT)
+    I.part(poly((12,1),(15,6),(12,9),(9,6)),CORAL)
+    I.part(line([(11,5),(11,6)],1.4),W,False)
+def starfall(I):
+    I.part(poly((1,13),(8,4),(8,8),(16,1),(15,6),(23,2),(20,12),(23,10),(17,20),(6,22)),FIRE)
+    I.part(poly((4,15),(12,7),(11,11),(19,6),(14,17),(7,21)),HOT,False)
+    I.part(poly((2,14),(7,9),(14,10),(16,16),(11,22),(4,21)),COAL)
+    I.part(line([(6,10),(10,14),(8,17),(12,20)],1.8),FIRE,False)
+    I.part(line([(10,14),(14,13)],1.4),HOT,False)
+def jawtrap(I):
+    # Cast steel rim, hinged at the front and back, with a brass trigger.
+    I.part(line([(12,5),(12,19)],2.5),IRON)
+    I.part(line([(3,12),(21,12)],2),COAL)
+    I.part(disc(12,12,4,ry=2.7),GOLD)
+    for d in (-1,1):
+        def jaw(*pts): return poly(*[(12+d*x,y) for x,y in pts])
+        I.part(jaw((1,7),(5,7),(8,10),(9,13),(7,16),(3,18),(0,18),
+                   (0,21),(5,20),(9,18),(11,14),(11,9),(8,6),(4,5),(1,5)),IRON)
+        for x,y in [(4,7),(8,9),(10,13),(7,17),(3,19)]:
+            I.part(jaw((x-1.6,y),(x-.7,y-4.7),(x+1.3,y-.6)),STEEL,False)
+    I.part(disc(12,19,1.9),GOLD)
+def aegis(I):
+    I.part(poly((12,1),(16,4),(22,5),(20,15),(17,19),(12,23),(7,19),(4,15),(2,5),(8,4)),GOLD)
+    I.part(poly((12,4),(19,7),(17,15),(12,20),(7,15),(5,7)),BLUE,False)
+    I.part(poly((12,5),(13.6,10),(17,11),(13.6,12),(12,17),(10.4,12),(7,11),(10.4,10)),ICE,False)
+def tempest(I):
+    I.part(line([(3,21),(15,9)],3.4),VIO)
+    I.part(disc(4,20,2.6),GOLD)
+    I.part(poly((8,5),(12,9),(15,12),(21,11),(19,15),(11,16),(7,12)),GOLD)
+    I.part(disc(16,7,5.5),BLUE)
+    I.part(poly((17,1),(12,7),(15,7),(13,12),(20,5),(17,5),(19,1)),HOT,False)
 def bomb(I): I.part(disc(11,14.4,8.4),COAL);I.part(poly((8,11),(11,13),(14,11),(15,17),(11,20),(7,17)),LEAF,False);I.part(line([(8.6,14.6),(8.6,16)],1.4),K,False);I.part(line([(13.4,14.6),(13.4,16)],1.4),K,False);I.part(poly((13,3),(18,6),(16,9),(11,6)),STEEL);I.part(line([(16,5),(20,2)],1.8),WOOD);I.part(star(21,2.8,3.2),HOT,False)
 def gust(I): I.part(poly((9,1),(15,1),(15,6),(9,6)),WOOD);I.part(poly((9,6),(15,6),(21,13),(20,20),(16,23),(8,23),(4,20),(3,13)),('ffffff','d4f8ec','88d4bc','3c8c84','1c4850'));I.part(line([(6,12),(17,12)],1.7),W,False);I.part(line([(8,15.4),(18,15.4)],1.7),W,False);I.part(line([(9,18.8),(15,18.8)],1.7),W,False)
 def scroll(I): I.part(poly((5,4),(19,4),(19,20),(5,20)),PAPER);I.part(poly((2.4,1.6),(21.6,1.6),(21.6,5.6),(2.4,5.6)),RED);I.part(poly((2.4,18.4),(21.6,18.4),(21.6,22.4),(2.4,22.4)),RED);I.part(flame(12,14,.78),FIRE,False);[I.part(line([(x,1.8),(x,5.4)],1.4),GOLD,False) for x in(4,20)]
@@ -156,6 +196,78 @@ def drum(I):
     for q in(-1,1): I.part(line([(12+q*2.4,6.4),(12+q*9.4,1.6)],1.5),WOOD);I.part(disc(12+q*2.4,6.6,1.5),RED)
 def clock(I): I.part(poly((6,4),(18,4),(13,12),(18,20),(6,20),(11,12)),ICE);I.part(poly((8,17.6),(12,14),(16,17.6),(16.4,20),(7.6,20)),HOT,False);I.part(poly((8.6,6.6),(15.4,6.6),(12,11)),HOT,False);I.part(poly((3.6,1.4),(20.4,1.4),(20.4,4.8),(3.6,4.8)),GOLD);I.part(poly((3.6,19.4),(20.4,19.4),(20.4,22.8),(3.6,22.8)),GOLD)
 
+def horn(I):
+    I.part(poly((2,6),(6,6),(7,12),(12,14),(16,11),(17,6),(22,8),(21,15),(17,20),(10,21),(5,18),(3,13)),ICE)
+    I.part(line([(4,10),(8,18),(13,19)],1.6),BLUE,False)
+    I.part(line([(2,6),(6,5)],2),GOLD)
+    I.part(line([(15,6),(22,9)],3),GOLD)
+    I.part(line([(11,14),(10,21)],2),GOLD)
+def totem(I):
+    I.part(line([(12,6),(12,22)],6),WOOD)
+    for q in [-1,1]:
+        I.part(poly((12,10),(12+10*q,3),(12+9*q,11),(12,15)),RED)
+        I.part(line([(12+9*q,7),(12+6*q,11)],2),HOT,False)
+    I.part(poly((6,6),(12,2),(18,6),(16,14),(12,18),(8,14)),WOOD)
+    I.part(poly((7,8),(12,10),(17,8),(12,14)),HOT,False)
+    I.part(line([(7,20),(17,20)],2),GOLD)
+def abyss(I):
+    I.part(disc(12,12,10),VIO)
+    I.part(disc(12,12,8),COAL)
+    I.part(poly((2,12),(7,8),(14,7),(22,12),(16,16),(8,17)),VIO)
+    I.part(disc(12,12,4),ICE)
+    I.part(disc(12,12,1.6,ry=4),K,False)
+    I.part(arc(12,12,10,185,278,2),ICE,False)
+def shade(I):
+    I.part(poly((2,2),(9,7),(15,7),(22,2),(20,15),(12,22),(4,15)),VIO)
+    I.part(poly((4,6),(10,10),(14,10),(20,6),(17,15),(12,21),(7,15)),COAL,False)
+    for q in [-1,1]:
+        I.part(line([(12+q*6,11),(12+q*2,13)],1.8),CORAL,False)
+    I.part(line([(12,6),(12,10)],2),ICE)
+def gauntlet(I):
+    I.part(poly((3,8),(19,7),(22,14),(17,22),(8,22),(3,16)),IRON)
+    for x,y in [(4,7),(9,5),(14,6),(19,8)]:
+        I.part(poly((x-2,y-3),(x+2,y-3),(x+2,y+4),(x-2,y+4)),BONE)
+    I.part(line([(6,16),(16,12),(20,14)],4),BONE)
+    I.part(line([(7,20),(17,20)],2),GOLD)
+def javelin(I):
+    I.part(line([(3,21),(17,7)],2.4),WOOD)
+    I.part(poly((11,8),(22,2),(17,13)),STEEL)
+    I.part(line([(10,10),(15,15)],2),RED)
+def spring(I):
+    boot(I,BLUE,GOLD)
+    I.part(line([(5,6),(12,8),(5,11),(12,13),(5,16)],2),STEEL)
+def pepper(I):
+    I.part(disc(10,15,8,ry=7),PAPER)
+    I.part(poly((6,10),(4,4),(15,3),(13,10)),WOOD)
+    I.part(line([(5,9),(14,8)],2),RED)
+    for x,y in [(10,15),(14,14),(8,18),(19,6),(21,10)]:I.part(disc(x,y,1.5),RED,False)
+def buckler(I):
+    for r,c in [(10,STEEL),(8,WOOD),(4,IRON),(2,GOLD)]:I.part(disc(12,12,r),c)
+def oil(I):
+    I.part(disc(10,15,8),COAL)
+    I.part(line([(13,10),(18,5)],5),WOOD)
+    I.part(flame(18,5,.52),HOT)
+    I.part(flame(10,15,.55),RED,False)
+def hook(I):
+    I.part(disc(12,5,4,2),STEEL)
+    I.part(line([(12,8),(12,20)],3),IRON)
+    I.part(line([(6,10),(18,10)],2.5),GOLD)
+    I.part(poly((1,12),(7,15),(5,15),(12,18),(19,15),(17,15),(23,12),(20,19),(12,22),(4,19)),STEEL)
+def glacier(I):
+    for x,y in [(6,8),(18,6),(12,2)]:I.part(poly((x-4,18),(x,y),(x+4,18),(x,22)),ICE)
+def swords(I):
+    for x in [6,12,18]:
+        y=2 if x==12 else 5
+        I.part(poly((x-2,17),(x-2,y+4),(x,y),(x+2,y+4),(x+2,17)),STEEL)
+        I.part(line([(x-3,16),(x+3,16)],2),GOLD)
+    I.part(line([(5,20),(19,20)],4),BLUE)
+def mist(I):
+    I.part(poly((4,18),(5,10),(10,4),(21,2),(20,10),(14,11),(18,13),(8,18)),VIO)
+    I.part(line([(2,22),(17,7)],1.6),ICE,False)
+def sun(I):
+    I.part(star(12,12,11),HOT)
+    I.part(disc(12,12,8,2),GOLD)
+    I.part(disc(12,12,4),PAPER)
 def knives(cut=0,n=24,R=13):
     """the throwing knife of the knife boots, turned all the way round in n steps, in the steel of the swordsman's own blade. Turned first and inked afterwards, so the black line stays one pixel at every angle. cut: so much of the point is inside somebody"""
     W,H=15,5;b=Image.new("RGBA",(W,H));p=b.load();h=lambda c:tuple(int(c[i:i+2],16) for i in(1,3,5))+(255,)
@@ -212,7 +324,7 @@ def everything():
     O={}
     def both(a,b,f): O[a]=fitted(f,24);g=S.get(f.__name__);O[b]=fitted(f,16,.66) if not g else small(g)
     for k,f in T.items(): both("it_"+k,"ic_"+k,f)
-    for f in(bomb,gust,scroll,frost,drum,clock): both("tb_"+f.__name__,"tl_"+f.__name__,f)
+    for f in(bomb,gust,scroll,frost,drum,clock,jawtrap,aegis,tempest,websac,chalice,starfall,horn,totem,abyss,shade,gauntlet,javelin,spring,pepper,buckler,oil,hook,glacier,swords,mist,sun): both("tb_"+f.__name__,"tl_"+f.__name__,f)
     O["fx_knife"]=knives();O["fx_knifein"]=knives(4)
     return O
 if __name__=="__main__":

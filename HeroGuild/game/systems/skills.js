@@ -25,6 +25,7 @@ const FXS={
   push(p,e){p.push={vx:e.vx*p.dir,t:e.t};if(e.vy){p.vy=e.vy;p.on=null}}};
 /** the spirits that can be met so far; the others wait for their part of the story */
 const OPEN=()=>Object.keys(DATA.spirits.spirits).filter(k=>!DATA.spirits.spirits[k].later);
+const recruits=()=>DATA.spirits.recruits.filter(id=>OPEN().includes(id));
 const Q=id=>DATA.spirits.qualities[SP(id).q],SP=id=>DATA.spirits.spirits[id];
 function equippedSkills(spirit){
   const skills=SP(spirit.id).skills;

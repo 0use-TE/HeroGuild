@@ -18,7 +18,7 @@ const Hall={w:600,on:()=>!!DATA.places[W.room],props:[],folk:[],motes:[],t:0,
     if(H.ring){const[x,y]=H.ring;W.things.push({x,y,r:22,rd:14,ring:true,at:()=>[this.sx(x,y)/2,y-46],label:()=>['传送石阵','前往'+STAGE().name],use:()=>Town.leave()})}
     for(const d of H.doors)W.things.push({way:!d.shut,x:d.x,y:d.y,r:d.r||15,rd:9,at:()=>[this.sx(d.x,112)/2,d.mark?d.mark+8:78],label:()=>[d.name,d.say],use:()=>d.to?Town.go(d.to,d.at):d.menu?ACTIONS[d.menu]():UI.toast(d.shut)});
     if(id==='hall')W.things.push({x:122,y:122,r:14,rd:9,at:()=>[this.sx(128,122)/2,106],label:()=>['橘猫','摸一摸'],use:()=>{Sound.fx('blip');UI.toast(pick(['它翻了个身，继续睡。','它蹭了蹭你的手。','呼噜，呼噜。']))}});
-    if(id==='shrine')W.things.push({x:198,y:150,r:30,rd:11,at:()=>[this.sx(198,141)/2,68],label:()=>['英灵祭坛','选两位英灵同行'],use:()=>UI.altar()});
+    if(id==='shrine')W.things.push({x:198,y:150,r:30,rd:11,at:()=>[this.sx(198,141)/2,68],label:()=>['英灵祭坛','查看英灵'],use:()=>UI.altar()});
     this.birds=id==='town'?[[655,158],[663,163],[671,157],[684,165],[646,166],[866,162]].map(([x,y],i)=>({x,y,hx:x,hy:y,z:0,f:0,t:i*.7,flip:i%2,up:0})):[];
     Object.assign(P,{x,y,z:0,vz:0,sup:0,hops:0,landT:0,vx:0,vy:0,dash:null,act:null,stood:null,trail:[]});cam.x=clamp(P.x-160,0,this.w-320);cam.y=0;},
   hits(x,y){return this.block.filter(b=>Math.abs(x-b[0])<b[2]+4&&Math.abs(y-b[1])<b[3]+1.5)},

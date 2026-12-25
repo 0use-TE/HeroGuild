@@ -1,6 +1,13 @@
 // How the studio tries out one trinket: who stands there, what the hero does by himself, and what to look for.
 // foes: [distance, life (none: cannot fall), kind]. do: [second, key, how long it is held]. hurts: they strike back. life: part of his own life he starts with.
 const BENCH={
+  statDemo:{foes:[[24],[34]],do:[[.5,'attack',1.2]]},
+  statComparison(id){
+    const a=statsOf([]),b=statsOf([id]);
+    const labels={atk:'攻击加成',crit:'暴击率',def:'减伤',hp:'生命上限',speed:'移速加成',swap:'换人冷却',cd:'冷却缩减',gold:'金币加成'};
+    const value=(s,k)=>k==='hp'?s.maxHp:k==='swap'?(s.base.swapTime-s.swap)+' 秒':Math.round(s[k]*100)+'%';
+    return Object.keys(ITEM(id).stat||{}).map(k=>labels[k]+' '+value(a,k)+' → '+value(b,k)).join('　');
+  },
   groups:[['冲刺',['phoenix','knifeboot','snowboot','dragonfang','twinmirror']],['跳起来',['feather','sling','hammer','icespike']],['普攻',['whetstone','candle','icicle','catpaw','ember','galeblade','thunder','frostcore','axe','icebook','chisel','storm','shadow']],['放技能',['tinder','saintpin','watch','meteor','winter']],['换人',['frostring','jack','whistle','snowcloud']],['打倒敌人',['lava','soul','fang','soulbadge','furnace']],['受伤',['frostmail','thorn','guard','mask','stoneboot','bandage','angel']],['跟着你走',['lantern','egg']]],
   phoenix:{how:'在地上冲刺穿过敌人，看身后的火烧他们。空中冲刺没有火',foes:[[26],[44],[62]],do:[[.5,'dash']]},
   knifeboot:{how:'冲刺，三把刀各找一个敌人扎上去',foes:[[90],[125],[160]],do:[[.5,'dash']]},
@@ -50,8 +57,32 @@ const BENCH={
   egg:{how:'站着就行，小火龙自己会喷火',foes:[[80],[115]],do:[]},
   // ---- the other things that can be shown by themselves (systems/backstage.js)
   tools:{
+    jawtrap:{how:'放下猎齿夹，后退引敌踩中',hurts:true,get foes(){return [[94,FOE('goblin').hp]]},do:[[.35,'tool'],[.58,'left',.42]]},
+    websac:{how:'看蛛网展开后，范围内的小怪停在原地',foes:[[32],[57],[81]],do:[[.5,'tool']]},
+    aegis:{how:'等哥布林挥斧，护盾自动挡住第一击',hurts:true,foes:[[23]],do:[[.18,'tool']]},
+    tempest:{how:'击倒史莱姆后，剩余落雷会转向哥布林',get foes(){return [[30,FOE('slime').hp,'slime'],[99,FOE('goblin').hp]]},do:[[.5,'tool']]},
+    chalice:{how:'半血起手，观察普攻吸血和 15 点上限',life:.5,foes:[[18],[30],[42]],do:[[.5,'tool'],[.85,'attack',2.5]]},
+    javelin:{how:'短矛贯穿三名敌人',foes:[[30],[78],[125]],do:[[.5,'tool']]},
+    spring:{how:'腾空时也能再次起跳',foes:[[-26],[22]],do:[[.5,'tool']]},
+    pepper:{how:'观察敌人的攻击被打断',hurts:true,foes:[[38],[57]],do:[[.56,'tool']]},
+    buckler:{how:'箭飞到面前时挥盾击碎。可切换试玩，用圆盾挡箭或碎石。',hurts:true,
+      room:'rest',startX:110,foes:[[142,0,'skar']],
+      practice:{room:'rest',startX:110,get foes(){return [[124,FOE('skar').hp,'skar'],[178,FOE('slinger').hp,'slinger']]}},
+      do:[[0,'tool',0,()=>W.shots.some(s=>s.team==='foe'&&s.vx<0&&s.x>P.x&&s.x-P.x<TOOL('buckler').r+22)]]},
+    oil:{how:'火焰留在原地，离开后仍可造成伤害',foes:[[19],[48],[64]],do:[[.4,'tool'],[.85,'left',.4]]},
+    hook:{how:'拉近后接一套普攻',hurts:true,foes:[[119,0,'skar']],do:[[.5,'tool'],[1.05,'attack',1.1]]},
+    glacier:{how:'冰晶将小怪挑起，落地时冻结。首领不会被击飞。',room:'rest',startX:122,foes:[[25],[59],[96]],do:[[.5,'tool']]},
+    swords:{how:'飞剑绕身护卫，来回穿过敌阵可反复切割',room:'rest',startX:112,foes:[[52],[86],[123]],do:[[.4,'tool'],[1.25,'right',1.48],[3,'left',1.38]]},
+    mist:{how:'穿过敌人，落在他们身后',foes:[[26],[49],[75]],do:[[.5,'tool']]},
+    sun:{room:'rest',startX:124,how:'圣印留在原地，目标倒下后自动转火',foes:[[62,45],[100,45],[143]],do:[[.5,'tool']]},
+    horn:{room:'rest',startX:104,how:'每名骑兵都能穿过整排敌人',foes:[[44],[98],[151],[211]],do:[[.45,'tool']]},
+    totem:{room:'rest',startX:170,how:'离开图腾后，它仍会自动攻击',foes:[[56,30],[-90],[115]],do:[[.4,'tool'],[.8,'left',.5]]},
+    abyss:{room:'rest',startX:138,how:'黑洞聚怪时可以继续追击',foes:[[-17],[75],[101],[116]],do:[[.45,'tool']]},
+    shade:{room:'rest',startX:156,how:'观察普攻后紧随而来的紫色追击',foes:[[20],[31]],do:[[.4,'tool'],[.8,'attack',1.25],[2.25,'right',.48],[2.8,'attack',2]]},
+    gauntlet:{room:'rest',startX:148,how:'金色落点锁定后，石拳从上方砸下，震飞周围小怪',foes:[[25],[42],[60]],do:[[.5,'tool']]},
+    starfall:{room:'rest',startX:156,how:'落点锁定后，陨石砸中一整群小怪',foes:[[32],[52],[73]],do:[[.5,'tool']]},
     bomb:{how:'往前扔，看它炸翻一片',foes:[[52],[68],[84]],do:[[.5,'tool']]},gust:{how:'看小怪被卷上天，最后甩出去',foes:[[34],[52],[70]],do:[[.5,'tool']]},scroll:{how:'火焰贴着地面一路烧过去',foes:[[34],[62],[90]],do:[[.5,'tool']]},
-    frost:{how:'身边的敌人都会冻住',foes:[[-40],[30],[56]],do:[[.5,'tool']]},drum:{how:'先震开敌人，再看打出来的数字变大',foes:[[24],[34],[-30]],do:[[.5,'tool'],[1.5,'attack',2]]},clock:{how:'先放两个技能，用了沙漏图标马上又亮了',team:['sw','soldier'],foes:[[40]],do:[[.5,'skill1'],[2,'skill2'],[4,'tool']]}},
+    frost:{how:'身边的敌人都会冻住',foes:[[-40],[30],[56]],do:[[.5,'tool']]},drum:{how:'鼓声震退敌人，赤金火光持续期间飞剑也能获得增伤',room:'rest',startX:177,foes:[[24],[48],[-35]],do:[[.5,'tool'],[1,'skill1',.85],[3.15,'skill1']]},clock:{how:'先放两个技能，用了沙漏图标马上又亮了',team:['sw','soldier'],foes:[[40]],do:[[.5,'skill1'],[2,'skill2'],[4,'tool']]}},
   // [action, label, second phase]. "turn" starts on the last hit of phase one.
   moves:{
     wking:[0,1].flatMap(p=>[['cut','三连斩'],['leap','扑杀'],['rush',p?'三连疾斩':'疾斩'],['moon','月牙刀气'],['pack','狼群过境']].map(m=>[...m,p])).concat([['turn','月下变身']]),
@@ -110,22 +141,22 @@ const BENCH={
     arcs:'低斧气跳过，高斧气留在地面。演示从狂暴开始。'
   },
   /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives, what he leaves. What can be drawn back is shown right back, until a moment after the blade has lit up */
-  archer(part,manual){
+  archerSlots:[0,1,3],
+  archer(part){
     const team=['archer','sw'],foes=[[73],[102],[131]];
-    if(manual)return {team,foes,loadout:manual,do:[]};
-    const loadout=[0,typeof part==='number'&&part?part:3];
-    if(part==='combo')return {team,foes,loadout,do:[[.4,'attack',.76]]};
+    const loadout=part===2?[0,1,2]:this.archerSlots;
     if(part==='swap'||part==='leave')return {team:part==='swap'?[...team].reverse():team,
       foes:[[49],[79],[107]],loadout,do:[[.4,'swap']]};
-    const actions=[
-      [[.35,'skill2'],[2.95,'skill1']],
-      [[.4,'skill2']],
-      [[.4,'skill2',1.08]],
-      [[.35,'skill2']]
-    ];
-    return {team,foes:foes,loadout,do:actions[part]};
+    const actions={
+      practice:[],combo:[[.4,'attack',.9]],
+      0:[[.35,'skill3'],[2.95,'skill1']],
+      1:[[.4,'skill2']],
+      2:[[.4,'skill3',1.08]],
+      3:[[.35,'skill3']]
+    };
+    return {team,foes,loadout,do:actions[part]};
   },
-  part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
+  part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='practice')return{team:[id,other],foes:[[32],[62],[92]],do:[]};if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
     const s=SP(id).skills[part],a='skill'+(part+1),drawn=s.hold!==undefined;return{team:[id,other],foes:s.icon==='whirl'?[[-43],[24],[61]]:drawn?s.recall?[[38],[66],[128]]:[[34],[52],[76]]:[[s.reach||30]],do:drawn||s.loop?[[.5,a,(s.full??s.most)+.45],...(s.recall?[[3.1,a]]:[])]:[[.5,a],...(s.chain||[]).map((_,i)=>[1.05+i*.5,a])]}},
   /** puts him on level ground with these people round him */
   set(foes,o={}){const flat=x=>{const y=W.groundAt(x-45);for(let i=-45;i<=130;i+=5)if(W.groundAt(x+i)!==y)return false;return true},open=x=>!W.plats.some(p=>p.x<x+70&&p.x+p.w>x-30),L=[...Array(80)].map((_,i)=>55+i*5).filter(x=>x<W.w-140&&flat(x)),x=o.startX||L.find(open)||L[0]||130;endAct();

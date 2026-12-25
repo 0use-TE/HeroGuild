@@ -15,7 +15,7 @@ const Bind={first:JSON.parse(JSON.stringify(KEYS)),
   set(a,i,c){if(!c)return '认不出这个键，换一个';if(this.taken(c))return '这个键留给浏览器用，换一个';const L=KEYS[a].slice(0,2),old=L[i],same=L.indexOf(c);if(same===i)return '';if(same>=0){L[same]=old;L[i]=c;if(!old)return '这个键已经是它的了';KEYS[a]=L;return this.keep()}
     const O=Object.keys(KEYS).filter(b=>b!==a&&!this.share(a,b)&&KEYS[b].includes(c));free=b=>old&&!KEYS[b].includes(old)&&!Object.keys(KEYS).some(d=>d!==a&&d!==b&&!this.share(b,d)&&KEYS[d].includes(old));for(const b of O)if(!free(b)&&KEYS[b].length<2)return `「${this.ROWS.find(r=>r[0]===b)[1]}」只剩这个键了，先给它换一个`;
     for(const b of O)KEYS[b]=free(b)?KEYS[b].map(k=>k===c?old:k):KEYS[b].filter(k=>k!==c);L[Math.min(i,L.length)]=c;KEYS[a]=L;return this.keep()},
-  ROWS:[['left','向左'],['right','向右'],['up','向上'],['down','向下'],['jump','跳跃'],['dash','冲刺'],['attack','攻击'],['pause','暂停'],['skill1','技能 1'],['skill2','技能 2'],['skill3','技能 3'],['swap','换英灵'],['tool','道具'],['use','互动'],['alt','打碎']],
+  ROWS:[['left','向左'],['right','向右'],['up','向上'],['down','向下'],['jump','跳跃'],['dash','冲刺'],['attack','攻击'],['pause','暂停'],['skill1','技能 1'],['skill2','技能 2'],['skill3','技能 3'],['swap','换英灵'],['tool','道具'],['use','互动'],['alt','分解']],
   keep(){const o={};for(const a in KEYS)if(KEYS[a].join()!==this.first[a].join())o[a]=[...KEYS[a]];Opt.put('keys',o);return ''},
   reset(){Opt.put('keys',{})},
   /** from the settings into the game */
@@ -28,13 +28,17 @@ const Input={
   held:a=>!!held[a],
   /** true once per press; stays available for `keep` seconds so early presses still count */
   hit(a,keep=.12){if(edge[a]!==undefined&&edge[a]<=keep){delete edge[a];return true}return false},
+  playerPress(a){
+    if(Studio.on&&!Back.on&&!UI.modal&&a!=='pause')Studio.takeControl();
+    this.press(a)
+  },
   press(a){edge[a]=0;held[a]=true},release(a){held[a]=false},clear(){for(const k in edge)delete edge[k];for(const k in held)held[k]=false;down.clear()},
   step(dt){for(const k in edge)if((edge[k]+=dt)>.3)delete edge[k];this.pad()},
   pad(){const p=navigator.getGamepads&&[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p){for(const a in padWas)if(padWas[a]){padWas[a]=false;SkipHold.release('pad:'+a);this.release(a)}return}for(const a in PAD){let on=PAD[a].some(b=>p.buttons[b]&&p.buttons[b].pressed);if(a==='left')on=on||p.axes[0]<-.4;if(a==='right')on=on||p.axes[0]>.4;if(a==='down')on=on||p.axes[1]>(View.on?.35:.6);if(a==='up')on=on||p.axes[1]<-.35;
-    if(on&&!padWas[a]){if(!SkipHold.press('pad:'+a))this.press(a);Game.padUsed=true}else if(!on&&padWas[a]){SkipHold.release('pad:'+a);this.release(a)}padWas[a]=on}}};
+    if(on&&!padWas[a]){if(!SkipHold.press('pad:'+a))this.playerPress(a);Game.padUsed=true}else if(!on&&padWas[a]){SkipHold.release('pad:'+a);this.release(a)}padWas[a]=on}}};
 /** on an open floor W walks away from the lens, and only the space bar jumps */
 const actionOf=c=>c[0]==='@'?c.slice(1):View.on&&KEYS.up.includes(c)?'up':Object.keys(KEYS).find(a=>KEYS[a].includes(c));
-const keyDown=c=>{const a=actionOf(c);if(!a)return false;if(!down.has(c)){down.add(c);Input.press(a)}return true},keyUp=c=>{down.delete(c);const a=actionOf(c);if(a&&!pressed(a))Input.release(a)};
+const keyDown=c=>{const a=actionOf(c);if(!a)return false;if(!down.has(c)){down.add(c);Input.playerPress(a)}return true},keyUp=c=>{down.delete(c);const a=actionOf(c);if(a&&!pressed(a))Input.release(a)};
 /** some keyboards, input methods and remote desktops send a key without saying which one it is: `code` is empty, for the right Shift above all (the left one always has its name). Then it is worked out from what else is known, once, before anybody asks */
 const nameless=e=>{if(e.code&&e.code!=='Unidentified')return;const k=e.key||'',n=e.keyCode,c=k==='Shift'||n===16?'ShiftRight':n>=65&&n<=90?'Key'+String.fromCharCode(n):n>=48&&n<=57?'Digit'+(n-48):n>=96&&n<=105?'Numpad'+(n-96):k===' '||n===32?'Space':/^(Arrow\w+|Enter|Escape|Backspace|Home|End|PageUp|PageDown|Insert|Delete)$/.test(k)?k:'';Object.defineProperty(e,'code',{value:c})};
 addEventListener('keydown',nameless,true);addEventListener('keyup',nameless,true);
@@ -52,6 +56,8 @@ const SkipHold={
     const target=this.scene();
     if(!target)return false;
     if(target!==this.target)this.reset();
+    // Boss entrances consume one fresh press. Other films still require a hold.
+    if(target===Entry.q){Entry.end();return true}
     this.target=target;
     if(!this.starts.has(id))this.starts.set(id,performance.now());
     this.update();
@@ -77,7 +83,6 @@ const SkipHold={
     this.reset();
     if(target===Opening)Opening.dash();
     else if(target===Finale)Finale.close();
-    else if(target===Entry.q)Entry.end();
     else CourtShift.skip();
   }
 };

@@ -3,6 +3,18 @@
 const NEAR={swing:.07,hit:.06,slash:.05,jump:.05,land:.07,dash:.05,blip:.12,move:.06,splat:.07,coin:.04,bow:.05,puff:.08,goblin:.1,leap:.08,hurt:.05};   // how much the pitch may wander, so repeats never sound copied
 const DUCK={big:[.35,1.1],boom:[.6,.5],roar:[.5,1.2],parry:[.5,.5],hurt:[.6,.35],glass:[.65,.5],title:[.85,.5],die:[.0,5],win:[.3,3.2],clear:[.55,1.3],badge:[.5,1.4]};      // how far the music steps back, and for how long
 for(const n in AUDIO.at.sfx)FX[n]=(w,v=1)=>{const b=Sound.buf.sfx;if(!b||!bus)return;const[a,d]=AUDIO.at.sfx[n],s=ac.createBufferSource(),e=ac.createGain(),q=NEAR[n]||0;s.buffer=b;s.playbackRate.value=1+(Math.random()*2-1)*q;e.gain.value=v*Sound.sv*(1-Math.random()*q*2);s.connect(e);e.connect(bus);s.start(w,a+Sound.late,d);const k=DUCK[n];if(k)Sound.duck(w,...k)};
+// A short mallet strike with the lower resonance of the drum head.
+FX.warDrum=w=>{
+  const body=(start,gain)=>{
+    const o=ac.createOscillator(),v=ac.createGain();
+    o.frequency.setValueAtTime(170,start);o.frequency.exponentialRampToValueAtTime(66,start+.055);
+    o.frequency.exponentialRampToValueAtTime(48,start+.42);
+    v.gain.setValueAtTime(.0001,start);v.gain.linearRampToValueAtTime(gain*Sound.sv,start+.005);
+    v.gain.exponentialRampToValueAtTime(.0001,start+.52);
+    o.connect(v);v.connect(bus);o.start(start);o.stop(start+.53);
+  };
+  body(w,.68);body(w+.14,.29);FX.hit(w,.38);Sound.duck(w,.6,.45)
+};
 const LAYER={field:'field2',boss:'boss2'},ALIAS={calm:'town'},SOLO={field:1.7,title:1.35};   // SOLO: how loud the first layer is while it plays alone
 const Sound={sv:1,song:null,buf:{},late:0,now:null,level:0,muff:0,
   start(){audioOn();if(!ac)return;if(ac.state==='suspended')ac.resume();

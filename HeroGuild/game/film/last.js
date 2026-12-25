@@ -25,20 +25,21 @@ function mineEnd(t){
     const alpha=1-ease(at(t,1.6,2.55));
     g.globalAlpha=alpha;
     shadow(kx,G,14);
-    beast('gking_death',Math.floor(3*fall),kx,G+1,king.flip);
+    const sheet='gking2_death';
+    beast(sheet,Math.floor(3*fall),kx,G-lift(sheet),king.flip);
     g.globalAlpha=1;
     if(t>1.55)for(let i=0;i<32;i++){
       const u=at(t,1.55+hash(i)*.45,2.52);
-      if(u>0&&u<1)rect(i%2?'#ffd296':'#ab7d63',kx-19+hash(i+9)*33,G-u*33,1,2)
+      if(u>0&&u<1)rect(i%2?'#ebcaff':'#a35de2',kx-19+hash(i+9)*33,G-u*33,1,2)
     }
   }
-  const crownSide=king.x>W.w/2?-1:1;
-  if(t<3.6){
-    const u=at(t,.58,1.1),x=kx+crownSide*(9+22*u),y=G-25*(1-u)-17*Math.sin(u*Math.PI);
-    g.globalAlpha=1-at(t,2.7,3.6);crownIt(x,y,t+.3);g.globalAlpha=1;
+  const crownSide=king.x>W.w/2?-1:1,detach=lerp(.14,.85,2/3);
+  if(t>=detach&&t<3.6){
+    const u=at(t,detach,1.1),x=kx+lerp(king.flip?-9:9,crownSide*31,u),y=G-25*(1-u)-17*Math.sin(u*Math.PI);
+    g.globalAlpha=1-at(t,2.7,3.6);crownIt(x,y,t+.3,true);g.globalAlpha=1;
     if(!crack)rect('#ba58f8',x-1,y-5,3,3)
   }
-  sparks(t,1.1,kx+crownSide*31,G-6,32,82,['#ffdd88','#e1ad55','#f5efff'],.87,185,2);
+  sparks(t,1.1,kx+crownSide*31,G-6,32,82,['#e5bcff','#ad62e8','#f5efff'],.87,185,2);
   if(t>=1.1&&t<3.95){
     const path=v=>{
       const u=ease(at(v,1.1,3.55));
@@ -72,7 +73,16 @@ function mineEnd(t){
 const tile=(k,x,y=0)=>{const i=IMG[k],w=i.width;for(let X=-(((Math.round(x)%w)+w)%w);X<320;X+=w)g.drawImage(i,X,y)};
 const beast=(k,f,x,y,flip)=>{g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(IMG[k],f*200,0,200,200,-100,-112,200,200);g.restore()};
 /** the crown lies on the ground, splits, and the stone comes out of it: black, then clear */
-function crownIt(x,y,t){const o=ease(at(t,1.4,2)),d=Math.round(o*5);for(const s of[-1,1]){g.save();g.translate(Math.round(x+s*d),Math.round(y+(o>0?1:0)));if(s>0)g.scale(-1,1);rect('#1a0c10',-9,-9,10,10);rect('#c8923c',-8,-4,8,4);rect('#f0c860',-8,-4,8,1);for(const[a,h]of[[-8,4],[-4,3],[-1,4]])rect('#f0c860',a,-4-h,2,h);rect('#7a4c24',-8,-1,8,1);g.restore()}}
+function crownIt(x,y,t,cursed=false){
+  const o=ease(at(t,1.4,2)),d=Math.round(o*5);
+  const [base,light,shade]=cursed?['#9753db','#e3c5ff','#55258c']:['#c8923c','#f0c860','#7a4c24'];
+  for(const s of[-1,1]){
+    g.save();g.translate(Math.round(x+s*d),Math.round(y+(o>0?1:0)));if(s>0)g.scale(-1,1);
+    rect('#1a0c10',-9,-9,10,10);rect(base,-8,-4,8,4);rect(light,-8,-4,8,1);
+    for(const[a,h]of[[-8,4],[-4,3],[-1,4]])rect(light,a,-4-h,2,h);
+    rect(shade,-8,-1,8,1);g.restore()
+  }
+}
 function last5(t,lit=2){full('#05030a');const k=at(t,.2,1.2);for(let i=0;i<8;i++){const on=i<lit,x=110+i*14.5,y=78;g.globalAlpha=k;if(on)stone(x,y,t+i,6);else g.drawImage(tinted('stone','#2c2440'),Math.round(x-3),y-4);g.globalAlpha=1}const w=Math.round(100*ease(k));rect('#7a4c24',160-w,96,w*2,1);rect('#e6bf5c',160-w,97,w*2,1);rect('#7a4c24',160-w,98,w*2,1)}
 const LASTS=[[0,5.65,mineEnd]];
 function paintLast(t,L=LASTS){t=clamp(t,0,L.at(-1)[1]-.001);const s=L.find(q=>t>=q[0]&&t<q[1]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;full('#05030a');s[2](t-s[0]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1}

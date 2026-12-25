@@ -21,7 +21,7 @@ function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=fal
   if(!dot){const E=hitPower(e,by,dir);crit=E[1];dmg*=rnd(.94,1.06)*E[0];if(fire)e.burn=Math.max(e.burn||0,BASE_BURN.seconds*(by==='combo'?Math.max(1,ST.count('ember')):1));if(e.freeze>0&&ST.has('icebook')){e.freeze=0;dmg+=20*ST.count('icebook');shard=true;spark(e.x,e.y-10,24,['#ffffff','#e4f8ff','#7cc4f0'],150,.45,240,2);Sound.fx('glass')}
     if(open)dmg*=1.35;else if(iron&&!brk)dmg*=.4;
     if(e.d.boss&&!open)e.guard=(e.guard||0)+(brk||(by==='skill'?4:by==='combo'?1.5:.8));}
-  const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;Game.stat.dmg+=had-Math.max(0,e.hp);if(e.d.dummy){
+  const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;if(!dot&&by==='combo')Arsenal.echo(e,dmg);if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;Game.stat.dmg+=had-Math.max(0,e.hp);if(!dot&&by!=='left'&&!e.d.dummy)Tools.leech(had-Math.max(0,e.hp));if(e.d.dummy){
     e.hp=e.max;kb=0;
     if(!dot&&!e.act){e.swayUntil=W.t+.21;e.swayDir=-dir}
   }
@@ -181,11 +181,18 @@ const Crown={
 function stepFoes(dt){sweep('foes',e=>{e.anim+=dt;e.flash-=dt;e.cd-=dt;if(e.specialCd>0)e.specialCd-=dt;e.born+=dt;e.warn=(e.warn||0)-dt;e.freeze-=dt;e.poise=(e.poise||0)-dt;e.held=(e.held||0)-dt;e.down=(e.down||0)-dt;if(e.freeze<=0)e.broken=(e.broken||0)-dt;
     if(e.hp<=0){e.dead+=dt;if(flies(e))moveBody(e,dt);else moveBody(e,dt);return e.dead<(e.d.boss?2.2:.9)}
     if(e.burn>0){const b=e.burn;e.burn-=dt;if(Math.ceil(b*BASE_BURN.rate)!==Math.ceil(e.burn*BASE_BURN.rate)){hurtFoe(e,BASE_BURN.dmg*Math.max(1,ST.count('furnace')),{dot:true});if(e.hp<=0)return true}if(Math.random()<.15)spark(e.x+rnd(-6,6),e.y-12,1,Fire.COL,20,.4,-80)}
-    if(e.freeze>0&&!e.d.boss){e.vx=0;if(!flies(e))moveBody(e,dt);return true}const k=e.freeze>0?dt*.5:dt;
+    if(e.web>0)e.web-=dt;
+    if((e.freeze>0||e.web>0)&&!e.d.boss){e.vx=0;if(!flies(e))moveBody(e,dt);return true}const k=e.freeze>0||e.web>0?dt*.5:dt;
     if(e.fall)(e.id==='gking'?CourtShift:Crown).step(e,dt);else if(e.flee){e.vx=sign(e.x-P.x)*95;e.dir=sign(e.vx);if(e.x<14||e.x>W.w-14)return false}else if(e.d.boss){if(e.broken>0){e.vx=0;e.pose=IMG[e.id+'_hurt']?[skin(e)+'_hurt',e.brokenMax-e.broken<.25?1:2]:[e.id+'_jump',6]}else if(e.born>1.1&&!P.dead&&!Studio.still)BRAIN[e.d.brain](e,k);else{e.vx=0;e.pose=[skin(e)+'_idle',(W.t*7|0)%6]}}
     else if(e.air){e.stun-=dt;e.vx=e.air.vx;Feel.fly(e)}else if(e.stun>0){e.stun-=dt;e.vx=0}else if(e.act){e.vx=0;stepAttack(e,k)}else if(Studio.still)e.vx=0;else if(e.demoMove)Studio.rehearse(e);else if(e.born>.45&&!Troop.start(e))BRAIN[e.d.brain](e,k);
     const v=e.vx;if(e.kick){e.vx+=e.kick.vx;if((e.kick.t-=dt)<=0)e.kick=null}
-    if(flies(e)){e.x=clamp(e.x+e.vx*dt,8,W.w-8);e.y=clamp(e.y+e.vy*dt,24,W.groundAt(e.x));if(e.stun>0||e.act&&!e.act.dive)e.vy*=.94}else moveBody(e,dt);const w=e.wall;e.vx=v;e.wall=w;return true});Feel.apart(dt)}
+    if(flies(e)){e.x=clamp(e.x+e.vx*dt,8,W.w-8);e.y=clamp(e.y+e.vy*dt,24,W.groundAt(e.x));if(e.stun>0||e.act&&!e.act.dive)e.vy*=.94}else moveBody(e,dt);
+    if(e.freezeOnLanding&&e.on){
+      e.air=null;e.vx=0;e.stun=0;
+      chill(e,e.freezeOnLanding);e.freezeOnLanding=0;
+      spark(e.x,e.y-2,8,Glacier.colors,65,.24,150)
+    }
+    const w=e.wall;e.vx=e.freeze>0?0:v;e.wall=w;return true});Feel.apart(dt)}
 function drawFoe(e){const s=e.bare?'skel':e.d.sheet;drawAim(e);Troop.cue(e);if(e.id==='gking')Royal.draw(e);let k=s+'_idle',f=(e.anim*7|0)%frames(s+'_idle'),alpha=1;
   if(e.hp<=0){k=(e.d.boss?skin(e):s)+'_death';f=Math.min(e.d.falls?frames(k)-1:3,e.dead*(e.d.falls||(e.d.boss?2.4:7))|0);alpha=clamp((e.d.boss?2.2:.9)*2-e.dead*2,0,1)}
   else if(e.d.boss){if(e.pose)[k,f]=e.pose}else if(e.act?.special==='jump'){k='slime_jump';f=Troop.jumpPose(e)}else if(e.act){k=e.act.name;f=e.act.i}else if(e.air){k=s+'_hurt';f=2}else if(e.down>0&&e.stun>.12&&e.d.bony){k='skel_death';if(s==='skar')k='skar_death';f=e.stun>.24?2:1}else if(e.held>0){k='sksh_block';f=1}else if(e.stun>0){k=s+'_hurt';f=2}else if(Math.abs(e.vx)>4||flies(e)){k=s+'_walk';f=(e.anim*9|0)%frames(k)}
@@ -208,6 +215,9 @@ function drawFoe(e){const s=e.bare?'skel':e.d.sheet;drawAim(e);Troop.cue(e);if(e
     sprite(k,f,e.x,e.y-lift(k),{flip:(sway?e.swayDir:e.dir)<0,alpha,over:e.flash>0?.5:0,overColor:'#fff5ca'})
   }else sprite(k,f,e.x+(e.flash>0&&Game.stop>0?(Game.stop*60&1)*2-1:0),e.y-lift(k),{flip:e.dir<0,flash:e.flash>0&&!e.d.boss,alpha,over:e.freeze>0?.55:e.d.boss&&e.flash>0?.2:e.burn>0?.18+.06*Math.sin(W.t*16):0,overColor:e.freeze>0?'#7cc4f0':e.burn>0?'#ff7030':'#ffffff'});
   if(e.court&&e.fury&&e.hp>0)Pit.eyes(e);
+  if(e.web>0&&e.hp>0){
+    for(let i=0;i<4;i++)dotRing(e.x,e.y-3-i*3,9-i,'#d2e3ed',22,.4,i*.24)
+  }
   if(e.act?.dive)BatDive.eyes(e);
   if(e.burn>0&&e.hp>0)Fire.on(e,true);drawCuts(e);
   if(e.warn>0&&e.hp>0){const x=Math.round(e.x),y=Math.round(e.y+e.d.body[1]-(e.d.boss?26:e.d.armor||shield?18:12));g.fillStyle='#14101c';g.fillRect(x-2,y-8,4,11);g.fillStyle='#ff5040';g.fillRect(x-1,y-7,2,6);g.fillRect(x-1,y,2,2)}

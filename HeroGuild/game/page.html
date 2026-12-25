@@ -117,6 +117,69 @@ body.touch #menu .box button:not(.up):not(.tarot):not(.tabs *):not(nav *){line-h
 .touch #toast{bottom:34%}
 @keyframes appear{0%{opacity:0}}
 /*LOOK*/
+#studio,#dev,#dev .card,#dev .card *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#studio ::selection,#dev ::selection{background:#7754aa;color:white}
+#studio .labInfo :is(.gearStats,.demoText,.shown),#dev .card p{cursor:text}
+
+#dev .gearCard{display:flex;flex-direction:column;background:#211c30;min-width:0}
+#dev .gearCard .card{flex:1;align-items:flex-start;line-height:23px}
+#dev .gearCard>div{display:flex;gap:6px;padding:0 14px 12px}
+#dev .gearCard button.go{background:#386548}
+#dev .gearCard button.go:hover{background:#477e5b}
+#studio[data-lab]{container-type:inline-size;padding:10px 12px}
+#studio[data-lab] section{margin:0 0 6px;gap:4px}
+#studio[data-lab] h3{width:auto;margin-right:5px}
+#studio[data-lab] button{padding:4px 8px}
+#studio .labInfo{display:grid;gap:8px;padding:10px;background:#231e34;border-left:3px solid #b8742c;margin-bottom:8px}
+#studio .labInfo .shown{display:flex;align-items:center;gap:10px}
+#studio .labInfo section{margin:0;color:#bfb4d3}
+#studio .labInfo section span{margin-left:4px}
+#studio .gearStats{display:flex;flex-wrap:wrap;gap:2px 16px;color:#ffd878}
+#studio .gearStats span:first-child{width:100%;color:#f4ecdc}
+#studio .gearStats span:nth-last-child(2){color:#a8e4ff}
+#studio .gearStats span:last-child:not(:first-child){color:#ff9ca7}
+#studio #st_tool_hp{color:#a8f0a0}
+#studio .demoText{color:#f4ecdc}
+#studio .demoText div{color:#bfb4d3}
+#studio .labNav>b{color:#ffd878;margin:0 auto}
+#studio[data-lab] .moveLine{margin:0;grid-template-columns:66px 1fr;align-items:center}
+#studio[data-lab] .moveLine>span{color:#ffd878}
+#studio[data-lab] .foeNav{flex-basis:100%}
+#studio[data-lab] .foeNav button{flex-direction:row;gap:4px}
+#studio .labControls{display:flex;flex-wrap:wrap;column-gap:18px}
+#studio .labControls section{max-width:100%}
+@container(min-width:600px){
+ #studio[data-lab] .foeNav{flex-basis:340px}
+ #studio[data-lab] .moveLine{width:auto;display:flex;gap:6px;margin-right:12px}
+ #studio[data-lab] .moveLine>span{white-space:nowrap}
+ #studio[data-lab] .moveLine>div{min-width:0}
+
+ #studio .labInfo{grid-template-columns:200px 1fr;align-items:center}
+ #studio .labInfo section{grid-column:1/-1}
+ #studio .labNav button:nth-child(3){margin-left:auto}
+ #studio[data-lab] .num b{display:inline;margin-left:8px}
+ #studio[data-lab] .num div{padding:4px;text-align:center}
+}
+
+#dev .heroes{max-width:1160px;width:100%;margin:0 auto;box-sizing:border-box}
+#dev .heroGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
+#dev .card.heroCard{flex-direction:column;align-items:stretch;padding:18px;gap:16px;border:2px solid #39304e}
+#dev .heroCard:hover,#dev .heroCard:focus-visible{border-color:#ffd878}
+#dev :is(.heroProfile,.heroIcons,.heroHead,.heroNav){display:flex;align-items:center;gap:12px}
+#dev .heroProfile img{width:72px;height:72px;image-rendering:pixelated}
+#dev :is(.heroProfile,.heroHead) b{color:#ffd878;font-size:20px;margin-right:12px}
+#dev .heroProfile b{display:block;margin-bottom:6px}
+#dev .heroIcons{margin-top:auto;padding-top:12px;border-top:2px solid #39304e;gap:8px}
+#dev .heroIcons .px{width:32px;height:32px}
+#dev .heroIcons u,#dev .heroHead button{margin-left:auto;flex:none}
+#dev .heroNav{margin:16px 0;gap:6px;flex-wrap:wrap;justify-content:space-between}
+#dev .heroNav button{min-height:38px}
+#dev .heroNav .go{margin-right:auto}
+#dev .heroHead{margin:12px 0;border-top:2px solid #372e48;padding-top:14px;line-height:26px}
+@media(max-width:480px){#dev_main.heroes{padding:4px 10px 16px}#dev .heroNav button{padding:4px 6px}#dev .heroHead{flex-wrap:wrap}#dev .heroHead div{flex:1}}
+#dev .cards.heroSkills{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+#dev .heroSkills .card{align-items:flex-start;padding:18px 14px}
+#dev .heroSkills p{margin:8px 0}
 </style></head><body><!--LOAD--><main id="stage"><canvas id="view" width="320" height="180" role="img" aria-label="游戏画面"></canvas>
 <div id="pain"></div><div id="hud" hidden><div id="path"></div><div id="lesson"></div><div id="boss" hidden><div id="bossbg"></div><div id="bosstrail"></div><div id="bossfill"></div><div id="bossname"></div></div>
 <div id="plate"><div id="who"><img id="face1" alt=""></div><div id="second"><img id="face2" alt=""><div id="swapcd"></div><kbd>Q</kbd></div><div id="hpbar"><div id="hptrail"></div><div id="hpfill"></div><div id="hpnum"></div></div><div id="dash"></div><div id="skills"></div><div id="pot"></div></div>
