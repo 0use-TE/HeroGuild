@@ -235,20 +235,27 @@ function scene6(t){
   // hero
   let x=lerp(46,HX,at(t,.3,2.5)),k=t<2.5?'sw_walk':'sw_idle',f=loop(t,t<2.5?8:6);
   if(t>2.9&&t<4.5)x-=Math.round(at(t,2.9,3.3)*6);if(t>=4.5)x=HX-6;if(t>11){x+=(t-11)*30;k='sw_walk';f=loop(t,8)}
-  const gh=at(t,4.9,5.7),mg=ease(at(t,7.2,7.7));
-  if(gh>0&&mg<1){const X=lerp(HX-28,x,mg);for(let i=0;i<14;i++){const u=(t*.7+i/14)%1;rect('#8fd0ff',HX-28+Math.sin(i*7)*10,G-u*38,1,2)}glow(X,G-10,16,'90,170,255',.16);who('soldier_idle',loop(t,6,130),X,G-3+Math.sin(t*3)*1.5,{c:'#8fd0ff',over:.62,a:.86*gh*(1-mg*.5)})}
+  // The first stone answers the recruit. Light follows the blade, then breaks into sparks.
+  if(t>4.4&&t<7.7){
+    const lift=out(at(t,4.4,5.15)),draw=ease(at(t,6.7,7.7)),
+      sx=x+5+draw*9,sy=G-16-16*lift+Math.sin(t*4)+25*draw;
+    for(let j=0;j<14;j++){
+      const a=j*2.4+t*2.7,r=(9+j%5)*lift*(1-draw);
+      rect(j%3?'#8fd0ff':'#fff',sx+Math.cos(a)*r,sy+Math.sin(a)*r,1,j%3?1:2)
+    }
+    stone(sx,sy,t,7+lift*4+draw*4);
+  }
   if(t>7.7&&t<CUT)for(let i=0;i<22;i++){const u=(t*1.8+hash(i))%1;rect(i%3?'#54a5f4':'#e8f8ff',x-10+hash(i*5)*20,G-u*36,1,2+i%3)}
   if(t>=8.55&&t<CUT){k='sw_whirl';f=clamp(Math.floor((t-8.55)*1000/150),0,3)}
   else if(t>=CUT&&t<CUT+1.35){k='sw_whirl';const ms=[70,55,55,55,55,60,60,70,170,70,120,130,140];let u=(t-CUT)*1000;f=0;while(f<12&&u>=ms[f])u-=ms[f++];f+=4}
   if(!EMPTY)who(k,f,x,G);
-  if(t>4.4&&t<7.7)stone(x,G-25-out(at(t,4.4,4.9))*4,t,9+Math.sin(t*4)*1.5);
-  sparks(t,7.7,x,G-12,34,95,['#fff','#add8ef','#54a5f4'],.8,0,6);sparks(t,CUT,HX+26,G-20,60,150,['#fff','#ffd98a','#add8ef','#ef8a3c'],.9,170,7);
+  sparks(t,7.7,x+14,G-7,34,95,['#fff','#add8ef','#54a5f4'],.8,0,6);sparks(t,CUT,HX+26,G-20,60,150,['#fff','#ffd98a','#add8ef','#ef8a3c'],.9,170,7);
   if(t>=CUT&&t<CUT+.16){for(const[a,w]of[[-.32,4],[.2,2]]){g.save();g.translate(HX+34,G-22);g.rotate(a);rect('#fff',-280,-w/2,560,w);rect('#add8ef',-280,w/2,560,1);g.restore()}}
   g.restore();flash(t,CUT,.3,'255,255,255',.9);fade(1-at(t,0,.5));
 }
 const SCENES=[[0,14,24,scene1],[14,33,14,scene2],[33,40,22,scene3],[40,54,12,scene4],[54,71,14,scene5],[71,88,14,scene6]];                  // from, to, OY
 const END=88;
 // close-ups: the camera cuts in to twice the size. [from, to, centre x, centre y, drift x]
-const CLOSE=[[3.4,4.8,66,104,14],[21.1,23.45,104,98,4],[26.3,28.15,152,98,-4],[28.15,29.75,92,98,2],[50,53.7,120,100,-8],[56.9,59.35,152,96,6],[64.9,67.45,66,98,4],[67.45,68.95,92,94,0],[68.95,69.6,206,100,-4],[73.6,75.5,180,100,-4],[75.8,78.75,96,100,4]];
+const CLOSE=[[3.4,4.8,66,104,14],[21.1,23.45,104,98,4],[26.3,28.15,152,98,-4],[28.15,29.75,92,98,2],[50,53.7,120,100,-8],[56.9,59.35,152,96,6],[64.9,67.45,66,98,4],[67.45,69.1,206,100,-4],[73.6,75.5,180,100,-4],[75.8,78.75,111,100,4]];
 function paint(t,empty=false){EMPTY=empty;t=clamp(t,0,END-.001);const s=SCENES.find(q=>t>=q[0]&&t<q[1]);g.setTransform(1,0,0,1,40,s[2]);g.globalAlpha=1;full('#05030a');s[3](t-s[0]);const c=CLOSE.find(q=>t>=q[0]&&t<q[1]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
   if(c){const k=at(t,c[0],c[1]);g.drawImage(cv,Math.round(clamp(c[2]+c[4]*k-40,0,160)*2)/2,Math.round(clamp(c[3]+s[2]-49,0,90)),160,90,0,0,320,180)}}

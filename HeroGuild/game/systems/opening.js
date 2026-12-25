@@ -3,24 +3,24 @@ const FILM=(()=>{const reel=document.createElement('canvas'),$=()=>reel;reel.wid
 /*FILM*/
 return{reel,paint,ends:ENDS,cue:cueSound,sound:runSound,lines:LINES,face:FACE,img:IM}})();
 const FILM_CUT=82,FILM_TITLE=82.2,SLAM=1.15,BRIDGE=3.85,DASH=1.25,HIT=.6,STRIKE=BRIDGE+HIT,GAP=170,CLIMB=360+GAP;                         // leave the film just before its own title; the menu lands its logo on the same drum
-const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
+const Opening={mode:'',t:0,line:null,shown:-1,heard:false,shards:[],u:0,
   fit(){const m=UI.zoom,k=m*4/3,c=$('reel');if(c.width!==320*m){c.width=320*m;c.height=180*m}this.k=k},
   // The opening is available from the main menu, including on a fresh save.
   start(){this.menu()},
   seen(){if(Save.data.film)return;Save.data.film=true;Save.write()},
   menu(){this.mode='';$('film').hidden=true;$('hud').hidden=true;UI.title(true)},
-  play(){UI.close();Sound.play(null);Sound.start();this.mode='film';this.t=0;this.age=0;Input.clear();this.line=null;this.heard=false;$('hud').hidden=true;$('film').hidden=false;$('film').className='';$('say').textContent='';this.fit();FILM.cue(0)},
+  play(start=0){UI.close();Sound.play(null);Sound.start();this.mode='film';this.t=start;Input.clear();this.line=null;this.heard=false;$('hud').hidden=true;$('film').hidden=false;$('film').className='';$('say').textContent='';this.fit();FILM.cue(start)},
   // ---- the film
-  film(dt){Input.step(dt);this.t+=dt;this.age+=dt;const on=ac&&ac.state==='running';if(on&&!this.heard)FILM.cue(this.t);this.heard=on;if(on)FILM.sound(this.t);Sound.film(this.t);
-    $('skip').classList.toggle('on',this.age<6);$('unmute').hidden=!!on||Save.data.muted;
-    if(['jump','pause','attack','use'].some(a=>Input.hit(a))&&this.skip())return;if(this.t>=FILM_CUT)return this.bridge();
+  film(dt){Input.step(dt);this.t+=dt;const on=ac&&ac.state==='running';if(on&&!this.heard)FILM.cue(this.t);this.heard=on;if(on)FILM.sound(this.t);Sound.film(this.t);
+    $('unmute').hidden=!!on||Save.data.muted;
+    if(this.t>=FILM_CUT)return this.bridge();
     FILM.paint(this.t);const x=$('reel').getContext('2d');x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(FILM.reel,0,0,240*this.k,135*this.k);this.talk()},
   talk(T=this.t,lines=FILM.lines){const l=lines.find(q=>T>=q[0]&&T<q[1])||null;
     if(l!==this.line){this.line=l;this.shown=-1;const p=l&&l[3],f=$('face');$('talk').className=!l?'':p?'on face':'on';if(p){const[k,x,cx=38,cy=36,im]=FILM.face[p],c=f.getContext('2d');c.clearRect(0,0,24,24);c.drawImage(im?IMG[k]:FILM.img[k],x+cx,cy,24,24,0,0,24,24)}$('name').textContent=l?l[2]:''}
     if(!l)return;const n=Math.min(l[4].length,Math.floor((T-l[0])*20)+1);if(n!==this.shown){if(l[3]&&n%2&&this.heard)Sound.fx('blip');this.shown=n;$('say').textContent=l[4].slice(0,n)}},
   // ---- the film played to its end: one unbroken shot from the town gate, up through the clouds, to the menu above them
   /** nobody stands at the gate: the hero fades, and the star rises from where he stood */
-  bridge(){if(Studio.on)return Back.filmed();this.seen();const c=this.still=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(FILM.reel,0,0);this.mode='bridge';this.rung=0;this.trail=u=>this.star($('reel').getContext('2d'),STRIKE+u,.3,q=>this.light(q),q=>this.height(q),STRIKE);$('film').className='cut bridge';UI.title(true,BRIDGE);$('menu').classList.add('ice');this.climb()},
+  bridge(){if(!Studio.on)this.seen();const c=this.still=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(FILM.reel,0,0);this.mode='bridge';this.rung=0;this.trail=u=>this.star($('reel').getContext('2d'),STRIKE+u,.3,q=>this.light(q),q=>this.height(q),STRIKE);$('film').className='cut bridge';UI.title(true,BRIDGE);$('menu').classList.add('ice');this.climb()},
   /** how far the camera has climbed, 0..CLIMB, `b` seconds after the last blow */
   height(b){const k=clamp((b-.9)/3.2,0,1);return CLIMB*k*k*k*(k*(k*6-15)+10)},
   /** the light of the spirit stone, in screen pixels: out of his hands, ahead of the camera, then into the logo */
@@ -31,7 +31,7 @@ const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
   SLASH:[[-34,82,322,12,.12],[-34,6,322,84,.22],[112,-34,176,128,.32]],CRACK:[[62,-20,44,112],[104,-20,82,112],[214,-20,238,112],[178,-20,200,112]],
   /** give every piece its own picture, bright along the break where there is a letter to break */
   chip(edge){for(const s of this.shards){const c=s.i=document.createElement('canvas'),x=c.getContext('2d');c.width=this.ice.width;c.height=this.ice.height;const way=()=>{x.beginPath();s.p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath()};way();x.save();x.clip();x.drawImage(this.ice,0,0);x.restore();if(edge){x.globalCompositeOperation='source-atop';way();x.strokeStyle='#f2fbff';x.lineWidth=3;x.stroke()}}},
-  hatch(){if(this.mode!=='hatch')return;const u=Title.m-HIT,v=Title.m-SLAM,x=$('reel').getContext('2d'),k=this.k*240/640,z=UI.lz,W=this.ice.width,H=this.ice.height;x.setTransform(k,0,0,k,0,0);x.imageSmoothingEnabled=false;x.globalAlpha=1;x.clearRect(0,0,640,360);if(v>.8)return this.done();
+  hatch(){if(this.mode!=='hatch')return;const u=Title.m-HIT,v=Title.m-SLAM,x=$('reel').getContext('2d'),k=this.k*240/640,z=UI.lz,W=this.ice.width,H=this.ice.height;x.setTransform(k,0,0,k,0,0);x.imageSmoothingEnabled=false;x.globalAlpha=1;x.clearRect(0,0,640,360);if(v>.8)return Studio.on?Back.filmed():this.done();
     this.trail(u);x.save();x.translate(UI.lx,UI.ly);x.scale(z,z);x.translate(-W/2,-H/2);
     while(this.n<3&&u>=this.SLASH[this.n][4]){this.split(this.SLASH[this.n++]);this.chip(true);Sound.fx('slash')}
     if(v>=0&&!this.broke){this.broke=true;$('menu').classList.add('born');for(const c of this.CRACK)this.split(c);this.chip(true);Sound.fx('glass');Sound.fx('boom');
@@ -85,10 +85,8 @@ const Opening={mode:'',t:0,age:0,line:null,shown:-1,heard:false,shards:[],u:0,
   slivers(x,cuts,u){for(const[x0,y0,x1,y1,a]of cuts){const q=u-a;if(q<0||q>.3)continue;const h=clamp(q/.055,0,1),e=clamp(1-(q-.07)/.23,0,1),X=lerp(x0,x1,h),Y=lerp(y0,y1,h),L=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/L,ny=(x1-x0)/L,mx=lerp(x0,X,.62),my=lerp(y0,Y,.62);
       for(const[w,c]of[[7,'rgba(84,165,244,.45)'],[4,'#a8e4ff'],[2.2,'#fff']]){x.fillStyle=c;x.beginPath();x.moveTo(x0,y0);x.lineTo(mx+nx*w*e,my+ny*w*e);x.lineTo(X,Y);x.lineTo(mx-nx*w*e,my-ny*w*e);x.fill()}}},
   done(){this.mode='';$('film').hidden=true;this.still=this.ice=null},
-  // ---- one press of anything leaves the film for the menu; the way there always plays out. The first moment is deaf, so the press that opened the page or the replay does not count
-  skip(){if(this.mode!=='film'||this.age<.35)return false;Sound.start();this.dash();return true},
   get travels(){return this.mode==='bridge'||this.mode==='dash'||this.mode==='hatch'},
-  key(e){if(this.travels&&!/^(F\d+|Shift|Control|Alt|Meta|Tab|CapsLock|Audio|Media)/.test(e.key))return true;if(this.mode!=='film'||/^(F\d+|Shift|Control|Alt|Meta|Tab|CapsLock|Audio|Media)/.test(e.key))return false;if(e.code==='KeyM')Sound.start();else if(!e.repeat)this.skip();return true}};
+  key(e){return this.travels&&!/^(F\d+|Shift|Control|Alt|Meta|Tab|CapsLock|Audio|Media)/.test(e.key)}};
 $('unmute').addEventListener('pointerdown',e=>{e.stopPropagation();Sound.start()});
-$('film').addEventListener('pointerdown',()=>{if(Opening.mode==='film')Opening.skip()});
+
 $('film').addEventListener('contextmenu',e=>e.preventDefault());

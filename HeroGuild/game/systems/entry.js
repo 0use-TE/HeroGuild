@@ -1,4 +1,4 @@
-// A lord's entrance: the picture narrows, the camera goes over to him, he comes down on the floor, strikes his pose, and his name is written beside him. The music waits for the blow. Any fighting key ends it.
+// A lord's entrance: the picture narrows, the camera goes over to him, he comes down on the floor, strikes his pose, and his name is written beside him. The music waits for the blow.
 const Entry={on:false,t:0,e:null,
   /** a lord who is not in this list is only announced, as before. q: where he will stand. at(u,e,q): what he does before the blow, u 0..1; after: frames when it falls; pose: how he stands for his name */
   WAYS:{
@@ -11,7 +11,6 @@ const Entry={on:false,t:0,e:null,
     const n=$('entry');clearTimeout(this.gone);n.hidden=false;n.className='';n.style.setProperty('--c',W0.c);n.querySelector('b').textContent=e.d.name;n.querySelector('p').textContent=title||'';this.step(0);return true},
   ring(e,r1,c,wait=0){const x=e.x,y=e.y+e.d.body[1]*.6;W.zones.push({t:-wait,life:.5,dz:e.dz,ox:x,draw(z){if(z.t<0)return;const u=z.t/.5,r=12+(r1-12)*(1-(1-u)**2);g.globalAlpha=1-u*u;dotRing(x,y,r,c,Math.round(r*1.6),.8);dotRing(x,y,r-3,'#ffffff',Math.round(r*(1-u)*1.6),.8);g.globalAlpha=1}})},
   step(dt){const{e,way,q}=this,t=this.t+=dt,H=way.hit;P.anim+=dt;P.vx=0;e.dir=-1;e.flash-=dt;e.born=0;
-    if(t>.3&&['jump','attack','use','dash','skill1','skill2','skill3'].some(a=>Input.hit(a)))return this.end();
     if(t<H)way.at(t/H,e,q);
     else{if(!this.hit){this.hit=true;e.x=q.x;e.y=q.y;Sound.play('boss',.05);Sound.fx('big');Sound.fx('door');shake(9);Game.stop=.08;for(const s of[-1,1])for(let i=0;i<4;i++)puff(e.x+s*(14+i*11),e.y,3,s);if(way.blow)way.blow(e)}
       const v=t-H;if(v<.5){if(typeof way.after==='function')e.pose=way.after(v);else{const L=way.after[1];e.pose=[way.after[0],L[Math.min(L.length-1,v/.12|0)]]}}

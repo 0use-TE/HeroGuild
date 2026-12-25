@@ -6,10 +6,14 @@ const flies=e=>e.d.brain==='fly'||e.d.brain==='wisp';
 const skin=e=>e.raged?e.id+'2':e.id;
 function spawn(id,x,y,o={}){const d=FOE(id),e={id,d,x,y,vx:0,vy:0,hw:d.boss?22:7,dir:x>P.x?-1:1,on:null,max:d.hp,hp:d.hp,anim:rnd(0,1),act:null,stun:0,flash:0,cd:rnd(.2,.8),born:0,burn:0,freeze:0,think:0,phase:0,...o};
   e.max=e.hp=Balance.hp(d,Balance.current());W.foes.push(e);if(!d.boss){puff(x,y,8);spark(x,y-8,8,['#c8b0ff','#8a70d0'],60,.4)}return e}
+// Remember a shooter beyond sight. This only extends pursuit, never attack range.
+const RANGED_ALERT_SECONDS=5;
+const seesHero=e=>!P.dead&&(Math.abs(P.x-e.x)<e.d.sight||e.alertUntil>W.t);
 const BASE_BURN={seconds:3,rate:2,dmg:2};
 /** by: combo | skill | swap | left. brk: how hard the blow is on armour. fire: sets alight. */
-function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false,pin=0,cast,shieldDamage}={}){
+function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=false,dot=false,pin=0,cast,shieldDamage}={}){
   if(e.hp<=0||e.born<.3&&e.d.boss)return;
+  if(ranged&&!e.d.boss&&!e.d.dummy)e.alertUntil=W.t+RANGED_ALERT_SECONDS;
   // A blocked hit also stops its caller from applying a pin or stun.
   if(Feel.block(e,dir,by,cast,dot,shieldDamage))return false;
   if(e.fall)return;
@@ -24,10 +28,27 @@ function hurtFoe(e,dmg,{kb=0,dir=1,by='',brk=0,fire=false,dot=false,pin=0,cast,s
   const top=e.d.dummy?-34:e.d.body[1];
   e.flash=.08;const big=!dot&&(open||shard||crit);if(by===MARK)tally(e,e.x,e.y+top-10,dmg,open?'#ffd850':'#a8dcff',big?2:1,big?'!':'');else number(e.x,e.y+top-4,dmg+(big?'!':''),dot?'#ffa050':shard?'#a8e8ff':crit?'#ff8c70':open?'#ffd850':iron&&!brk?'#9aa8b8':by==='combo'?'#ffffff':'#a8dcff',big?2:1);if(!dot){spark(e.x-dir*3,e.y+e.d.body[1]/2,5,iron&&!brk?['#c8d4e0','#ffffff']:['#ffffff','#ffe8b0'],110,.25);Sound.fx('hit')}
   if(e.hp>0&&(iron&&brk||e.d.boss&&!open&&(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0]))crack(e);
-  // once his arm is up only a heavy blow stops him, and lighter ones hardly move him; and whoever has been hit twice in a row pulls himself together and strikes back
+  // A close hit interrupts a shooter even after aim lock or between throws.
+  // Projectiles that already left the hand stay in flight.
+  const pressured=!dot&&(e.d.brain==='archer'||e.d.brain==='slinger')&&near(e,44);
+  if(pressured){
+    e.act=null;e.aim=null;e.warn=0;e.combo=0;e.poise=0;
+    const recovery=.6;
+    e.cd=Math.max(e.cd,recovery);
+    // The archer's retreat shot uses its own timer.
+    if(e.d.moves)e.specialCd=Math.max(e.specialCd||0,recovery);
+  }
   // pin: a blow out of a whirl. Whoever is light enough is held in it, however often he has been hit
   if(pin&&!e.d.boss&&!e.d.dummy&&!iron){e.act=null;e.warn=0;e.stun=Math.max(e.stun,pin);e.kick={vx:clamp((P.x+(sign(e.x-P.x)||1)*21-e.x)*6,-70,70),t:.1};if(flies(e))e.vy=clamp((P.y-14-e.y)*4,-60,60)}
-  else if(!e.d.boss&&!dot){const set=e.act&&!e.act.dive&&!e.act.until&&e.act.i>=1&&kb<180;if(!e.d.dummy&&!iron&&!set&&(kb>=180||!(e.poise>0))){e.act=null;e.stun=Math.max(e.stun,.24);if((e.combo=(e.combo||0)+1)>=2){e.combo=0;e.poise=1.3;e.cd=Math.min(e.cd,.1)}}e.kick={vx:dir*kb*(iron||set?.35:1),t:.12};if(flies(e))e.vy=-40}
+  else if(!e.d.boss&&!dot){
+    const set=e.act&&!e.act.dive&&!e.act.until&&e.act.i>=1&&kb<180;
+    if(!e.d.dummy&&!iron&&!set&&(kb>=180||!(e.poise>0))){
+      e.act=null;e.stun=Math.max(e.stun,hitStun);
+      if(!pressured&&(e.combo=(e.combo||0)+1)>=2){e.combo=0;e.poise=1.3;e.cd=Math.min(e.cd,.1)}
+    }
+    e.kick={vx:dir*kb*(iron||set?.35:1),t:.12};
+    if(flies(e))e.vy=-40
+  }
   if(e.hp<=0){if(e.d.rage&&!e.raged)return Crown.fall(e);e.hp=0;e.act=null;e.dead=0;e.vx=0;if(e.burn>0&&ST.has('lava')){Fire.burst(e.x,e.y);Sound.fx('boom');Feel.still=true;for(const f of [...W.foes])if(f!==e&&f.hp>0&&Math.hypot(f.x-e.x,f.y-e.y)<50)hurtFoe(f,14*ST.count('lava'),{kb:120,dir:sign(f.x-e.x),by:'left',fire:true});Feel.still=false}if(ST.has('soul'))Charm.tooth();Game.killed(e)}
   if(e.d.boss)Heart.boss(e);if(!dot)Feel.struck(e,dir,kb,by)}
 /** armour bursts, or a boss loses his footing: for a moment he does nothing and takes more */
@@ -115,13 +136,13 @@ const BatDive={
 const BRAIN={
   // straw men stay where they were planted; one of them swings a stick
   dummy(e){e.vx=0;e.x=e.home;if(e.d.attack&&e.cd<=0&&near(e,e.d.attack.range+6))startAttack(e)},
-  walk(e,dt){const see=Math.abs(P.x-e.x)<e.d.sight&&!P.dead;if(see){e.dir=sign(P.x-e.x);if(near(e,e.d.attack.range)){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e);return}const gap=Math.abs(P.x-e.x);e.vx=gap<8?0:e.dir*e.d.speed;const o=e.on&&e.on!=='ground'?e.on:null;if(o&&gap>54&&P.y>e.y+24&&(e.dir>0?e.x>o.x+o.w-7:e.x<o.x+7))e.vx=0;   // he keeps his floor until the hero is under it
-      
+  walk(e,dt){const see=seesHero(e);if(see){e.dir=sign(P.x-e.x);if(near(e,e.d.attack.range)){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e);return}const gap=Math.abs(P.x-e.x);e.vx=gap<8?0:e.dir*e.d.speed;const o=e.on&&e.on!=='ground'?e.on:null;if(o&&gap>54&&P.y>e.y+24&&(e.dir>0?e.x>o.x+o.w-7:e.x<o.x+7))e.vx=0;   // he keeps his floor until the hero is under it
+
       if(e.on&&(e.wall&&e.vx||P.y<e.y-24&&gap<70&&P.on&&!e.d.armor&&Math.random()<dt*1.2))e.vy=-275;else if(e.on&&e.on!=='ground'&&P.y>e.y+20&&gap<60)e.drop=.2}
     else{if((e.think-=dt)<0){e.think=rnd(1,2.4);e.go=pick([-1,0,0,1])}e.vx=(e.go||0)*e.d.speed*.5;if(e.go)e.dir=e.go;if(e.wall)e.go=-e.go;if(e.on&&e.on!=='ground'&&(e.x<e.on.x+4||e.x>e.on.x+e.on.w-4)){e.go=e.x<e.on.x+4?1:-1;e.dir=e.go}}},
-  hop(e,dt){const see=Math.abs(P.x-e.x)<e.d.sight&&!P.dead;if(see&&near(e,e.d.attack.range)&&e.on){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e);else e.dir=sign(P.x-e.x);return}
+  hop(e,dt){const see=seesHero(e);if(see&&near(e,e.d.attack.range)&&e.on){e.vx=0;if(e.cd<=0&&!Feel.waits())startAttack(e);else e.dir=sign(P.x-e.x);return}
     if(e.on){e.vx=0;if((e.think-=dt)<0){e.think=rnd(.5,1.1);e.dir=see?sign(P.x-e.x):pick([-1,1]);e.vy=e.wall||see&&P.y<e.y-20?-270:-150;e.hopV=e.dir*e.d.speed*1.7;if(see&&e.on!=='ground'&&P.y>e.y+20){e.drop=.2;e.vy=20}}}else e.vx=e.hopV||0},
-  fly(e,dt){const ty=P.y-26+Math.sin(W.t*2.4+e.max+e.x*.01)*9,see=!P.dead&&Math.abs(P.x-e.x)<e.d.sight;if(see&&Game.run.stage===0&&e.d.dive)return BatDive.fly(e);e.dir=sign(P.x-e.x);if(see&&near(e,e.d.attack.range)&&e.cd<=0){startAttack(e);e.vy=40;return}
+  fly(e,dt){const ty=P.y-26+Math.sin(W.t*2.4+e.max+e.x*.01)*9,see=seesHero(e);if(see&&Game.run.stage===0&&e.d.dive)return BatDive.fly(e);e.dir=sign(P.x-e.x);if(see&&near(e,e.d.attack.range)&&e.cd<=0){startAttack(e);e.vy=40;return}
     const want=see?P.x-e.dir*(e.cd>0?38:10):e.x+Math.sin(W.t+e.max)*20;e.vx=clamp((want-e.x)*2.5,-e.d.speed,e.d.speed);e.vy=clamp((ty+(e.cd<=0?16:0)-e.y)*3,-60,60)},
   // ---- slime king: three slams across the room, quick, slow, quick; a high slam that sends a wave both ways, a volley of slime, spouts out of the ground, his crown thrown out and back, a slide across the room; calls for help twice
   slimeKing(e,dt){const S=e.st||(e.st={n:'rest',t:.9,last:''}),hot=e.hp<e.max*.5,sp=hot?1.25:1;S.t-=dt*sp;const next=(n,t)=>{S.n=n;S.t=t;S.f=0;S.u=0};
@@ -142,12 +163,12 @@ const BRAIN={
       if(e.on){e.vx=0;shake(S.big?6:S.slow?5:3);Sound.fx('splat');Goo.splash(e.x,e.y,S.big);strike(e,[-36,-16,36,2]);if(S.big)for(const s of[-1,1])shoot({x:e.x+s*30,y:e.y,vx:s*140,kind:'wave',goo:true,team:'foe',dmg:e.d.skillDmg.wave,life:1.5});S.left--;next('land',S.big?.26:.42)}}
     else if(S.n==='land'){e.pose=['sking_jump',S.t>.12?5:6];if(S.t<0){if(S.left>0){const slow=S.left===2;next('hop',slow?.55:.26);if(slow)e.warn=.45}else next('rest',S.big?1.15:.7)}}
     else if(S.n==='spit'){e.pose=['sking_spit',S.t>.25?0:1];if(S.t<0&&!S.f){S.f=1;S.t=.55;e.dir=sign(P.x-e.x);const n=hot?7:5;for(let i=0;i<n;i++)shoot({x:e.x+e.dir*14,y:e.y-34,vx:e.dir*rnd(.55,1.35)*Math.max(60,Math.abs(P.x-e.x)*.9),vy:rnd(-230,-150),grav:420,kind:'ball',team:'foe',dmg:e.d.skillDmg.spit,life:4});Sound.fx('splat')}if(S.f){e.pose=['sking_spit',S.t>.2?2:4];if(S.t<0)next('rest',.8)}}},
-  goblinKing(e,dt){Royal.step(e,dt)}
+  goblinKing(e,dt){if(e.court&&e.raged)Court.step(e,dt);else Royal.step(e,dt)}
 };
 // ---- the crown on the goblin king's head. It does not care for him, only for a body that stands up
 const Crown={
   /** the first time he goes down: his people run, he begs, it answers. Nothing touches him until he is on his feet again */
-  fall(e){e.hp=1;e.raged=true;Object.assign(e,{act:null,vx:0,broken:0,guard:0,burn:0,freeze:0,warn:0,st:null,cuts:0,fall:{t:0}});e.kick=null;P.home=null;W.shots=W.shots.filter(s=>s.team==='hero');Game.stop=.25;shake(7);Sound.fx('big');spark(e.x,e.y-20,40,['#fff2b8','#ffc850','#ffffff'],180,.6,160,2);for(const f of W.foes)if(f!==e&&f.hp>0){f.act=null;f.flee=true}},
+  fall(e){e.hp=1;e.raged=true;Object.assign(e,{act:null,vx:0,broken:0,guard:0,burn:0,freeze:0,warn:0,st:null,cuts:0,fall:{t:0}});e.kick=null;P.home=null;W.shots=W.shots.filter(s=>s.team==='hero');if(e.id==='gking')CourtShift.begin(e);Game.stop=e.court?.09:.25;shake(e.court?4:7);Sound.fx('big');spark(e.x,e.y-20,40,['#fff2b8','#ffc850','#ffffff'],180,.6,160,2);for(const f of W.foes)if(f!==e&&f.hp>0){f.act=null;f.flee=true}},
   step(e,dt){const Z=e.fall,N=Game.node||{};Z.t+=dt;e.vx=0;P.inv=Math.max(P.inv,.2);if(Z.t<1.1){e.pose=Z.t<.16?[e.id+'_hurt',1]:[e.id+'_death',Math.min(3,Z.t*5|0)];return}
     if(!Z.told){Z.told=true;if(N.turn&&!P.dead&&Game.tells('turn '+e.id)){UI.tale(N.turn,()=>{},'……');return}}
     if(!Z.up){Z.up=true;Sound.fx('roar');Sound.fx('rise');hush(1.7,.55)}
@@ -161,7 +182,7 @@ function stepFoes(dt){sweep('foes',e=>{e.anim+=dt;e.flash-=dt;e.cd-=dt;if(e.spec
     if(e.hp<=0){e.dead+=dt;if(flies(e))moveBody(e,dt);else moveBody(e,dt);return e.dead<(e.d.boss?2.2:.9)}
     if(e.burn>0){const b=e.burn;e.burn-=dt;if(Math.ceil(b*BASE_BURN.rate)!==Math.ceil(e.burn*BASE_BURN.rate)){hurtFoe(e,BASE_BURN.dmg*Math.max(1,ST.count('furnace')),{dot:true});if(e.hp<=0)return true}if(Math.random()<.15)spark(e.x+rnd(-6,6),e.y-12,1,Fire.COL,20,.4,-80)}
     if(e.freeze>0&&!e.d.boss){e.vx=0;if(!flies(e))moveBody(e,dt);return true}const k=e.freeze>0?dt*.5:dt;
-    if(e.fall)Crown.step(e,dt);else if(e.flee){e.vx=sign(e.x-P.x)*95;e.dir=sign(e.vx);if(e.x<14||e.x>W.w-14)return false}else if(e.d.boss){if(e.broken>0){e.vx=0;e.pose=IMG[e.id+'_hurt']?[skin(e)+'_hurt',e.brokenMax-e.broken<.25?1:2]:[e.id+'_jump',6]}else if(e.born>1.1&&!P.dead&&!Studio.still)BRAIN[e.d.brain](e,k);else{e.vx=0;e.pose=[skin(e)+'_idle',(W.t*7|0)%6]}}
+    if(e.fall)(e.id==='gking'?CourtShift:Crown).step(e,dt);else if(e.flee){e.vx=sign(e.x-P.x)*95;e.dir=sign(e.vx);if(e.x<14||e.x>W.w-14)return false}else if(e.d.boss){if(e.broken>0){e.vx=0;e.pose=IMG[e.id+'_hurt']?[skin(e)+'_hurt',e.brokenMax-e.broken<.25?1:2]:[e.id+'_jump',6]}else if(e.born>1.1&&!P.dead&&!Studio.still)BRAIN[e.d.brain](e,k);else{e.vx=0;e.pose=[skin(e)+'_idle',(W.t*7|0)%6]}}
     else if(e.air){e.stun-=dt;e.vx=e.air.vx;Feel.fly(e)}else if(e.stun>0){e.stun-=dt;e.vx=0}else if(e.act){e.vx=0;stepAttack(e,k)}else if(Studio.still)e.vx=0;else if(e.demoMove)Studio.rehearse(e);else if(e.born>.45&&!Troop.start(e))BRAIN[e.d.brain](e,k);
     const v=e.vx;if(e.kick){e.vx+=e.kick.vx;if((e.kick.t-=dt)<=0)e.kick=null}
     if(flies(e)){e.x=clamp(e.x+e.vx*dt,8,W.w-8);e.y=clamp(e.y+e.vy*dt,24,W.groundAt(e.x));if(e.stun>0||e.act&&!e.act.dive)e.vy*=.94}else moveBody(e,dt);const w=e.wall;e.vx=v;e.wall=w;return true});Feel.apart(dt)}
@@ -176,15 +197,17 @@ function drawFoe(e){const s=e.bare?'skel':e.d.sheet;drawAim(e);Troop.cue(e);if(e
   if(shield&&shield<=e.d.shield/2&&IMG[k+'_cracked'])k+='_cracked';
   if(e.born<.4&&!e.d.boss)alpha=e.born/.4;if(e.hp>0&&!flies(e)&&!(e.swirl>W.t)){g.fillStyle='rgba(20,16,28,.28)';const gy=W.groundAt(e.x),w=e.d.boss?e.d.body[2]+4:9;g.fillRect(Math.round(e.x)-w,Math.round(e.on?e.y:gy),w*2,2)}
   if(e.act?.dive)BatDive.trail(e);
+  if(e.id==='gking'&&e.fall&&e.fall.t>=CourtShift.down&&e.fall.t<CourtShift.ready)return CourtShift.drawKing(e,e.fall.t);
   if(e.burn>0&&e.hp>0)Fire.on(e);
   // While the axe is away, draw just the running body and clenched hand.
-  if(e.hp>0&&e.st?.n==='axe'&&e.st.axe){
+  if(e.hp>0&&e.st?.axe&&(e.st.n==='axe'||e.st.n==='hurl'&&k==='gking2_idle')){
     g.save();g.translate(e.x,e.y-lift(k));if(e.dir<0)g.scale(-1,1);
     g.drawImage(IMG[k],f*200+60,54,52,62,-40,-58,52,62);
     g.fillStyle='#140e1a';g.fillRect(10,-14,5,6);g.fillStyle='#87964c';g.fillRect(11,-13,3,3);g.restore();
   }else if(e.d.dummy){
     sprite(k,f,e.x,e.y-lift(k),{flip:(sway?e.swayDir:e.dir)<0,alpha,over:e.flash>0?.5:0,overColor:'#fff5ca'})
   }else sprite(k,f,e.x+(e.flash>0&&Game.stop>0?(Game.stop*60&1)*2-1:0),e.y-lift(k),{flip:e.dir<0,flash:e.flash>0&&!e.d.boss,alpha,over:e.freeze>0?.55:e.d.boss&&e.flash>0?.2:e.burn>0?.18+.06*Math.sin(W.t*16):0,overColor:e.freeze>0?'#7cc4f0':e.burn>0?'#ff7030':'#ffffff'});
+  if(e.court&&e.fury&&e.hp>0)Pit.eyes(e);
   if(e.act?.dive)BatDive.eyes(e);
   if(e.burn>0&&e.hp>0)Fire.on(e,true);drawCuts(e);
   if(e.warn>0&&e.hp>0){const x=Math.round(e.x),y=Math.round(e.y+e.d.body[1]-(e.d.boss?26:e.d.armor||shield?18:12));g.fillStyle='#14101c';g.fillRect(x-2,y-8,4,11);g.fillStyle='#ff5040';g.fillRect(x-1,y-7,2,6);g.fillRect(x-1,y,2,2)}

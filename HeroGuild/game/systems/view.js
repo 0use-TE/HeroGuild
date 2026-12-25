@@ -3,7 +3,7 @@
 // k goes from 0 (side view) to 1 (floor open) and only the drawing uses it. Nothing in here runs until open() is called; for now only the studio does that.
 const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   get active(){return this.on||this.k>0},
-  reset(armed=false){Object.assign(this,{k:0,on:false,armed,src:null,u:0,slow:0,pull:null,act:null});delete P.dz;this.keys()},
+  reset(armed=false){Object.assign(this,{k:0,on:false,armed,src:null,u:0,slow:0});delete P.dz;this.keys()},
   keys(){for(const a of['jump','up','down'])Input.release(a);delete edge.jump},
   open(){if(this.on)return;this.on=true;this.u=0;this.from=this.k;this.plats=W.plats;W.plats=[];P.dz=P.dz??36;for(const f of W.foes)f.dz=f.dz??30;this.keys()},
   close(){if(!this.on)return;this.on=false;this.u=0;this.from=this.k;W.plats=this.plats||[];if(Game.boss)Game.boss.st=null;this.keys()},
@@ -18,22 +18,22 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   tag(dz,x){if(!this.active)return;const put=o=>{if(o.dz===undefined){o.dz=dz??32;o.ox=o.x??x??P.x;if(o.step&&o.life){const f=o.step;o.step=(q,dt)=>{const was=View.src;View.src=q.dz;f(q,dt);View.src=was;View.tag(q.dz,q.ox)}}}};parts.forEach(put);nums.forEach(put);W.zones.forEach(put);W.shots.forEach(put)},
   near(){if(!this.active)return;const own=o=>{let m=null,b=1e9;for(const f of W.foes){const q=Math.abs(f.x-o.x);if(q<b){b=q;m=f}}return m?m.dz:P.dz};for(const L of[parts,nums,W.shots,W.zones])for(const o of L)if(o.dz===undefined&&o.x!==undefined){const d=own(o);if(L===W.zones)continue;o.dz=d;o.ox=o.x}this.tag(P.dz)},
   // ---- one step
-  step(dt){if(!this.active)return;this.slow-=dt;if(this.k!==(this.on?1:0)){this.u+=dt/(this.on?.95:.6);const u=Math.min(1,this.u),v=u-1,e=this.on?1+2.1*v*v*v+1.1*v*v:u*u*(3-2*u);this.k=u===1?(this.on?1:0):lerp(this.from,this.on?1:0,e)}
+  step(dt){if(!this.active)return;this.slow-=dt;if(CourtShift.active){this.k=CourtShift.ease(CourtShift.land,CourtShift.end-.14,Game.boss.fall.t)}else if(this.k!==(this.on?1:0)){this.u+=dt/(this.on?.95:.6);const u=Math.min(1,this.u),v=u-1,e=this.on?1+2.1*v*v*v+1.1*v*v:u*u*(3-2*u);this.k=u===1?(this.on?1:0):lerp(this.from,this.on?1:0,e)}
     if(!this.on)return;const L=W.foes;for(const e of L){e.dz=e.dz??(e.d.boss?30:clamp((Game.boss?.dz??32)+rnd(-22,22),this.min,this.max));if(e.d.boss||e.hp<=0||e.born<.45||e.stun>0||e.air||e.act||P.dead)continue;const w=P.dz+(e.max*7%9-4)-e.dz;if(Math.abs(w)>3)e.dz+=sign(w)*24*dt}
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.dz-a.dz;if(a.hp>0&&b.hp>0&&!a.d.boss&&!b.d.boss&&Math.abs(a.x-b.x)<16&&Math.abs(d)<8){const s=(d<0?-1:1)*16*dt;a.dz-=s;b.dz+=s}}
     for(const e of L)e.dz=clamp(e.dz,this.min,this.max);this.near()},
-  /** up and down walk. A blow lines him up with whoever he is about to hit, so what looks like a hit is one */
+  /** Starting an attack never moves the hero to an enemy's depth. */
   walk(dt,x0){if(P.dead||!this.on)return;const mz=(Input.held('down')?1:0)-(Input.held('up')?1:0),mx=Input.held('left')!==Input.held('right'),sp=SP(P.spirit().id).speed*(1+ST.speed);
+    const z0=P.dz;
     if(P.dash){if(P.dash.z===undefined){P.dash.z=mz;P.dash.only=mz&&!mx}P.dz+=P.dash.z*165*dt;if(P.dash.only)P.x=lerp(x0,P.x,.12)}
+    else if(P.push?.vz&&P.stun<=0&&!P.blink)P.dz+=P.push.vz*dt;
     else if(P.stun<=0&&!P.push&&!P.blink&&!(P.act&&P.act.kind!=='combo'))P.dz+=mz*sp*(P.act?.25:.62)*dt;
-    if(this.slow>0&&P.on&&!P.dash&&!P.blink){P.x=lerp(x0,P.x,.5);P.dz-=mz*sp*.3*dt}
-    if(P.act!==this.act){this.act=P.act;this.pull=null;if(P.act){const r=P.act.kind==='combo'?62:135,L=W.foes.filter(f=>f.hp>0&&!f.gone&&(f.x-P.x)*P.dir>-24-f.d.body[2]*.5&&Math.abs(f.x-P.x)<r+f.d.body[2]&&Math.abs(f.dz-P.dz)<(P.act.kind==='combo'?26:40)).sort((a,b)=>Math.abs(a.x-P.x)+Math.abs(a.dz-P.dz)*2-Math.abs(b.x-P.x)-Math.abs(b.dz-P.dz)*2);if(L[0])this.pull={f:L[0],t:.16}}}
-    const q=this.pull;if(q&&(q.t-=dt)>0){const w=q.f.dz+2-P.dz;P.dz+=clamp(w,-2.6,2.6)}
+    if(this.slow>0&&P.on&&!P.dash&&!P.blink){P.x=lerp(x0,P.x,.5);P.dz=lerp(z0,P.dz,.5)}
     // moving with the stick only up or down still looks like walking
     if(mz&&!mx&&!P.act&&!P.dash&&P.on&&P.stun<=0)P.vx=P.dir*6;P.dz=clamp(P.dz,this.min,this.max)},
   // ---- drawing
   /** the backdrop goes up, the cut edge of the ground slides down past the lens, and between the two the floor unrolls */
-  room(){const k=this.k,cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy,G=W.ground[0][2],up=this.lift*k,c=W.w/2-fx-160;
+  room(){if(Game.boss?.court)return Mine.room();const k=this.k,cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy,G=W.ground[0][2],up=this.lift*k,c=W.w/2-fx-160;
     PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=(W.h-VH-fy)*f*.6-up*[.25,.62,.82,1][i];for(let x=-(fx*f%im.width);x<VW;x+=im.width)g.slide(im,x,y-im.height+180);if(i===2)Forest.mist()});
     g.save();g.translate(-cx,-cy);g.nudge(-cam.fx,-cam.fy);const ox=g.ox,im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);{const x=c*(this.scale(0)-1)*k,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(im,0,0,im.width,G+2,i,Math.round(-up),im.width,G+2)}
     const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));const x=fx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(fl,0,v,fl.width,1,i,top+r,fl.width,1)}g.ox=ox;
@@ -45,16 +45,17 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   people(){const G=W.ground[0][2],Z=(z,fn)=>z.full?fn():this.at(z.dz??32,z.ox??P.x,fn),L=[];for(const z of W.zones)if(z.floor)Z(z,()=>z.draw(z));
     for(const f of W.foes)if(!(f.hp<=0&&f.dead>.6)&&!f.gone){const u=clamp((G-f.y)/140,0,.6);this.at(f.dz,f.x,()=>this.disc(f.x,G+1,(f.d.boss?30:9)*(1-u),(f.d.boss?8:3)*(1-u),'#140e20',.42))}this.at(P.dz,P.x,()=>this.disc(P.x,G+1,9-clamp((G-P.y)/22,0,4),3,'#140e20',.45));
     for(const z of W.zones)if(z.draw&&z.back&&!z.floor)Z(z,()=>z.draw(z));
+    if(Pit.boss)Pit.layers(Pit.boss,L);
     for(const f of W.foes)if(!f.gone)L.push([f.dz,f.x,()=>drawFoe(f)]);L.push([P.dz+.1,P.x,drawHero]);for(const s of W.shots)L.push([s.dz??32,s.x,()=>drawShot(s)]);L.sort((a,b)=>a[0]-b[0]).forEach(o=>this.at(...o));
     for(const z of W.zones)if(z.draw&&!z.back&&!z.floor)Z(z,()=>z.draw(z))},
   fx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x+this.dx(p.x,p.dz??32)),Math.round(p.y+this.dy(p.dz??32)),p.size,p.size)}},
   nums(){if(!digits.off)for(const n of nums)digits(n.s,n.x+this.dx(n.x,n.dz??32),n.y+this.dy(n.dz??32),n.t<.15?'#8a8494':n.c,n.z)}};
 // ---- the parts of the game that need to know about depth, wrapped so that the side view runs exactly the code it always ran
 {const hero=stepHero,hurt=hurtFoe,hurtP=hurtHero,foes=stepFoes,king=BRAIN.slimeKing;
-  stepHero=dt=>{if(!View.active)return hero(dt);const x=P.x;hero(dt);View.walk(dt,x);View.tag(P.dz,P.x)};
+  stepHero=dt=>{if(!View.active)return hero(dt);const x=P.x,z=P.dz;hero(dt);View.walk(dt,x);if(Pit.boss)Pit.move(Pit.boss,x,z,dt);View.tag(P.dz,P.x)};
   hurtFoe=(e,dmg,o={})=>{if(e.gone)return;if(!View.active)return hurt(e,dmg,o);if(o.by==='combo'?View.miss(e,16):['skill','swap',MARK].includes(o.by)&&View.miss(e,26))return;View.tag(View.src??P.dz,P.x);hurt(e,dmg,o);View.tag(e.dz,e.x)};
   hurtHero=(n,dir,src)=>{if(View.active&&src&&src.dz!==undefined&&View.off(src,P,13))return false;const r=hurtP(n,dir,src);View.tag(P.dz,P.x);return r};
-  stepFoes=dt=>{foes(dt);View.step(dt)};
+  stepFoes=dt=>{foes(dt);View.step(dt);if(Pit.boss&&!Studio.still&&!P.dead)Pit.tick(Pit.boss,dt)};
   BRAIN.slimeKing=(e,dt)=>View.on||View.armed?King.step(e,dt,king):king(e,dt)}
 // ---- the slime king once there is a floor: his shadow hunts, his landing sends a ring out over the ground, his blade falls along one lane, his spit marks where it will come down
 const King={

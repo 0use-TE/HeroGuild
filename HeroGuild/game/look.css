@@ -10,6 +10,7 @@
 .sk.ready,#pot.ready{animation:rdy .35s steps(5)}@keyframes rdy{0%{filter:brightness(3);transform:translateY(-4u)}}.sk.used{animation:usd .16s steps(3)}@keyframes usd{0%{transform:translateY(3u);filter:brightness(1.8)}}#pot.wait .px{filter:brightness(.35)}
 #purse{display:flex;gap:10u}#purse span{display:flex;gap:3u;align-items:center}#map{display:block;margin:0 auto}#plate{isolation:isolate}#gear{position:absolute;display:flex;gap:2u}
 #path{position:absolute;left:50%;transform:translateX(-50%);top:6u;display:flex;align-items:center;height:16u}
+.cryptTask{white-space:nowrap;color:#ffdf95;background:#130f20d9;padding:2u 8u;font:400 12u/16u HGB;box-shadow:0 1u #9b7040}
 #hud.home #plate{display:none}#hud.home #corner{left:auto;right:8u;top:7u;bottom:auto;background:none;border:0;box-shadow:none;padding:0;width:auto}
 .touch #skills,.touch #pot{display:none!important}.touch #corner{right:26vmin!important;top:6u!important;bottom:auto!important}.touch #gear{top:auto!important;width:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:5u!important}
 /* who he is and what he can do on one plate, the map on another */
@@ -91,6 +92,11 @@ body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
   #studio.under #tuner>section:first-of-type{grid-column:2;min-width:330px}
 }
 
+/* Skip progress lives above the reel, the battle and the letterbox bars. */
+#skip{position:absolute;z-index:3;right:max(12u,env(safe-area-inset-right));top:max(8u,env(safe-area-inset-top));pointer-events:none;display:flex;align-items:center;gap:5u;background:#100c1e;box-shadow:0 0 0 1u #070512,inset 0 0 0 1u #83643f;padding:4u 5u}
+#skip i{width:13u;height:8u;background:#ffe29e;clip-path:polygon(0 0,42% 45%,42% 0,84% 45%,84% 0,100% 0,100% 100%,84% 100%,84% 55%,42% 100%,42% 55%,0 100%)}
+#skip b{width:60u;height:6u;background:#42334f;box-shadow:0 0 0 1u #070512}
+#skip b::after{content:"";display:block;height:100%;transform:scaleX(var(--fill,0));transform-origin:left;background:linear-gradient(#fff3bb 33%,#ffbf49 33% 75%,#d4782e 75%)}
 /* a lord's entrance (systems/entry.js): two black bars, and his name between them on the left */
 #hud.entry{visibility:hidden}#entry{position:absolute;inset:0;overflow:hidden;pointer-events:none}#entry u,#entry s{position:absolute;left:0;right:0;height:34u;background:#0b0912;animation:etop .3s steps(9) both}#entry u{top:0}#entry s{bottom:0;animation-name:ebot}@keyframes etop{0%{transform:translateY(-34u)}}@keyframes ebot{0%{transform:translateY(34u)}}
 #entry div{position:absolute;left:34u;bottom:52u;opacity:0;text-shadow:2u 0 #0e0a14,-2u 0 #0e0a14,0 2u #0e0a14,0 -2u #0e0a14,2u 2u #0e0a14,-2u -2u #0e0a14,2u -2u #0e0a14,-2u 2u #0e0a14}#entry b{display:block;font:400 32u/38u HGB;letter-spacing:4u;color:var(--c)}#entry i{display:block;height:2u;width:190u;margin:3u 0 5u;background:var(--c);box-shadow:0 0 0 1u #0e0a14}#entry p{color:#f4ecdc;letter-spacing:2u}

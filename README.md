@@ -12,7 +12,7 @@
 
 - WASD 走动，空格跳，Shift 冲刺，E 交谈
 - 首次打开直接进入主菜单。选择“开场动画”即可观看，播放时可按任意键跳过
-- 网址后面加 `#dev`（例如 `game.html#dev`）会打开开发者后台，不影响存档。“打一场”可以选择已开放章节的关卡、首领或单个敌人，配好饰品、道具和状态再开打；“图鉴”可以逐个查看饰品、英灵、敌人、道具和过场的演示。`#dev/items` 直接打开饰品图鉴
+- 在游戏首页网址后加 `#dev`（例如 `http://127.0.0.1:8765/#dev`）即可打开开发者后台，不影响存档。“打一场”可以选择已开放章节的关卡、首领或单个敌人，配好饰品、道具和状态再开打。“图鉴”可以逐个查看饰品、英灵、敌人、道具和过场的演示。`#dev/items` 直接打开饰品图鉴
 
 ## 开场动画页面的操作
 
@@ -25,7 +25,7 @@
 - `HeroGuild/game.html`：打包好的游戏，单个文件，双击就能玩
 - `HeroGuild/game/`：游戏源代码，用 Phaser 4 绘制。`art/` 画图，`systems/` 是玩法，`data/` 是数值和台词
 - `HeroGuild/music/`：合成音乐和音效的程序
-- `HeroGuild/index.html` 是本地游戏入口，自动转到同目录下的 `game.html`
+- `HeroGuild/index.html` 是本地游戏首页，打包时与 `game.html` 同步生成。直接访问根地址即可游玩。
 - `HeroGuild/opening.html` 是打包好的早期开场动画，双击就能看
 - `HeroGuild/src/`：源代码。`sets.py` 画场景，`cast.py` 画人物，`scenes.js` 编排镜头，`sound.js` 合成音乐和音效
 - `NewAnimations/Townsfolk/`：为本项目绘制的镇民（老农、村姑、铁匠、商人）
@@ -33,7 +33,7 @@
 
 ## 战斗数值与复测
 
-从 [数值配置](HeroGuild/game/data/balance.json) 调整章节曲线、生命和治疗，从 [敌人配置](HeroGuild/game/data/enemies.json) 调整单个敌人。详见 [计算规则与自动玩家测试](HeroGuild/game/BALANCE.md)。
+新章节沿用第一章的[统一成长曲线和回复规则](HeroGuild/game/data/balance.json)。在 [敌人配置](HeroGuild/game/data/enemies.json) 设置单个敌人和招式，添加关卡时遵循[全章节战斗数值规则](HeroGuild/game/BALANCE.md)。运行 `node HeroGuild/game/tools/balance.test.js` 检查数值。
 
 ## 重新打包
 

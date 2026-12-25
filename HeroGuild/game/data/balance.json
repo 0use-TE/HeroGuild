@@ -1,29 +1,17 @@
 {
   "hero": {"health": 100, "hpPerRank": 10, "defenceLimit": 0.6, "hitInv": 0.9},
   "hearts": {
-    "normal": 0.02, "armored": 0.05, "perFang": 0.05,
+    "normal": 0.05, "armored": 0.08, "perFang": 0.05,
     "small": 8, "halfBoss": 15, "midBoss": 25, "endBoss": 55
   },
-  "chapters": {
-    "plains": {
-      "mob": {
-        "hp": [1, 1.065, 1.13, 1.325, 1.39, 1.455],
-        "damage": [1, 1.055, 1.11, 1.275, 1.33, 1.385]
-      },
-      "summonsUseBossScale": true,
-      "clearHeal": 0,
-      "boss": {
-        "sking": {"hp": 1.195, "damage": 1.165},
-        "gking": {"hp": 1.585, "damage": 1.495}
-      }
-    },
-    "woods": {
-      "mob": {"hp": [0.96, 1.20], "damage": [0.90, 1.06]},
-      "clearHeal": 8,
-      "boss": {
-        "wking": {"hp": 1.02, "damage": 1.02},
-        "bking": {"hp": 1.32, "damage": 1.08}
-      }
-    }
+  "mob": {
+    "hp": [1, 1.065, 1.13, 1.325, 1.39, 1.455],
+    "damage": [1, 1.055, 1.11, 1.275, 1.33, 1.385],
+    "armoredScale": 0.85,
+    "maxHit": 12
+  },
+  "boss": {
+    "mid": {"hp": 1.195, "damage": 0.99025},
+    "final": {"hp": 1.585, "damage": 1.27075}
   }
 }

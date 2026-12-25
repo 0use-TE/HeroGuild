@@ -30,14 +30,88 @@ const Input={
   hit(a,keep=.12){if(edge[a]!==undefined&&edge[a]<=keep){delete edge[a];return true}return false},
   press(a){edge[a]=0;held[a]=true},release(a){held[a]=false},clear(){for(const k in edge)delete edge[k];for(const k in held)held[k]=false;down.clear()},
   step(dt){for(const k in edge)if((edge[k]+=dt)>.3)delete edge[k];this.pad()},
-  pad(){const p=navigator.getGamepads&&[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p){for(const a in padWas)if(padWas[a]){padWas[a]=false;this.release(a)}return}for(const a in PAD){let on=PAD[a].some(b=>p.buttons[b]&&p.buttons[b].pressed);if(a==='left')on=on||p.axes[0]<-.4;if(a==='right')on=on||p.axes[0]>.4;if(a==='down')on=on||p.axes[1]>(View.on?.35:.6);if(a==='up')on=on||p.axes[1]<-.35;
-    if(on&&!padWas[a]){this.press(a);Game.padUsed=true}else if(!on&&padWas[a])this.release(a);padWas[a]=on}}};
+  pad(){const p=navigator.getGamepads&&[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p){for(const a in padWas)if(padWas[a]){padWas[a]=false;SkipHold.release('pad:'+a);this.release(a)}return}for(const a in PAD){let on=PAD[a].some(b=>p.buttons[b]&&p.buttons[b].pressed);if(a==='left')on=on||p.axes[0]<-.4;if(a==='right')on=on||p.axes[0]>.4;if(a==='down')on=on||p.axes[1]>(View.on?.35:.6);if(a==='up')on=on||p.axes[1]<-.35;
+    if(on&&!padWas[a]){if(!SkipHold.press('pad:'+a))this.press(a);Game.padUsed=true}else if(!on&&padWas[a]){SkipHold.release('pad:'+a);this.release(a)}padWas[a]=on}}};
 /** on an open floor W walks away from the lens, and only the space bar jumps */
 const actionOf=c=>c[0]==='@'?c.slice(1):View.on&&KEYS.up.includes(c)?'up':Object.keys(KEYS).find(a=>KEYS[a].includes(c));
 const keyDown=c=>{const a=actionOf(c);if(!a)return false;if(!down.has(c)){down.add(c);Input.press(a)}return true},keyUp=c=>{down.delete(c);const a=actionOf(c);if(a&&!pressed(a))Input.release(a)};
 /** some keyboards, input methods and remote desktops send a key without saying which one it is: `code` is empty, for the right Shift above all (the left one always has its name). Then it is worked out from what else is known, once, before anybody asks */
 const nameless=e=>{if(e.code&&e.code!=='Unidentified')return;const k=e.key||'',n=e.keyCode,c=k==='Shift'||n===16?'ShiftRight':n>=65&&n<=90?'Key'+String.fromCharCode(n):n>=48&&n<=57?'Digit'+(n-48):n>=96&&n<=105?'Numpad'+(n-96):k===' '||n===32?'Space':/^(Arrow\w+|Enter|Escape|Backspace|Home|End|PageUp|PageDown|Insert|Delete)$/.test(k)?k:'';Object.defineProperty(e,'code',{value:c})};
 addEventListener('keydown',nameless,true);addEventListener('keyup',nameless,true);
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(Back.on)return;if(Finale.key(e)||Studio.key(e)||Opening.key(e)){e.preventDefault();return}if(UI.key(e)){e.preventDefault();return}if(UI.modal)return;if(keyDown(e.code))e.preventDefault()});
-addEventListener('keyup',e=>keyUp(e.code));addEventListener('blur',()=>{Input.clear();if(Game.playing()&&!Back.on)UI.pause()});
+// A hold belongs to the scene where it started. Measure real time, even in a slow Dev preview.
+const SkipHold={
+  ms:600,starts:new Map(),target:null,keys:new Set(),
+  scene(){
+    if(Back.on||document.hidden)return null;
+    if(Opening.mode==='film')return Opening;
+    if(Finale.on)return Finale;
+    if(CourtShift.skippable)return Game.boss.fall;
+    return Entry.on&&!UI.modal&&Game.boss===Entry.e?Entry.q:null;
+  },
+  press(id){
+    const target=this.scene();
+    if(!target)return false;
+    if(target!==this.target)this.reset();
+    this.target=target;
+    if(!this.starts.has(id))this.starts.set(id,performance.now());
+    this.update();
+    return true;
+  },
+  release(id){
+    if(this.starts.delete(id)&&!this.starts.size)this.reset();
+  },
+  reset(){
+    this.target=null;this.starts.clear();
+    $('skip').hidden=true;
+  },
+  update(){
+    if(!this.target)return;
+    const target=this.target;
+    if(this.scene()!==target)return this.reset();
+    const progress=(performance.now()-this.starts.values().next().value)/this.ms;
+    if(progress<1){
+      const el=$('skip');el.hidden=false;
+      el.style.setProperty('--fill',Math.floor(progress*60)/60);
+      return;
+    }
+    this.reset();
+    if(target===Opening)Opening.dash();
+    else if(target===Finale)Finale.close();
+    else if(target===Entry.q)Entry.end();
+    else CourtShift.skip();
+  }
+};
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||Back.on)return;
+  const id=e.code||e.key;
+  if(SkipHold.keys.has(id)){e.preventDefault();return}
+  if(SkipHold.scene()){
+    if(!e.repeat){
+      SkipHold.keys.add(id);SkipHold.press('key:'+id);
+      if(Opening.mode==='film'&&e.code==='KeyM')Sound.start();
+    }
+    e.preventDefault();return;
+  }
+  if(Studio.key(e)||Opening.key(e)){e.preventDefault();return}
+  if(UI.key(e)){e.preventDefault();return}
+  if(!UI.modal&&keyDown(e.code))e.preventDefault();
+});
+addEventListener('keyup',e=>{
+  const id=e.code||e.key;
+  SkipHold.keys.delete(id);SkipHold.release('key:'+id);keyUp(e.code);
+});
+addEventListener('pointerdown',e=>{
+  const hit=e.target;
+  if(hit!==document.body&&hit!==document.documentElement&&!hit.closest('#stage,#touch'))return;
+  if(hit.closest('#menu button,#unmute')||!SkipHold.press('pointer:'+e.pointerId))return;
+  e.preventDefault();e.stopPropagation();
+  if(hit.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)hit.setPointerCapture(e.pointerId);
+},true);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])
+  addEventListener(type,e=>SkipHold.release('pointer:'+e.pointerId),true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)SkipHold.reset()});
+addEventListener('blur',()=>{
+  SkipHold.reset();SkipHold.keys.clear();Input.clear();
+  if(Game.playing()&&!Back.on)UI.pause();
+});
 cv.addEventListener('mousedown',e=>{if(!UI.modal)keyDown('Mouse'+e.button)});addEventListener('mouseup',e=>keyUp('Mouse'+e.button));cv.addEventListener('contextmenu',e=>e.preventDefault());

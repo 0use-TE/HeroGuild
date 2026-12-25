@@ -13,7 +13,12 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   get real(){return this.scene.k==='level'||this.scene.k==='whole'},
   /** the space left for the picture: the rail goes beside it on a wide window, under it on a tall one */
   area(){const s=$('studio');if(!this.on||s.hidden)return[innerWidth,innerHeight];const wide=innerWidth>innerHeight*1.25;s.className=wide?'side':'under';if(wide){s.style.width='320px';s.style.height='';return[innerWidth-320,innerHeight]}const h=Math.min(Math.round(innerWidth*9/16),Math.round(innerHeight*.55));s.style.width='';s.style.height=innerHeight-h+'px';return[innerWidth,h]},
-  key(e){if(!this.on||UI.modal||Opening.mode||Finale.on||!['KeyT','Tab'].includes(e.code)&&!(this.demo&&e.code==='Escape'))return false;if(!e.repeat)e.code==='KeyT'?this.start():e.code==='Tab'?this.fold():Back.open();return true},
+  key(e){if(this.on&&this.scene.passage&&!Back.on&&!UI.modal&&!Opening.mode&&!Finale.on){
+      if(e.code==='Escape'){Back.open('films');return true}
+      if(e.code==='KeyT'){if(!e.repeat)Passage.preview();return true}
+      return false
+    }
+    if(!this.on||UI.modal||Opening.mode||Finale.on||!['KeyT','Tab'].includes(e.code)&&!(this.demo&&e.code==='Escape'))return false;if(!e.repeat)e.code==='KeyT'?this.start():e.code==='Tab'?this.fold():Back.open();return true},
   mark(b,c){if(this.on&&this.sw.boxes)this.marks.push({b,c,t:.18})},
   /** the one blow a boss is to keep to, if one is being shown and he has it */
   choose(L){return this.on&&L.includes(this.scene.move)?this.scene.move:''},
@@ -45,11 +50,15 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   fight(){const C=this.cfg,boss=C.what==='level'&&this.path()[C.i].type==='boss';this.play({k:C.what,from:boss?C.from:''})},
   play(S){this.scene=S;this.bare=false;
     if(S.page==='foes')history.replaceState(null,'',['#dev/foes',S.id,S.move,S.from].filter(Boolean).join('/'));
+    if(S.k==='skill'&&S.page==='heroes')history.replaceState(null,'','#dev/heroes/'+S.id+'/'+Back.heroKey(S));
+    else if(S.page==='heroes')history.replaceState(null,'','#dev/heroes');
     if(this.demo)Object.assign(this.quick,{free:false,god:false,still:S.k==='charm'?!BENCH[S.id].hurts:['skill','tool'].includes(S.k)});Back.close();$('studio').hidden=!!this.folded;$('rail').hidden=!this.folded;UI.fit();this.start();this.panel()},
   /** he puts on what was chosen */
   dress(C,stage){Object.assign(Save.data,{team:[...C.team],brew:{...C.brew},rank:C.rank<0?stage:C.rank,tool:C.tool});this.stage=stage;Game.mode='run';Game.boss=null;Game.fresh();Game.god=this.sw.god;const R=Game.run;R.gear=[...C.gear];R.meal=C.meal;R.card=DATA.town.cards.find(c=>c.id===C.card);R.gold=C.gold;Tools.give(C.tool);refresh();P.hp=Math.max(1,Math.round(ST.maxHp*C.hp/100))},
   start(){const S=this.scene,C=this.cfg;UI.close();this.over=0;this.plan=null;this.marks=[];Game.stop=0;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});View.reset();
-    if(S.k==='tune')Tuning.enter();
+    if(S.crypt)Crypt.start(C,S.crypt);
+    else if(S.court)Court.start(C,S.from);
+    else if(S.k==='tune')Tuning.enter();
     else if(S.k==='level')this.enter(C,C.stage,C.i,S.from,{room:C.room||undefined,waves:this.path()[C.i].waves?.[C.set]});
     else if(S.k==='whole'){this.dress(C,C.stage);Game.run.idx=-1;Game.next('gear')}
     else if(S.k==='keep'){this.dress(C,0);Game.run.idx=5;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{mirror:false})}
@@ -58,6 +67,12 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     else if(S.k==='move'||S.k==='entry'){
       this.enter(this.PLAIN,...this.met(S.id)[0],S.from);
       if(S.k==='move')this.setupMove(S);
+    }
+    else if(S.k==='skill'&&S.id==='archer'){
+      const test=BENCH.archer(S.part,S.loadout);
+      this.bench({...test,room:'rest',startX:132});
+      Game.run.tool=null;refresh();
+      P.spirits.find(s=>s.id==='archer').loadout=test.loadout;
     }
     else this.bench(S.k==='charm'?{...BENCH[S.id],gear:this.bare?[]:[S.id]}:S.k==='tool'?{...BENCH.tools[S.id],tool:S.id}:BENCH.part(S.id,S.part));
     this.say()},
@@ -146,7 +161,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     }
   },
   /** one thing by itself: the right people round him, and he does by himself what sets it off */
-  bench(C){this.dress({...this.PLAIN,...C.team&&{team:C.team},...C.gear&&{gear:C.gear},...C.tool&&{tool:C.tool}},0);Game.run.idx=0;Game.begin({type:'fight',rooms:['farm'],waves:[[['goblin']]]},{mirror:false});BENCH.set(C.foes,C);if(C.life)P.hp=Math.round(ST.maxHp*C.life);if(C.luck)Game.run.luck=C.luck;this.plan=C.do.map(([t,a,hold])=>({t,a,hold}))},
+  bench(C){this.dress({...this.PLAIN,...C.team&&{team:C.team},...C.gear&&{gear:C.gear},...C.tool&&{tool:C.tool}},0);Game.run.idx=0;Game.begin({type:'fight',rooms:[C.room||'farm'],waves:[[['goblin']]]},{mirror:false});BENCH.set(C.foes,C);if(C.life)P.hp=Math.round(ST.maxHp*C.life);if(C.luck)Game.run.luck=C.luck;this.plan=C.do.map(([t,a,hold])=>({t,a,hold}))},
   /** the boss of this room, but from half his life or from his second phase */
   late(from){const b=Game.boss;if(from==='half'||b.id==='sking'||b.id==='wking')b.hp=Math.round(b.max*.5);if(b.id==='wking'&&from==='raged'){b.raged=true;P.dz=40;b.dz=24;View.open();View.k=1;return}if(b.id==='sking'&&from==='raged'){b.hp--;b.phase=1;P.dz=40;b.dz=24;View.open();View.k=1}else if(from==='half');else Object.assign(b,{raged:true,max:Math.round(b.max*b.d.revive),hp:Math.round(b.max*b.d.revive),st:{n:'rest',t:.9,last:'crown'}})},
   // ---- the end of it
@@ -156,10 +171,16 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   /** walking out of a market ends the test of it: true if that is what happened */
   leave(){return this.on&&this.scene.k==='level'&&this.end(true)},
   step(dt){if(!this.on)return;
+    if(this.scene.crypt&&!this.over)Crypt.step(dt);
+    if(this.scene.court&&this.scene.from==='turn')Court.preview(dt);
     if(!this.over&&this.scene.k==='beast'&&this.scene.move)this.nextTake(dt);
     if(!this.over&&this.scene.k==='move')this.moveStep();
     if(this.plan){for(const q of[...this.plan])if((q.t-=dt)<=0){q.on=true;if(q.up)Input.release(q.up);else{Input.press(q.a);if(q.hold)this.plan.push({t:q.hold,up:q.a});else Input.release(q.a)}}this.plan=this.plan.filter(q=>!q.on)}
-    if(this.scene.k==='charm'&&!this.over)BENCH.step(dt);this.marks=this.marks.filter(m=>(m.t-=dt)>0);if(this.sw.free){P.swapCd=0;P.cds=[];if(Game.run.tool)Game.run.tool.cd=0}
+    if(this.scene.k==='charm'&&!this.over)BENCH.step(dt);this.marks=this.marks.filter(m=>(m.t-=dt)>0);if(this.sw.free){
+      P.swapCd=0;
+      for(const timers of P.cds)timers?.fill(0);
+      if(Game.run.tool)Game.run.tool.cd=0
+    }
     if(this.over>0&&(this.over-=dt)<=0){this.over=0;if(this.demo||this.cfg.again)this.start();else return Back.open('fight')}if((this.tick=(this.tick||0)+dt)>.2){this.tick=0;this.say()}},
   draw(){if(!this.on||!this.sw.boxes)return;const box=(b,c)=>{const[x,y,X,Y]=b.map(Math.round);g.fillStyle=c;g.fillRect(x,y,X-x,1);g.fillRect(x,Y,X-x,1);g.fillRect(x,y,1,Y-y);g.fillRect(X,y,1,Y-y+1)};box(P.box(),'#60a8ff');for(const e of W.foes)if(e.hp>0)box(boxOf(e,e.d.body),'#ffd860');for(const s of W.shots){if(SHOT[s.kind])box(shotBox(s),s.team==='hero'?'#7cf0a0':'#ff6060')}for(const m of this.marks)box(m.b,m.c)},
   // ---- the rail
@@ -175,8 +196,36 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   results(){return this.log.map(l=>`<p class="${l.win?'win':'lose'}">${l.win?'胜':'负'}　${l.name}　${l.t} 秒　受伤 ${l.hurt}　剩 ${l.hp}　换人 ${l.swaps}　击破 ${l.breaks}</p>`).join('')},
   panel(){if(this.scene.k==='tune')return Tuning.render();const S=this.scene,W_=this.sw,acts=[],b=(label,on,fn,cls='')=>`<button type="button" data-n="${acts.push(fn)-1}" class="${on?'on ':''}${cls}">${label}</button>`,flip=(k,n)=>b(n,W_[k],()=>{W_[k]=!W_[k];if(k==='god')Game.god=W_.god;if(!this.demo)this.keep()}),row=(h,...x)=>`<section><h3>${h}</h3>${x.join('')}</section>`;
     let top;if(this.demo){const demos=Back.demos(S.page),L=S.page==='foes'?demos.filter(d=>d.id===S.id):demos,i=L.findIndex(d=>Back.same(d,S)),to=(d,n)=>b(`${n}　${d.title}`,false,()=>this.play(d));
-      top=`<section>${b('返回图鉴（Esc）',false,()=>Back.open(),'go')}${b('收起（Tab）',false,()=>this.fold())}${S.page==='foes'?Back.foeNav(demos,S,b):''}</section><section class="shown">${S.pic}<div><b>${S.title}</b><br>${S.sub||''}${S.k==='beast'&&FOE(S.id).shield?'<div id="st_shield"></div>':''}</div></section><section><p class="told">${S.desc||''}</p>${S.how?`<p>${S.how}</p>`:''}</section><section>${b('再演示一次（T）',false,()=>this.start())}${S.k==='charm'?b(this.bare?'戴回去':'摘下对比',this.bare,()=>{this.bare=!this.bare;this.start()}):''}</section>${S.page==='foes'?`<section class="moveList">${S.k==='beast'?b('自由对战',!S.move,Back.show(L[0])):''}${Back.foeButtons(L,b,S)}</section>`:L.length>1&&i>=0?`<section>${to(L[(i+L.length-1)%L.length],'上一个')}${to(L[(i+1)%L.length],'下一个')}</section>`:''}`}
+      top=`<section>${b('返回图鉴（Esc）',false,()=>Back.open(),'go')}${b('收起（Tab）',false,()=>this.fold())}${S.page==='foes'?Back.foeNav(demos,S,b):''}</section><section class="shown">${S.pic}<div><b>${S.title}</b><br>${S.sub||''}${S.k==='beast'&&FOE(S.id).shield?'<div id="st_shield"></div>':''}</div></section><section><p class="told">${S.desc||''}</p>${S.how?`<p>${S.how}</p>`:''}</section><section>${b(S.loadout?'重新练习（T）':'再演示一次（T）',false,()=>this.start())}${S.k==='charm'?b(this.bare?'戴回去':'摘下对比',this.bare,()=>{this.bare=!this.bare;this.start()}):''}</section>${S.page==='foes'?`<section class="moveList">${S.k==='beast'?b('自由对战',!S.move,Back.show(L[0])):''}${Back.foeButtons(L,b,S)}</section>`:L.length>1&&i>=0?`<section>${to(L[(i+L.length-1)%L.length],'上一个')}${to(L[(i+1)%L.length],'下一个')}</section>`:''}`}
     else top=`<section>${b('返回后台',false,()=>Back.open('fight'),'go')}${b('重来（T）',false,()=>this.start())}${b('收起（Tab）',false,()=>this.fold())}</section><section><p><b>${this.name()}</b></p>${S.k==='foe'?b('再来一个',false,()=>{const id=this.cfg.foe,x=clamp(P.x+P.dir*90,20,W.w-20);if(!this.over)spawn(id,x,W.groundAt(x)-(id==='bat'?60:id==='wisp'?45:0))}):''}</section>`;
+    if(S.k==='skill'&&S.id==='archer'){
+      const tests=Back.demos('heroes').filter(d=>d.id==='archer');
+      const selected=P.spirits.find(s=>s.id==='archer').loadout;
+      const buttons=tests.filter(d=>typeof d.part==='number').map(d=>b(d.title,!S.loadout&&S.part===d.part,()=>this.play(d)));
+      const choose=loadout=>{
+        const d=tests.find(d=>d.part===0);
+        this.play({...d,title:'自由练习',desc:'普攻留下箭矢，按 '+Bind.of('skill1')+' 召回。绿色数字表示可召回的箭数。',how:'第 1 格固定为万箭归宗。选择下方搭配可重新开始。',loadout});
+      };
+      const pairs=[[1],[2],[3],[1,2],[1,3],[2,3]];
+      top+=row('技能演示',...buttons);
+      top+=row('自由练习 · 固定万箭归宗',...pairs.map(ids=>{
+        const slots=[0,...ids];
+        return b(ids.map(i=>['','散射','贯星箭','箭阵'][i]).join(' ＋ '),S.loadout&&slots.join()===selected.join(),()=>choose(slots));
+      }));
+    }
+    if(S.crypt)top+=Crypt.panel(b);
+    if(S.court){
+      const tip=S.from==='turn'?'循环播放砸塌庭院、坠入矿井和落地。按 T 从头重看。':
+        S.from==='ram'?'大王连续冲两次。红色箭头出现时方向已锁定，向侧面躲开。':
+        S.from==='fury'?'从 35% 生命开始。大王连续斜冲三次，每次都会重新瞄准。':
+        S.from==='axe'?'飞斧沿弧线飞出，从另一侧绕回。去、回各能命中一次。':
+        S.from==='quake'?'震荡波向外扩散，会震碎沿途的木箱。金色波峰靠近时跳起。':
+        S.from==='spin'?`大王原地蓄力后旋转追击 ${KingSpin.turns} 圈（${Court.spinTime} 秒）。拉开距离，等它收斧再反击。`:
+        S.from==='collapse'?'从 70% 生命开始。小碎石不会伤人，橙圈内的大块落石会造成伤害。':
+        S.from==='combo'?'留意大王抬斧的动作。第二斧会重新转身，最后边转边追。':
+        `${Bind.of('up')} / ${Bind.of('down')} 前后移动。木箱能打碎，支柱崩塌后躲开橙色落石圈。大王剩 35% 生命时狂暴。`;
+      top+=`<section><h3>地下矿场 · 2.5D</h3><p>${tip}</p>${Court.buttons(b,S.from)}</section>`;
+    }
     const e=$('studio'),at=e.scrollTop;e.innerHTML=top+row('开关',flip('god','无敌'),flip('still','敌人不动'),flip('free','无冷却'),flip('boxes','判定框'),this.demo?'':flip('again','打完自动重来'))+row('速度',...[[1,'正常'],[.5,'一半'],[.25,'四分之一']].map(([v,l])=>b(l,this.speed===v,()=>this.speed=v)))+`<section>${b('回满血',false,()=>{if(!P.dead)P.hp=ST.maxHp})}</section><section><div class="num" id="st_num"></div></section>${this.demo?'':`<section><div class="log">${this.results()}</div></section>`}`;e.scrollTop=at;
     // the keyboard stays with the hero: no button here ever takes it
     for(const x of e.querySelectorAll('[data-n]')){x.tabIndex=-1;x.onpointerdown=v=>v.preventDefault();x.onclick=()=>{Sound.start();acts[+x.dataset.n]();if(!Back.on)this.panel()}}this.say()}};

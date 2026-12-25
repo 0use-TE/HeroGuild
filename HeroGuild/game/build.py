@@ -1,4 +1,4 @@
-"""python3 -I game/build.py  ->  HeroGuild/game.html and game-test.html  (one self-contained file; needs BaseAsset/ and NewAnimations/)"""
+"""python3 -I game/build.py  ->  HeroGuild/index.html, game.html and game-test.html (needs BaseAsset/ and NewAnimations/)"""
 import sys,os,io,base64,json,glob,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));sys.path.insert(0,HERE+"/art");sys.dont_write_bytecode=True
 from PIL import Image
@@ -32,7 +32,7 @@ film="const IM=new Proxy({},{get:(_,k)=>IMG['fm_'+k]});\n"+rd("film/scenes.js").
 # the film keeps its cues for effects, but its beeping score and drums give way to the recorded one (music/build.py -> audio/)
 for a,b in(("TR.forEach(","[].forEach("),("const DRUM=(a,b,q,pat)=>{","const DRUM=(a,b,q,pat)=>{return;")): assert film.count(a)==1,a;film=film.replace(a,b)
 AUDIO=dict(at=json.load(open(HERE+"/audio/audio.json")),mp3={os.path.basename(p)[:-4]:base64.b64encode(open(p,"rb").read()).decode() for p in sorted(glob.glob(HERE+"/audio/*.mp3"))})
-ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
+ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/whirl.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/court.js","systems/mine.js","systems/pit.js","systems/courtShift.js","systems/cryptArt.js","systems/crypt.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
 h=rd("page.html").replace("/*GAME*/",js)
 txt="".join(map(chr,range(33,127)))+"".join(c for c in rd("page.html")+js+json.dumps(data,ensure_ascii=False) if ord(c)>127 and ord(c)<0xffff)
@@ -64,8 +64,12 @@ h=h.replace("<!--LOAD-->",rd("load.html").replace("/*BACK*/",front()).replace("/
 # a page that cannot even be parsed never replaces the last good one
 import re,shutil,subprocess
 if shutil.which("node"):
+    subprocess.run(["node",os.path.join(HERE,"tools","balance.test.js")],check=True)
     for s in re.findall(r"<script>(?!/\*piece|Loading\.at)(.*?)</script>",h,re.S):
         r=subprocess.run(["node","--check","-"],input=s,capture_output=True,text=True)
         if r.returncode: sys.exit("script error, nothing written:\n"+"\n".join(l[:300] for l in r.stderr.splitlines()[:6]))
-for name,page in(("game",h),("game-test",h[:h.rindex("</body>")]+"<script>"+rd("tools/bot.js")+"</script></body></html>")): open(HERE+f"/../{name}.html","w",encoding="utf8").write(page)
+# Serve the same self-contained game at / and at the legacy download URL.
+for name,page in (("index",h),("game",h),("game-test",h[:h.rindex("</body>")]+"<script>"+rd("tools/bot.js")+"</script></body></html>")):
+    with open(HERE+f"/../{name}.html","w",encoding="utf8") as output:
+        output.write(page)
 print(len(PICS),"images",len(h)//1024,"KB, flash shift",sh)

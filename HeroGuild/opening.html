@@ -271,14 +271,21 @@ function scene6(t){
   // hero
   let x=lerp(46,HX,at(t,.3,2.5)),k=t<2.5?'sw_walk':'sw_idle',f=loop(t,t<2.5?8:6);
   if(t>2.9&&t<4.5)x-=Math.round(at(t,2.9,3.3)*6);if(t>=4.5)x=HX-6;
-  const gh=at(t,4.9,5.7),mg=ease(at(t,7.2,7.7));
-  if(gh>0&&mg<1){const X=lerp(HX-28,x,mg);for(let i=0;i<14;i++){const u=(t*.7+i/14)%1;rect('#8fd0ff',HX-28+Math.sin(i*7)*10,G-u*38,1,2)}glow(X,G-10,16,'90,170,255',.16);who('soldier_idle',loop(t,6,130),X,G-3+Math.sin(t*3)*1.5,{c:'#8fd0ff',over:.62,a:.86*gh*(1-mg*.5)})}
+  // The first stone answers the recruit. Light follows the blade, then breaks into sparks.
+  if(t>4.4&&t<7.7){
+    const lift=out(at(t,4.4,5.15)),draw=ease(at(t,6.7,7.7)),
+      sx=x+5+draw*9,sy=G-16-16*lift+Math.sin(t*4)+25*draw;
+    for(let j=0;j<14;j++){
+      const a=j*2.4+t*2.7,r=(9+j%5)*lift*(1-draw);
+      rect(j%3?'#8fd0ff':'#fff',sx+Math.cos(a)*r,sy+Math.sin(a)*r,1,j%3?1:2)
+    }
+    stone(sx,sy,t,7+lift*4+draw*4);
+  }
   if(t>7.7&&t<CUT)for(let i=0;i<22;i++){const u=(t*1.8+hash(i))%1;rect(i%3?'#54a5f4':'#e8f8ff',x-10+hash(i*5)*20,G-u*36,1,2+i%3)}
   if(t>=8.55&&t<CUT){k='sw_whirl';f=clamp(Math.floor((t-8.55)*1000/150),0,3)}
   else if(t>=CUT&&t<CUT+1.35){k='sw_whirl';const ms=[70,55,55,55,55,60,60,70,170,70,120,130,140];let u=(t-CUT)*1000;f=0;while(f<12&&u>=ms[f])u-=ms[f++];f+=4}
   who(k,f,x,G);
-  if(t>4.4&&t<7.7)stone(x,G-25-out(at(t,4.4,4.9))*4,t,9+Math.sin(t*4)*1.5);
-  sparks(t,7.7,x,G-12,34,95,['#fff','#add8ef','#54a5f4'],.8,0,6);sparks(t,CUT,HX+26,G-20,60,150,['#fff','#ffd98a','#add8ef','#ef8a3c'],.9,170,7);
+  sparks(t,7.7,x+14,G-7,34,95,['#fff','#add8ef','#54a5f4'],.8,0,6);sparks(t,CUT,HX+26,G-20,60,150,['#fff','#ffd98a','#add8ef','#ef8a3c'],.9,170,7);
   if(t>=CUT&&t<CUT+.16){for(const[a,w]of[[-.32,4],[.2,2]]){g.save();g.translate(HX+34,G-22);g.rotate(a);rect('#fff',-200,-w/2,400,w);rect('#add8ef',-200,w/2,400,1);g.restore()}}
   pic('f_gate',-20-cam*.7,79);
   // title
@@ -293,7 +300,7 @@ function scene6(t){
 const SCENES=[[0,14,'百年前',scene1],[14,33,'圣堂之夜',scene2],[33,40,'流星',scene3],[40,54,'清晨小镇',scene4],[54,71,'冒险家协会',scene5],[71,88,'镇口',scene6]];
 const END=88;
 // close-ups: the camera cuts in to twice the size. [from, to, centre x, centre y, drift x]
-const CLOSE=[[3.4,4.8,66,104,14],[21.1,23.45,104,98,4],[26.3,28.15,152,98,-4],[28.15,29.75,92,98,2],[50,53.7,120,100,-8],[56.9,59.35,152,96,6],[64.9,67.45,66,98,4],[67.45,68.95,92,94,0],[68.95,69.6,206,100,-4],[73.6,75.5,180,100,-4],[75.8,78.75,96,100,4]];
+const CLOSE=[[3.4,4.8,66,104,14],[21.1,23.45,104,98,4],[26.3,28.15,152,98,-4],[28.15,29.75,92,98,2],[50,53.7,120,100,-8],[56.9,59.35,152,96,6],[64.9,67.45,66,98,4],[67.45,69.1,206,100,-4],[73.6,75.5,180,100,-4],[75.8,78.75,111,100,4]];
 function paint(t){t=clamp(t,0,END-.001);const s=SCENES.find(q=>t>=q[0]&&t<q[1]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;rect('#05030a',0,0,VW,VH);s[3](t-s[0]);const c=CLOSE.find(q=>t>=q[0]&&t<q[1]);if(c){const k=at(t,c[0],c[1]);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(cv,Math.round(clamp(c[2]+c[4]*k-60,0,120)*2)/2,clamp(c[3]-34,0,67),120,67.5,0,0,VW,VH)}}
 
 // Everything heard here is synthesised: small square/triangle/noise voices, scheduled a moment ahead.
@@ -365,10 +372,10 @@ async function measure(end){const k=[ac,bus,master,noiseBuf];ac=new OfflineAudio
 const LINES=[
  [.9,4.7,'','','百年前，魔王的军队吞没了整片大陆。'],[4.9,8.6,'','','最后挡在他面前的，只有八位勇者。'],[10.7,13.7,'','','他们用生命封印了魔王，灵魂化作了八块英灵石。'],
  [15.2,18.8,'','','一百年后，圣堂。'],[21.2,23.4,'圣女','saint','封印……裂开了！'],[25.4,28.1,'魔王','demon','一百年了。这一次，还有谁来拦我？'],[28.4,31,'圣女','saint','英灵啊……去找新的勇者！'],
- [40.9,43.6,'农夫','villager','早啊！你就是今天要登记的新人？'],[43.8,45.9,'见习剑士','sw','嗯！我要当冒险者！'],[50.1,52.1,'商人','merchant','捡到的？五个铜板，卖我。'],[52.2,53.6,'见习剑士','sw','不卖。'],
- [57,59.5,'接待员','recep','剑士是吧？登记好了，你是 F 级。'],[60,63.1,'接待员','recep','F 级负责找猫、修屋顶，还有……再找猫。'],[64.9,67.4,'受伤的守卫','guard','哥布林……打到镇口了！'],[67.5,68.9,'老冒险者','veteran','又是哥布林？钱太少，不去。'],[69,70.7,'见习剑士','sw','我去！'],
- [73.6,75.4,'哥布林','orc','嘎嘎！就来了一个？'],[75.9,78.6,'英灵·士兵','soldier','新人，别抖。一百年前，我也怕过。'],[83,88,'','','从 F 级，到勇者。']];
-const FACE={saint:['saint',300],demon:['demon_Idle',0,40,29],villager:['villager_idle',0],merchant:['merchant_idle',0],sw:['sw_idle',0],recep:['recep',0],soldier:['soldier_idle',0],guard:['guard_idle',0],veteran:['veteran_idle',0,38,34],orc:['orc_idle',0,38,38]};
+ [43.8,46,'见习剑士','sw','今天，我也能当冒险者了！'],
+ [57,59.5,'接待员','recep','登记完成，F 级冒险者。'],[64.9,67.4,'受伤的守卫','guard','不好了！哥布林打到镇口了！'],[67.7,69.1,'见习剑士','sw','我去！'],
+ [73.6,75.4,'哥布林','orc','嘎嘎！就来了一个？'],[75.9,78.6,'见习剑士','sw','就我一个。把粮食还回来！'],[83,88,'','','从 F 级，到勇者。']];
+const FACE={saint:['saint',300],demon:['demon_Idle',0,40,29],villager:['villager_idle',0],merchant:['merchant_idle',0],sw:['sw_idle',0],recep:['recep',0],guard:['guard_idle',0],veteran:['veteran_idle',0,38,34],orc:['orc_idle',0,38,38]};
 const ap=(b,k,v)=>{if(b.getAttribute(k)!==v)b.setAttribute(k,v)};
 let T=0,run=false,ready=false,begun=false,last=0,cur=null,shown=-1;
 function talk(){

@@ -22,8 +22,20 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   /** the page the address asks for: #dev/foes. The older addresses still lead somewhere: #items to the trinkets, #studio and #test to the fight */
   asked(){const k=location.hash==='#items'?'items':location.hash.split('/')[1];return this.PAGES[k]?k:'fight'},
   route(){
-    const page=this.asked(),[,,id,move,from]=location.hash.split('/');
+    const page=this.asked(),[,section,id,move,from]=location.hash.split('/');
     this.open(page);
+    if(page==='films'&&['opening','guild','gate','plains'].includes(id)){
+      this.close();UI.fit();
+      if(id!=='plains')return Opening.play(({guild:54,gate:71})[id]||0);
+      return Passage.preview()
+    }
+    if(section==='court')return Court.play(id);
+    if(section==='crypt')return Crypt.play(id);
+    if(page==='heroes'&&this.heroesForDemo().includes(id)){
+      const demos=this.demos(page).filter(d=>d.id===id);
+      Studio.play(demos.find(d=>this.heroKey(d)===(move||(id==='archer'?'gather':'combo')))||demos[0]);
+      return;
+    }
     if(page==='foes'&&id){
       const demo=this.demos(page).find(d=>d.id===id&&(!move||d.move===move)&&(d.from||'')===(from||''));
       if(demo)Studio.play(demo);
@@ -53,13 +65,16 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       return `<tr><th>${d.name}</th><td>${hp}${d.revive?' / '+Math.round(hp*d.revive):''}</td><td>${range(damage)}</td><td>${hit(0)}</td><td>${hit(ST.def)}</td></tr>`;
     });
     const profile=room.boss||room.mob;
-    return `<div class="balance"><h3>本关数值</h3><p>生命 ×${+profile.hp.toFixed(3)}　伤害 ×${+profile.damage.toFixed(3)}${boss?'':'　清场回复 '+room.clearHeal}</p>
+    const mob=DATA.balance.mob;
+    const detail=boss?'':`　重甲和盾兵 ×${+(profile.damage*mob.armoredScale).toFixed(3)}　小怪单次最多 ${mob.maxHit}　清场回复 ${room.clearHeal}`;
+    return `<div class="balance"><h3>本关数值</h3><p>生命 ×${+profile.hp.toFixed(3)}　伤害 ×${+profile.damage.toFixed(3)}${detail}</p>
       <table><thead><tr><th>敌人</th><th>生命</th><th>基础伤害</th><th>本关伤害</th><th>预计扣血</th></tr></thead><tbody>${rows.join('')}</tbody></table>
       <p class="dim">按单次命中计算。预计扣血计入当前减伤和占卜，不含护盾和站立等条件效果。</p></div>`;
   },
   fight(){const S=Studio,C=S.cfg,N=S.path()[C.i],D=DATA.spirits.spirits,level=C.what==='level',put=o=>()=>{Object.assign(C,o);S.keep()},row=(h,...x)=>`<div class="line"><h4>${h}</h4><div>${x.join('')}</div></div>`,pick=(h,k,L)=>row(h,...L.map(([v,n])=>this.b(n,C[k]===v,put({[k]:v})))),fresh={set:-1,room:'',from:''};
     const crowd=w=>Object.entries(w.reduce((o,id)=>({...o,[id]:(o[id]||0)+1}),{})).map(([id,n])=>FOE(id).name+(n>1?'×'+n:'')).join('、'),small=Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&!FOE(id).boss&&S.met(id).length);
     const what=S.chapters.map((s,k)=>`<h3>第${'一二三四五六'[k]}章　${s.name}</h3><div class="levels">${s.path.map((n,i)=>this.b(`<small>${S.code(k,i)||'小摊'}</small>${S.called(k,i)}`,level&&C.stage===k&&C.i===i,put({what:'level',stage:k,i,...fresh}),n.type)).join('')}${this.b('<small>从头连打</small>整章',C.what==='whole'&&C.stage===k,put({what:'whole',stage:k}))}${k?'':this.b('<small>三波小怪</small>残堡混战',C.what==='keep',put({what:'keep'}))}</div>`).join('')
+      +`<h3>试战　哥布林大王 · 地下矿场</h3><div class="chips">${Court.buttons(this.b.bind(this))}</div>`
       +`<h3>单挑一个敌人</h3><div class="chips">${small.map(id=>this.b(FOE(id).name,C.what==='foe'&&C.foe===id,put({what:'foe',foe:id}))).join('')}</div>`;
     const how=!level?'':N.type==='fight'?`<h3>${S.code(C.stage,C.i)} ${N.name}</h3>`+row('敌人',this.b('随机',C.set<0,put({set:-1})),...N.waves.map((_,i)=>this.b('甲乙丙丁'[i]+'组',C.set===i,put({set:i}))))+(N.rooms.length>1?row('地图',this.b('随机',!C.room,put({room:''})),...N.rooms.map((r,i)=>this.b('地图 '+(i+1),C.room===r,put({room:r})))):'')+`<p class="dim">${C.set<0?'每次从几组里随机抽一组。想反复测同一组，就选定它':N.waves[C.set].map((w,i)=>`第 ${i+1} 波：${crowd(w)}`).join('<br>')}</p>`
       :N.type==='boss'?`<h3>${S.code(C.stage,C.i)} ${FOE(N.boss).name}</h3>`+pick('从哪开始','from',[['','从头打'],['half','半血'],...(FOE(N.boss).rage||['sking','wking'].includes(N.boss)?[['raged','第二阶段']]:[])])+(S.met(N.boss).length?'<p class="dim">想只看某一招，去“敌人”那一页</p>':''):`<h3>${N.name}</h3><p class="dim">走出大门，测试就结束。金币在下面给</p>`;
@@ -71,9 +86,12 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     return`<div class="two_"><section>${what}${how}${level?this.balancePreview(C):''}</section><section>${gear}${who}${state}</section></div><footer><button type="button" id="dev_go" data-n="${this.acts.push(()=>S.fight())-1}" class="go">开打</button><div><b>${S.name()}</b>　生命 ${P.hp}/${ST.maxHp}　${num.join('　')}${this.note?`<p class="lose">${this.note}</p>`:''}</div><div class="log">${S.results()||'<p>打完一场，结果会记在这里。不影响存档</p>'}</div></footer>`},
   // ---- the catalogue. Everything that can be shown is one entry: what the studio needs for it, and the words and the picture for its card and for the rail
   same:(a,b)=>['k','id','part','move','from'].every(k=>(a[k]||'')===(b[k]||'')),
+  // Include the prototype in the studio without changing expedition drops or saves.
+  heroesForDemo(){return [...new Set([...OPEN(),'archer'])]},
+  heroKey(d){return SP(d.id).skills[d.part]?.icon||d.part},
   demos(page){
     if(page==='items')return this.groups().slice(1).flatMap(([,L])=>L).map(id=>{const it=ITEM(id);return{k:'charm',id,page,title:it.name,q:it.q,sub:gem(it)+' '+devQuality(it),desc:it.desc,how:BENCH[id].how,pic:art('it_'+id)}});
-    if(page==='heroes')return OPEN().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};return[{...o,part:'combo',title:'普通攻击',desc:`一套 ${K.combo.length} 下`,pic:face},...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`,pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face},...(K.leave?[{...o,part:'leave',title:K.leave.name,desc:K.leave.desc,how:'他下场时留下',pic:face}]:[])]});
+    if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};return[{...o,part:'combo',title:'普通攻击',desc:`一套 ${K.combo.length} 下`,pic:face},...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　每箭 5 伤害','　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 4 伤害'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face},...(K.leave?[{...o,part:'leave',title:K.leave.name,desc:K.leave.desc,how:'他下场时留下',pic:face}]:[])]});
     if(page==='tools')return DATA.tools.tools.map(t=>({k:'tool',id:t.id,page,title:t.name,sub:`冷却 ${t.cd} 秒`,desc:devToolDetails(t),how:BENCH.tools[t.id].how,pic:art('tb_'+t.id)}));
     if(page==='foes')return Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&Studio.met(id).length).flatMap(id=>{
       const D=FOE(id),o={id,page,pic:this.pic(id)},L=BENCH.moves[id];
@@ -81,7 +99,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
         const base={...o,k:'beast',title:D.name,desc:`生命 ${D.hp}　伤害 ${D.dmg}`};
         return [{...base,sub:'自由对战',how:'按实战规则出招。下方可切换为单招演示。'},...BENCH.attacks(id).map(a=>({...base,...a}))];
       }
-      return (L||[]).map(([move,n,ph=0])=>({...o,k:'move',move,from:ph?'raged':'',title:n,sub:D.name+(move==='turn'?'　转阶段':ph?'　第二阶段':'　第一阶段'),
+      return (L||[]).filter(([move])=>D.moves?.[move]?.enabled!==false).map(([move,n,ph=0])=>({...o,k:'move',move,from:ph?'raged':'',title:n,sub:D.name+(move==='turn'?'　转阶段':ph?'　第二阶段':'　第一阶段'),
         desc:BENCH.bossTip(id,move,ph)||'只演示这一招',how:'可手动开启无敌，观察完整招式。'}));
     });
     return Object.keys(Entry.WAYS).filter(id=>Studio.met(id).length).map(id=>({k:'entry',id,page,title:FOE(id).name+'出场',sub:'首领出场',desc:'看完可以接着打',pic:this.pic(id)}))},
@@ -95,7 +113,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   items(){const I=DATA.items.items,show=this.demos('items'),from=it=>it.cost?`铁匠铺修好才会出现，要 ${it.cost} 功勋`:'一开始就会出现';
     return this.tabs('qual',[['',`全部 ${I.length}`],...DATA.spirits.qualities.map((q,i)=>[i,`${q.name} ${I.filter(x=>x.q===i).length}`])])
       +this.groups().map(([h,L])=>{const X=L.map(ITEM).filter(i=>this.qual===''||i.q===this.qual).sort((a,b)=>a.q-b.q);return X.length?`<h3>${h}</h3><div class="cards">${X.map(it=>{const d=show.find(d=>d.id===it.id);return d?this.card(d,from(it)):`<div class="card">${art('it_'+it.id)}<div>${named(it)} ${devQuality(it)}<span class="gt">${gem(it)}</span><p>${it.desc}</p><small>${from(it)}</small></div></div>`}).join('')}</div>`:''}).join('')},
-  heroes(){const L=this.demos('heroes');return OPEN().map(id=>`<h3>${SP(id).name}<small>　${Q(id).name}　${SP(id).style}</small></h3><div class="cards">${L.filter(d=>d.id===id).map(d=>this.card({...d,sub:{combo:'',swap:'上场',leave:'下场'}[d.part]??''},typeof d.part==='number'?d.how:'')).join('')}</div>`).join('')},
+  heroes(){const L=this.demos('heroes');return this.heroesForDemo().map(id=>`<h3>${SP(id).name}<small>　${Q(id).name}　${SP(id).style}</small></h3><div class="cards">${L.filter(d=>d.id===id).map(d=>this.card({...d,sub:{combo:'',swap:'上场',leave:'下场'}[d.part]??''},typeof d.part==='number'?d.how:'')).join('')}</div>`).join('')},
   foeNav(demos,current,button){
     const ids=[...new Set(demos.map(d=>d.id))].filter(id=>!this.sort||!!FOE(id).boss===(this.sort==='boss'));
     const index=ids.indexOf(current.id);
@@ -141,7 +159,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const chapters=Studio.chapters;
     const endings=chapters.map(({id,name},k)=>FILM.ends[id]?film(
       `第${'一二三四五六'[k]}章结尾`,name+'打完以后',
-      ()=>Finale.play(()=>this.open('films'),id,!chapters[k+1])
+      ()=>id==='plains'?Passage.preview():Finale.play(()=>this.open('films'),id,!chapters[k+1])
     ):'').join('');
     return`<h3>短片</h3><div class="cards">${film('开场动画','观看冒险开始前的故事',()=>Opening.play())}${endings}</div><h3>首领出场</h3><div class="cards">${this.demos('films').map(d=>this.card({...d,sub:''})).join('')}</div>`},
   /** the opening has been left: here it leads back to the page, not to the main menu */

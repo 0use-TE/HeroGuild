@@ -172,7 +172,17 @@ const Troop={
 
 // State objects own their warnings. A stagger, death or change of phase drops the
 // object, cancelling any attack which hasn't been released yet.
+// Both Attack02 sheets use frames 1–4 for one turn and 9–10 for recovery.
+const KingSpin={
+  turns:3,speed:95,
+  duration(fps){return this.turns*4/fps},
+  frame(t,fps){
+    const i=Math.floor(t*fps);
+    return i<0?0:i<this.turns*4?1+i%4:i===this.turns*4?9:10;
+  }
+};
 const Royal={
+  spin:{wind:.7,fps:9,recovery:.9,get duration(){return KingSpin.duration(this.fps)}},
   step(e,dt){
     const S=e.st||(e.st={n:'rest',t:1,last:''}),R=!!e.raged,K=R?'gking2_':'gking_',
           rage=R&&e.hp<=e.max*.3,hot=e.hp<e.max*(R?.5:.45),speed=rage?1.15:1,
@@ -187,8 +197,9 @@ const Royal={
     if(rage&&!e.fury){e.fury=true;Sound.fx('roar');shake(4);spark(e.x,e.y-22,32,['#ff4274','#efbaff'],115,.5)}
     if(S.n==='rest'){
       S.t-=dt;walk(S.t<.8?e.d.speed:0);
-      const force=Studio.choose(R?['sweep','spin','leap','arcs','crown','lock','dash']:['sweep','spin','leap','bombs','axe','call']);
-      if(!R&&!force&&e.phase<2&&e.hp<=e.max*(e.phase?.35:.7)){e.phase++;begin('call');return}
+      const canCall=!R&&e.d.moves?.call?.enabled!==false;
+      const force=Studio.choose(R?['sweep','spin','leap','arcs','crown','lock','dash']:['sweep','spin','leap','bombs','axe',...(canCall?['call']:[])]);
+      if(canCall&&!force&&e.phase<2&&e.hp<=e.max*(e.phase?.35:.7)){e.phase++;begin('call');return}
       if(S.t>0)return;
       const melee=gap<68?['sweep','sweep','spin']:['spin',R?'dash':'axe'],
             extra=R?['crown','arcs','lock','dash']:['bombs','axe'],
@@ -204,6 +215,7 @@ const Royal={
     }
     const u=S.t+=dt;
     if(S.n==='call'){
+      if(e.d.moves?.call?.enabled===false)return rest(.6);
       pose('attack01',2);
       if(u<=dt){Sound.fx('roar');e.warn=.5}
       if(u>=.6&&!S.sent){
@@ -226,16 +238,17 @@ const Royal={
       return;
     }
     if(S.n==='spin'){
-      if(u<.7){
+      const spin=this.spin;
+      if(u<spin.wind){
         pose('attack02',0);
         return;
       }
-      const t=u-.7;
-      if(t<2.2){
-        pose('attack02',1+(t*12|0)%9);
-        e.vx=clamp((P.x-e.x)*3,-115,115)*Math.min(1,t*2.5)*speed;
+      const t=u-spin.wind;
+      pose('attack02',KingSpin.frame(t,spin.fps));
+      if(t<spin.duration){
+        e.vx=clamp((P.x-e.x)*2.2*speed,-KingSpin.speed,KingSpin.speed)*Math.min(1,t*2.5);
         if(t>=(S.tick||0)){S.tick=t+.18;strike(e,[-46,-28,46,4],e.d.skillDmg.spin);Sound.fx('swing')}
-      }else{e.vx=0;pose('attack02',10);if(t>3.1)rest(.6)}
+      }else{e.vx=0;if(t>spin.duration+spin.recovery)rest(.6)}
       return;
     }
     if(S.n==='leap'){
@@ -365,7 +378,7 @@ const Royal={
   },
   draw(e){
     const S=e.st;if(!S||e.broken>0||e.fall||e.hp<=0)return;
-    if(S.n==='spin'&&S.t<.7)this.line(e.x-46,e.x+46,e.y-1,S.t/.7,e.raged);
+    if(S.n==='spin'&&S.t<this.spin.wind)this.line(e.x-46,e.x+46,e.y-1,S.t/this.spin.wind,e.raged);
     if(S.n==='arcs'&&S.y&&S.t%.76<.5&&S.mark<S.hi.length)this.line(e.x+e.dir*24,e.x+e.dir*104,S.y,S.t%.76/.5,true);
     if(S.n==='leap'&&S.mark&&!S.land){
       const y=W.groundAt(S.mark);Goo.cell('fx_rune',52,(W.t*20|0)%8,S.mark,y,26,6);

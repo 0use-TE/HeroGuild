@@ -1,4 +1,5 @@
 """Guild training scarecrows. 100px cells, anchored at the foot of the post."""
+from math import cos, sin, radians
 from PIL import Image, ImageDraw, ImageFilter
 
 COLORS = {
@@ -58,7 +59,33 @@ BASE = [
 ]
 
 
-def pose(lean=0, tilt=0, wind=0, struck=False, club=None, arc=0):
+def baton(d, pt, x, y, angle):
+    """Oak practice bat with a leather grip, a tapered barrel and a red binding."""
+    u,v=cos(radians(angle)),sin(radians(angle))
+    for j in range(-16,17):
+        for i in range(-16,17):
+            along=i*u+j*v
+            across=j*u-i*v
+            if not -3.5<=along<=14.5: continue
+            radius=min(2.55,1.1+max(0,along-2)*.16,1.35+(14.5-along))
+            if abs(across)>radius: continue
+            if along<4:
+                col='mcb' if along>-2 else 'yob'
+            elif 10.6<=along<12.8:
+                col='hrd'
+            elif along>=13.5:
+                col='lyc'
+            elif 4<=along<5.5:
+                col='wym'
+            else:
+                col='yom' if -.25<across<.15 else 'lcm'
+            d.point(pt(x+i,y+j),INK[col[0 if across<-.38*radius else 2 if across>.28*radius else 1]])
+
+
+GUARD=(11,-14,-48)
+
+
+def pose(lean=0, tilt=0, wind=0, struck=False, club=None, trail=None):
     im=Image.new('RGBA',(100,100))
     d=ImageDraw.Draw(im)
     def pt(x,y):
@@ -80,33 +107,28 @@ def pose(lean=0, tilt=0, wind=0, struck=False, club=None, arc=0):
     cx=round(lean*.52)
     staff((0,-5),(cx,-16))
     for side in (-1,1):
+        if club:
+            # The short sleeve on the far side balances the weight of the bat.
+            if side<0:
+                x,y=cx-9,-11-tilt
+                line((cx-4,-15),(x,y),'n',6)
+                line((cx-4,-16),(x,y-1),'u',4)
+                line((cx-5,-17),(x,y-2),'a')
+                stamp(['  gb',' ycm','ommb','  b'],x-2,y-2)
+                stamp(['  o',' yly',' oy','y o'],x-4,y)
+            continue
         x=cx+side*10
         y=-15+side*tilt
         staff((cx,-15),(x,y))
-        if side<0 or not club:
-            for i in (-2,0,2):
-                line((x-side,y),(x+side*(4-abs(i)//2),y+i),'y' if i<=0 else 'o')
-                line((x+side,y+i//2),(x+side*2,y+i),'l' if i<0 else 'o')
+        for i in (-2,0,2):
+            line((x-side,y),(x+side*(4-abs(i)//2),y+i),'y' if i<=0 else 'o')
+            line((x+side,y+i//2),(x+side*2,y+i),'l' if i<0 else 'o')
         for j in range(4,11):
             xx=cx+j*side
             yy=-15+round(tilt*side*j/10)
             col=['u','a','u','i','n'] if j<9 else ['g','m','c','b','b']
             for k,hue in enumerate(col):
                 d.point(pt(xx,yy+k-2),INK[hue])
-        if side>0 and club:
-            a,b=club
-            tip=(x+a,y+b)
-            staff((x,y),tip,2)
-            mid=(x+round(a*.52),y+round(b*.52))
-            line(mid,tip,'b',6)
-            line(mid,tip,'m',4)
-            line((mid[0]-1,mid[1]-1),(tip[0]-1,tip[1]-1),'o',2)
-            for f in (.58,.88):
-                xx=x+round(a*f);yy=y+round(b*f)
-                r=round(b/5);s=round(-a/5)
-                line((xx-r,yy-s),(xx+r,yy+s),'n',2)
-                line((xx-r,yy-s),(xx,yy),'a')
-            stamp([' bm ','mccm','bmmv',' bb '],x-2,y-2)
     # Straw peeks out below the ragged indigo smock.
     for j in range(-5,6,2):
         line((cx+j,-9),(round(cx*.5)+j+(1 if j>0 else -1),-5+(j%3==0)),'o',2)
@@ -119,6 +141,8 @@ def pose(lean=0, tilt=0, wind=0, struck=False, club=None, arc=0):
     stamp(['  hhhrrrddd',' hrrrrdddddb','  ddbbbbbbd','  rd'],cx-6,-18)
     hx=lean
     stamp(FACE,hx-6,-26)
+    if club:
+        stamp(['kk   kk',' k   k '],hx-2,-23)
     if struck:
         for x in (hx-2,hx+3):
             line((x-1,-23),(x+1,-21),'k')
@@ -126,16 +150,28 @@ def pose(lean=0, tilt=0, wind=0, struck=False, club=None, arc=0):
     stamp(HAT,hx-9,-32)
     # A wheat ear sewn into the hatband.
     stamp(['y','lo',' yo','  o','  mo'],hx-7,-33)
+    if club:
+        x,y,angle=club
+        x+=cx
+        elbow=(cx+7,round((-12+y)*.5))
+        for a,b in [((cx+5,-15),elbow),(elbow,(x,y))]:
+            line(a,b,'n',7)
+            line(a,b,'i',5)
+            line((a[0],a[1]-2),(b[0],b[1]-2),'u',2)
+        stamp([' gaau','aunii','uiinn',' inn '],cx+4,-17)
+        baton(d,pt,x,y,angle)
+        stamp(['  bbb ',' bsccb','bocmmb','bctbbk',' bmbb ','  kk  '],x-3,y-2)
     # One-pixel outline on the assembled figure, not around each piece of straw.
     border=im.getchannel('A').filter(ImageFilter.MaxFilter(3))
     ImageDraw.Draw(border).line((0,57,99,57),0)
     back=Image.new('RGBA',im.size,INK['k'])
     back.putalpha(border)
     back.alpha_composite(im)
-    if arc:
+    if trail:
         brush=ImageDraw.Draw(back)
-        for radius,color in [(29,'y'),(28,'w'),(27,'l')]:
-            brush.arc((50-radius,41-radius,50+radius,41+radius),-58 if arc==1 else -6,22 if arc==1 else 31,INK[color])
+        # A short, tapered sweep follows the outer end of the bat.
+        for a,b,r,color in trail:
+            brush.arc((*pt(x-r,y-r),*pt(x+r,y+r)),a,b,INK[color])
     return back
 
 
@@ -148,13 +184,22 @@ def sheet(frames):
 
 def sheets():
     out={}
-    for name,club in [('dummy',None),('dummy2',(8,-9))]:
+    for name,club in [('dummy',None),('dummy2',GUARD)]:
         out[name+'_idle']=sheet([pose(wind=w,club=club) for w in (0,0,-1,-1,0,1,1,0)])
         out[name+'_hurt']=sheet([pose(-5,-2,-1,True,club),pose(2,1,1,True,club),pose(-1,0,club=club)])
     attack=[
-        pose(-1,-1,club=(8,-9)),pose(-3,-4,club=(4,-13)),
-        pose(-4,-5,club=(2,-14)),pose(3,1,-1,club=(13,1),arc=1),
-        pose(3,5,0,club=(11,7),arc=2),pose(1,2,club=(10,-3)),
+        pose(-1,-1,1,club=(11,-15,-53)),
+        pose(-2,-2,1,club=(11,-17,-65)),
+        pose(-3,-3,0,club=(11,-19,-79)),
+        pose(-4,-3,-1,club=(11,-20,-92)),
+        pose(-3,-2,-2,club=(11,-19,-76)),
+        pose(-1,0,-2,club=(12,-17,-44),trail=[(-84,-53,14,'y'),(-69,-53,15,'l')]),
+        pose(2,2,-1,club=(11,-14,-5),trail=[(-72,-14,14,'y'),(-57,-13,15,'w'),(-42,-14,13,'l')]),
+        pose(4,3,-1,club=(10,-12,22),trail=[(-21,14,14,'l'),(-10,16,15,'w')]),
+        pose(4,3,0,club=(9,-11,33)),
+        pose(3,2,1,club=(9,-11,23)),
+        pose(2,1,1,club=(10,-12,0)),
+        pose(0,0,0,club=(11,-13,-28)),
     ]
     out['dummy_attack01']=sheet(attack)
     return out

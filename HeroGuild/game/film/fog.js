@@ -28,5 +28,11 @@ function fog3(t){const c=ease(at(t,0,6))*8;tile('bg_moon_0',0);tile('bg_moon_1',
 function fog4(t){last5(t,3)}
 function fog5(t){tile('bg_moon_0',0);const G=176,s=1.5+at(t,0,8)*.16;tomb(160,G,s,at(t,2.6,3.2)*(1-at(t,6.6,6.9)));rect('#0c1224',0,G-2,320,8);veil('mist_moon',134,10,t,.8);veil('mist_moon',108,-7,t,.4);full('rgba(5,3,10,.34)');fade(1-at(t,0,1.1))}
 const FOGS=[[0,7,fog1],[7,14.4,fog2],[14.4,21,fog3],[21,FOG_TEASE,fog4],[FOG_TEASE,FOG_LAST,fog5]];
-const ENDS={plains:{paint:t=>paintLast(t),lines:LAST_LINES,TEASE,LAST,card:30.4,quiet:[22.4,30],cues:[[.1,'shine'],[1.4,'glass'],[2.4,'rise'],[3.6,'soul'],[6.2,'soul'],[10.4,'goblin'],[12,'goblin'],[13.4,'leap'],[17,'win'],[22.8,'boom'],[30.6,'big']]},
+const ENDS={
+ plains:{paint:t=>paintLast(t),lines:[],TEASE:5.65,LAST:5.65,card:6,quiet:[1.6,5.4],
+   cues:[[.6,'door'],[1.1,'glass'],[1.65,'soul'],[2.9,'whoosh'],[3.55,'boom'],[3.85,'rumble'],[4.8,'shine']]},
+ mineEnd:{paint:last5,lines:[
+   [0,2.45,'','','第一章　绿叶平原　完'],
+   [2.6,4.8,'','','下一章　敬请期待！']
+ ],TEASE:2.6,LAST:4.8,card:-1,quiet:[0,0],cues:[[.02,'big']]},
  woods:{paint:t=>paintLast(t,FOGS),lines:FOG_LINES,TEASE:FOG_TEASE,LAST:FOG_LAST,card:21,quiet:[14.4,21],cues:[[.1,'shine'],[1.4,'glass'],[2.2,'rise'],[3.4,'soul'],[7.4,'whoosh'],[9.6,'win'],[15,'rumble'],[21.2,'big'],[27.7,'door']]}};

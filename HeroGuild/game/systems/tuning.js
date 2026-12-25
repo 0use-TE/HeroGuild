@@ -69,7 +69,6 @@ const Tuning={
       for(const [slot,list] of P.cds.entries())if(list)list.forEach((n,i)=>{
         if(key==='cd'||slot===P.cur&&key==='cd'+i)list[i]=n*factor
       });
-      if(P.act?.cool&&(key==='cd'||key==='cd'+P.act.slot))P.act.cool*=factor;
     }
     this.readout()
   },

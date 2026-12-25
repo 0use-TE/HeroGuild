@@ -123,6 +123,10 @@ def skills():
         for a in(-52,-26,0,26,52): t=math.radians(a);arrow(I,4+math.cos(t)*4,13+math.sin(t)*3,4+math.cos(t)*21,13+math.sin(t)*15,1.2,4.4,STEEL,False)
         I.part(disc(4,13,2.6),GOLD)
     mk("fan",'3c7c50','0c2018',f)
+    def f(I):
+        for x in (3,13,23): arrow(I,x,2 if x==13 else 5,13+(x-13)*.32,18,1.5,5,AIR)
+        I.part(poly((5,21),(10,20),(13,17),(16,20),(21,21),(15,22),(13,25),(11,22)),GOLD)
+    mk("gather",'6e42a1','160f36',f)
     def f(I): I.part(disc(14,13,10.5,2.6),BLUE);I.part(disc(14,13,5.4,1.2),VIO,False);arrow(I,1,13,26,13,1.8,6,BLUE,False)
     mk("moon",'3454a4','0c1030',f)
     def f(I):

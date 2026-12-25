@@ -84,7 +84,7 @@ const BENCH={
     const D=FOE(id),[name,dx]=this.basic[id];
     return [['basic',name,dx,'','普攻'],...(this.foeSkills[id]||[])].filter(([move])=>D.moves?.[move]?.enabled!==false).map(([move,sub,dx,how,kind='技能'])=>{
       const a=move==='basic'?D.attack:move==='rush'?D.rushes:move==='slam'?D.slams:move==='dive'?D.dive:D.moves?.[move];
-      const wind=a?.wind??a?.windup,damage=move==='volley'?D.volley.dmg:move==='spore'?6:D.dmg;
+      const wind=a?.wind??a?.windup,damage=move==='volley'?D.volley.dmg:move==='spore'?D.skillDmg.spore:D.dmg;
       const desc=[kind,kind!=='被动'||move==='spore'?(move==='volley'?'每颗 ':move==='spore'?'每次 ':'基础伤害 ')+damage:'',
         a?.wave?'地波 '+a.wave:'',wind?'蓄力 '+wind+' 秒':'',a?.cd?'冷却 '+a.cd+' 秒':''].filter(Boolean).join('　');
       return {move,sub,dx,how,kind,desc};
@@ -102,7 +102,7 @@ const BENCH={
   },
   kingTips:{
     sweep:'第一斧挥完会重新确认方向。绕背时留意第二斧。',
-    spin:'预警 0.7 秒，追击 2.2 秒。等它停下再靠近。',
+    spin:`预警 ${Royal.spin.wind} 秒，旋转追击 ${KingSpin.turns} 圈（约 ${Royal.spin.duration.toFixed(2)} 秒）。等它停下再靠近。`,
     axe:'先跳过低飞的斧头，留意回程和接斧后的横扫。',
     call:'实战在七成和三成半血量召援。清掉第一批后演示第二批。',
     lock:'紫墙向内收拢，墙外会受伤。留在中间，躲开追击。',
@@ -110,10 +110,25 @@ const BENCH={
     arcs:'低斧气跳过，高斧气留在地面。演示从狂暴开始。'
   },
   /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives, what he leaves. What can be drawn back is shown right back, until a moment after the blade has lit up */
+  archer(part,manual){
+    const team=['archer','sw'],foes=[[73],[102],[131]];
+    if(manual)return {team,foes,loadout:manual,do:[]};
+    const loadout=[0,typeof part==='number'&&part?part:3];
+    if(part==='combo')return {team,foes,loadout,do:[[.4,'attack',.76]]};
+    if(part==='swap'||part==='leave')return {team:part==='swap'?[...team].reverse():team,
+      foes:[[49],[79],[107]],loadout,do:[[.4,'swap']]};
+    const actions=[
+      [[.35,'skill2'],[2.95,'skill1']],
+      [[.4,'skill2']],
+      [[.4,'skill2',1.08]],
+      [[.35,'skill2']]
+    ];
+    return {team,foes:foes,loadout,do:actions[part]};
+  },
   part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
-    const s=SP(id).skills[part],a='skill'+(part+1),drawn=s.hold!==undefined;return{team:[id,other],foes:drawn?s.recall?[[38],[66],[128]]:[[34],[52],[76]]:[[s.reach||30]],do:drawn||s.loop?[[.5,a,(s.full??s.most)+.45],...(s.recall?[[3.1,a]]:[])]:[[.5,a],...(s.chain||[]).map((_,i)=>[1.05+i*.5,a])]}},
+    const s=SP(id).skills[part],a='skill'+(part+1),drawn=s.hold!==undefined;return{team:[id,other],foes:s.icon==='whirl'?[[-43],[24],[61]]:drawn?s.recall?[[38],[66],[128]]:[[34],[52],[76]]:[[s.reach||30]],do:drawn||s.loop?[[.5,a,(s.full??s.most)+.45],...(s.recall?[[3.1,a]]:[])]:[[.5,a],...(s.chain||[]).map((_,i)=>[1.05+i*.5,a])]}},
   /** puts him on level ground with these people round him */
-  set(foes,o={}){const flat=x=>{const y=W.groundAt(x-45);for(let i=-45;i<=130;i+=5)if(W.groundAt(x+i)!==y)return false;return true},open=x=>!W.plats.some(p=>p.x<x+70&&p.x+p.w>x-30),L=[...Array(80)].map((_,i)=>55+i*5).filter(x=>x<W.w-140&&flat(x)),x=L.find(open)||L[0]||130;endAct();
+  set(foes,o={}){const flat=x=>{const y=W.groundAt(x-45);for(let i=-45;i<=130;i+=5)if(W.groundAt(x+i)!==y)return false;return true},open=x=>!W.plats.some(p=>p.x<x+70&&p.x+p.w>x-30),L=[...Array(80)].map((_,i)=>55+i*5).filter(x=>x<W.w-140&&flat(x)),x=o.startX||L.find(open)||L[0]||130;endAct();
     Object.assign(P,{x,y:W.groundAt(x),vx:0,vy:0,dir:1,push:null,dash:null,chain:null,veil:0,blade:null,home:null,blink:null,hunt:null,buffs:[],cds:[],step:0,comboT:0,swapCd:0,shield:0,inv:0,stun:0,core:0,bolts:0,beats:0,charges:ST.dashes});Input.clear();
     Game.phase='fight';Game.pause=0;Game.waves=[];W.foes=[];this.at=x;this.foes=foes;this.o=o;this.t=0;foes.forEach((_,i)=>this.foe(i))},
   foe(i){const[dx,hp,id='goblin']=this.foes[i],x=clamp(this.at+dx,14,W.w-14),f=spawn(id,x,W.groundAt(x));f.born=1;f.cd=.4;f.at=x;f.dir=(dx<0?1:-1)*(this.o.back?-1:1);f.weak=!!hp;if(!hp)f.hp=f.max=9999;else f.hp=hp;if(this.o.burn&&hp)f.burn=99;if(this.o.ice)f.freeze=99},
