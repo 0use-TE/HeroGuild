@@ -8,13 +8,14 @@ const Balance={
     const cfg=DATA.balance.chapters[stage.id],node=stage.path[index];
     if(!node||node.type==='shop')return {mob:this.base,boss:null,clearHeal:0};
     const fights=stage.path.filter(n=>n.type==='fight');
-    // Summons use the last regular fight's stats, even during a boss fight.
-    const last=stage.path.slice(0,index+1).filter(n=>n.type==='fight').length-1;
-    const t=Math.max(0,last)/Math.max(1,fights.length-1);
-    const at=([start,end])=>start+(end-start)*t;
+    const boss=node.boss?cfg.boss[node.boss]:null;
+    const last=Math.max(0,stage.path.slice(0,index+1).filter(n=>n.type==='fight').length-1);
+    const t=last/Math.max(1,fights.length-1);
+    // Use either an explicit value per fight or two endpoints for a linear curve.
+    const at=values=>values.length===2?values[0]+(values[1]-values[0])*t:values[last];
     return {
-      mob:{hp:at(cfg.mob.hp),damage:at(cfg.mob.damage)},
-      boss:node.boss?cfg.boss[node.boss]:null,
+      mob:boss&&cfg.summonsUseBossScale?boss:{hp:at(cfg.mob.hp),damage:at(cfg.mob.damage)},
+      boss,
       clearHeal:node.type==='fight'?cfg.clearHeal:0
     };
   },

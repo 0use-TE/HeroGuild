@@ -13,6 +13,10 @@ for(const stage of DATA.stages.stages){
   const cfg=DATA.balance.chapters[stage.id];
   assert(cfg,stage.id);
   const fights=stage.path.filter(n=>n.type==='fight');
+  for(const curve of [cfg.mob.hp,cfg.mob.damage]){
+    assert(curve.length===2||curve.length===fights.length,stage.id);
+    assert(curve.every(valid));
+  }
   const noShop={...stage,path:stage.path.filter(n=>n.type!=='shop')};
   for(const [i,node] of stage.path.entries()){
     const room=B.room(stage,i);
@@ -31,7 +35,7 @@ for(const stage of DATA.stages.stages){
     for(const key of ['hp','damage']){
       assert(valid(room.mob[key]));
       if(node===fights[0])assert.equal(room.mob[key],cfg.mob[key][0]);
-      if(node===fights.at(-1)&&fights.length>1)assert(Math.abs(room.mob[key]-cfg.mob[key][1])<1e-9);
+      if(node===fights.at(-1)&&fights.length>1)assert(Math.abs(room.mob[key]-cfg.mob[key].at(-1))<1e-9);
     }
     for(const id of node.waves.flat(2)){
       const d=DATA.enemies[id];
@@ -40,6 +44,18 @@ for(const stage of DATA.stages.stages){
   }
 }
 const plains=DATA.stages.stages[0],E=DATA.enemies;
+// Match the pre-rebalance campaign, including both shops in the old path index.
+for(const [i,node] of plains.path.entries()){
+  const room=B.room(plains,i);
+  assert.equal(room.clearHeal,0);
+  if(node.type==='shop')continue;
+  const ids=node.boss?(node.boss==='sking'?['slime']:['goblin','slinger','heavy']):node.waves.flat(2);
+  for(const id of new Set(ids)){
+    const d=E[id];
+    assert.equal(B.hp(d,room),Math.round(d.hp*(1+i*.065)));
+    assert.equal(B.incoming(d.dmg,room,{d},0),Math.round(d.dmg*(1+i*.055)));
+  }
+}
 const roomFor=id=>B.room(plains,plains.path.findIndex(n=>n.boss===id));
 for(const id of ['sking','gking']){
   const d=E[id],room=roomFor(id);
@@ -49,8 +65,11 @@ for(const id of ['sking','gking']){
 const last=roomFor('gking');
 assert.equal(B.incoming(10,last,null,0),15);
 assert.equal(B.incoming(10,last,null,-.1),16);
-assert.equal(B.incoming(10,last,{d:E.heavy},0),9);
-assert.equal(B.incoming(8,last,{d:E.slinger},0),7);
+assert.equal(B.hp(E.sking,roomFor('sking')),1494);
+assert.equal(B.hp(E.gking,last),1268);
+assert.equal(Math.round(B.hp(E.gking,last)*E.gking.revive),1014);
+assert.equal(B.incoming(10,last,{d:E.heavy},0),15);
+assert.equal(B.incoming(8,last,{d:E.slinger},0),12);
 assert.equal(B.incoming(10,null,{d:E.heavy},0),10);
 assert.equal(B.incoming(10,null,{d:E.heavy},.2,.8),6);
 assert.equal(B.heartOdds(E.slime,0),.02);

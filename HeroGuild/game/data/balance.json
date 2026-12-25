@@ -6,11 +6,15 @@
   },
   "chapters": {
     "plains": {
-      "mob": {"hp": [0.72, 0.90], "damage": [0.74, 0.92]},
-      "clearHeal": 8,
+      "mob": {
+        "hp": [1, 1.065, 1.13, 1.325, 1.39, 1.455],
+        "damage": [1, 1.055, 1.11, 1.275, 1.33, 1.385]
+      },
+      "summonsUseBossScale": true,
+      "clearHeal": 0,
       "boss": {
-        "sking": {"hp": 0.74, "damage": 1.165},
-        "gking": {"hp": 1.00, "damage": 1.495}
+        "sking": {"hp": 1.195, "damage": 1.165},
+        "gking": {"hp": 1.585, "damage": 1.495}
       }
     },
     "woods": {
