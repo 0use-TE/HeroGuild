@@ -21,8 +21,8 @@ const Full={
     }catch{if(!this.on)UI.toast('全屏不可用，可以直接横屏玩')}
   }};
 const Touch={on:false,stick:null,keys:new Set,was:'',icons:[],
-  //      name     key       side, from there, from the bottom, how wide, picture (tc_*; a rim is laid over what changes), what it is called while it is being moved
-  PADS:[['attack','@attack','r',16,16,20,'attack','攻击'],['jump','@jump','r',35.5,10.5,15.5,'jump','跳跃'],['dash','@dash','r',33.5,27,15.5,'dash','冲刺'],['s0','@skill1','r',18.5,37.5,15,'rim','技能 1'],['s1','@skill2','r',35,43.5,15,'rim','技能 2'],['s2','@skill3','r',50,24,15,'rim','技能 3'],['tool','@tool','r',51,8.5,13,'rim2','道具'],['swap','@swap','r',8.5,72,13,'rim2','换人'],['use','@use','r',17,55,16,'hand','互动'],['alt','@alt','r',33,60,14,'break','分解']],
+  //      name     key       side, from there, from the bottom, how wide, picture (tc_*; a rim is laid over what changes), what it is called while it is being moved. The skills climb round the thumb: one lowest, three highest
+  PADS:[['attack','@attack','r',16,16,20,'attack','攻击'],['jump','@jump','r',35.5,10.5,15.5,'jump','跳跃'],['dash','@dash','r',33.5,27,15.5,'dash','冲刺'],['s0','@skill1','r',50,24,15,'rim','技能 1'],['s1','@skill2','r',44,40,15,'rim','技能 2'],['s2','@skill3','r',29,45,15,'rim','技能 3'],['tool','@tool','r',51,8.5,13,'rim2','道具'],['swap','@swap','r',8.5,72,13,'rim2','换人'],['use','@use','r',17,55,16,'hand','互动'],['alt','@alt','r',33,60,14,'break','分解']],
   STICK:['l',21,21,30],
   // ---- where everything is: his own places are kept with the settings, whatever he never moved stays where it was meant to be
   el:n=>$(n==='stick'?n:'t_'+n),

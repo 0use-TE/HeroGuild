@@ -27,9 +27,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
     const id=S.id+'|'+(S.loadout||[]).join(',')+'|'+(O?O.id:'');if(id!==this.shown){const swapped=this.shown&&Game.mode!=='title';this.shown=id;$('face1').src=portrait(S.id);if(O)$('face2').src=portrait(O.id);$('second').hidden=!O;$('second').querySelector('kbd').textContent=Bind.of('swap');this.buildSkills();if(swapped)this.replay('plate','swap')}
     const sc=Math.round(clamp(P.swapCd/ST.base.swapTime,0,1)*28);if(sc!==this.sc){this.sc=sc;$('swapcd').style.height=`calc(var(--p)*${sc})`;if(!sc)this.replay('second','ready')}
     const c=P.cds[P.cur]||[0,0,0];this.slots.forEach((o,i)=>{const back=canReturn(i),left=back?0:c[i],full=skillTime(i,o.s),k=Math.ceil(clamp(left/full,0,1)*60)/60;o.e.classList.toggle('again',back);if(k!==o.last){if(o.last>0&&k===0){o.e.classList.remove('ready');void o.e.offsetWidth;o.e.classList.add('ready')}if(o.last===0&&k>.9){o.e.classList.remove('used');void o.e.offsetWidth;o.e.classList.add('used')}o.last=k;this.paintSkill(o,k)}
-      const fx=o.s.fx[0],counting=!(left>0)&&fx?.type==='gather';
-      const n=counting?String(Math.min(fx.max,QUIVER.near(P,fx.r).length)):left>0?String(Math.ceil(left)):'';
-      if(o.counting!==counting){o.num.style.color=counting?'#91ffcf':'';o.counting=counting}
+      const n=left>0?String(Math.ceil(left)):'';
       if(o.num.textContent!==n)o.num.textContent=n
     });
     this.set('dash','<i class="on"></i>'.repeat(Math.max(0,P.charges))+'<i></i>'.repeat(Math.max(0,ST.dashes-P.charges)));
