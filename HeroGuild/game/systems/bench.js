@@ -141,27 +141,40 @@ const BENCH={
     arcs:'低斧气跳过，高斧气留在地面。演示从狂暴开始。'
   },
   /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives, what he leaves. What can be drawn back is shown right back, until a moment after the blade has lit up */
-  archerSlots:[0,1,3],
+  // Free practice: who stands there, how many, and how much they can take. Real numbers unless told otherwise.
+  DRILL:{foe:[['goblin','哥布林'],['sksh','盾兵'],['heavy','重甲'],['slinger','投石'],['bat','蝙蝠']],n:[[1,'一只'],[3,'三只']],life:[[1,'正常'],[3,'三倍'],[0,'打不死']]},
+  drill:{foe:'goblin',n:3,life:1},
+  practice(id){
+    const D=this.drill,hp=FOE(D.foe).hp*D.life;
+    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],
+      foes:[73,102,131].slice(0,D.n).map(dx=>[dx,hp,D.foe])}
+  },
+  archerSlots:[0,1,2],
   archer(part){
     const team=['archer','sw'],foes=[[73],[102],[131]];
-    const loadout=part===2?[0,1,2]:this.archerSlots;
+    // The spare skill borrows the first slot, so its arrows can still be recalled.
+    const loadout=part===3?[3,1,2]:this.archerSlots;
     if(part==='swap'||part==='leave')return {team:part==='swap'?[...team].reverse():team,
       foes:[[49],[79],[107]],loadout,do:[[.4,'swap']]};
     const actions={
-      practice:[],combo:[[.4,'attack',.9]],
-      0:[[.35,'skill3'],[2.95,'skill1']],
-      1:[[.4,'skill2']],
-      2:[[.4,'skill3',1.08]],
-      3:[[.35,'skill3']]
+      combo:[[.4,'attack',.9]],
+      0:[[.5,'skill1']],
+      1:[[.4,'skill2',1.08]],
+      2:[[.35,'attack',.9],[1.6,'skill1'],[2.6,'skill3']],
+      3:[[.35,'skill1'],[3.2,'skill3']]
     };
+    // Straw targets stay put. These two need foes that can be thrown and come close.
+    const hp=FOE('goblin').hp;
+    if(part==='combo')return {team,foes:[[60,hp],[102,hp]],hurts:true,loadout,do:actions.combo};
+    if(part===0)return {team,foes:[[30,hp],[84,hp]],hurts:true,loadout,do:actions[0]};
     return {team,foes,loadout,do:actions[part]};
   },
-  part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='practice')return{team:[id,other],foes:[[32],[62],[92]],do:[]};if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
+  part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
     const s=SP(id).skills[part],a='skill'+(part+1),drawn=s.hold!==undefined;return{team:[id,other],foes:s.icon==='whirl'?[[-43],[24],[61]]:drawn?s.recall?[[38],[66],[128]]:[[34],[52],[76]]:[[s.reach||30]],do:drawn||s.loop?[[.5,a,(s.full??s.most)+.45],...(s.recall?[[3.1,a]]:[])]:[[.5,a],...(s.chain||[]).map((_,i)=>[1.05+i*.5,a])]}},
   /** puts him on level ground with these people round him */
   set(foes,o={}){const flat=x=>{const y=W.groundAt(x-45);for(let i=-45;i<=130;i+=5)if(W.groundAt(x+i)!==y)return false;return true},open=x=>!W.plats.some(p=>p.x<x+70&&p.x+p.w>x-30),L=[...Array(80)].map((_,i)=>55+i*5).filter(x=>x<W.w-140&&flat(x)),x=o.startX||L.find(open)||L[0]||130;endAct();
     Object.assign(P,{x,y:W.groundAt(x),vx:0,vy:0,dir:1,push:null,dash:null,chain:null,veil:0,blade:null,home:null,blink:null,hunt:null,buffs:[],cds:[],step:0,comboT:0,swapCd:0,shield:0,inv:0,stun:0,core:0,bolts:0,beats:0,charges:ST.dashes});Input.clear();
     Game.phase='fight';Game.pause=0;Game.waves=[];W.foes=[];this.at=x;this.foes=foes;this.o=o;this.t=0;foes.forEach((_,i)=>this.foe(i))},
-  foe(i){const[dx,hp,id='goblin']=this.foes[i],x=clamp(this.at+dx,14,W.w-14),f=spawn(id,x,W.groundAt(x));f.born=1;f.cd=.4;f.at=x;f.dir=(dx<0?1:-1)*(this.o.back?-1:1);f.weak=!!hp;if(!hp)f.hp=f.max=9999;else f.hp=hp;if(this.o.burn&&hp)f.burn=99;if(this.o.ice)f.freeze=99},
+  foe(i){const[dx,hp,id='goblin']=this.foes[i],x=clamp(this.at+dx,14,W.w-14),f=spawn(id,x,W.groundAt(x)-(id==='bat'?64:0));f.born=1;f.cd=.4;f.at=x;f.dir=(dx<0?1:-1)*(this.o.back?-1:1);f.weak=!!hp;if(!hp)f.hp=f.max=9999;else{f.hp=hp;f.max=Math.max(f.max,hp)}if(this.o.burn&&hp)f.burn=99;if(this.o.ice)f.freeze=99},
   /** what has been used up comes back, so that he can go on trying */
-  step(dt){const o=this.o;if(!o.hurts)for(const f of W.foes)if(f.at!==undefined){f.x=f.at;if(o.back)f.dir=1}if(o.hurts&&!(o.frail&&!Game.run.angel)&&P.hp<ST.maxHp*.4&&!P.dead)P.hp=ST.maxHp;const gone=this.foes.some(f=>f[1])&&!W.foes.some(f=>f.weak&&f.hp>0),thawed=o.ice&&W.foes.every(f=>!(f.freeze>0));if(!gone&&!thawed){this.t=0;return}if((this.t+=dt)<2)return;this.t=0;if(gone)this.foes.forEach((f,i)=>f[1]&&this.foe(i));if(thawed)for(const f of W.foes)f.freeze=99}};
+  step(dt){const o=this.o;if(o.hurts)for(const f of W.foes)if(f.max===9999&&f.hp>0)f.hp=9999;if(!o.hurts)for(const f of W.foes)if(f.at!==undefined){f.x=f.at;if(o.back)f.dir=1}if(o.hurts&&!(o.frail&&!Game.run.angel)&&P.hp<ST.maxHp*.4&&!P.dead)P.hp=ST.maxHp;const gone=this.foes.some(f=>f[1])&&!W.foes.some(f=>f.weak&&f.hp>0),thawed=o.ice&&W.foes.every(f=>!(f.freeze>0));if(!gone&&!thawed){this.t=0;return}if((this.t+=dt)<2)return;this.t=0;if(gone)this.foes.forEach((f,i)=>f[1]&&this.foe(i));if(thawed)for(const f of W.foes)f.freeze=99}};

@@ -28,16 +28,39 @@ function shotBox(s){const b=SHOT[s.kind];return s.kind==='quake'&&s.vx<0?[s.x-b[
 function shoot(o){W.shots.push({hit:new Set,vy:0,grav:0,t:0,pierce:1,life:1,...o})}
 function stepShots(dt){sweep('shots',s=>{View.src=s.dz;if(s.team==='foe'&&Game.phase==='wait')return false;s.t+=dt;s.life-=dt;s.vy+=s.grav*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const B=shotBox(s);
     if(s.team==='hero'){if(Pit.boss)Pit.playerHit(B,s.dz);for(const e of W.foes)if(e.hp>0&&!s.hit.has(e)&&!e.gone&&!View.off(s,e,12)&&overlap(B,boxOf(e,e.d.body))){s.hit.add(e);
-      const hit=hurtFoe(e,s.dmg,{ranged:true,hitStun:s.hitStun,kb:s.kb,dir:sign(s.vx||e.x-s.x),by:s.by,cast:s.cast,brk:s.brk,fire:s.fire});
+      const hit=hurtFoe(e,s.dmg,{ranged:true,hitStun:s.hitStun,kb:s.near&&Math.abs(e.x-P.x)<s.near?s.nearKb:s.kb,dir:sign(s.vx||e.x-s.x),by:s.by,cast:s.cast,brk:s.brk,fire:s.fire});
       if(hit!==false){if(s.mark)cutInto(e);if(s.daze&&s.hit.size===1)daze(e,s.daze);if(s.stick)QUIVER.into(e,s.x,s.y,sign(s.vx),true,s.stick===true?undefined:s.stick)}
       if(s.shake)shake(s.shake);if(--s.pierce<=0){spark(s.x,s.y,4,'#ffffff');return false}}}
     else if(s.team==='foe'&&Buckler.intercept(s,B))return false;
     else if(!s.hit.has(P)&&!View.off(s,P,11)&&overlap(B,P.box())){s.hit.add(P);if(hurtHero(s.dmg,sign(s.vx||P.x-s.x),s))return s.kind==='wave'||s.kind==='quake'}
     if(s.kind==='wave'||s.kind==='quake'){s.y=W.groundAt(clamp(s.x,1,W.w-1));if(W.t*60%3<1)puff(s.x,s.y,1)}
+    else if(s.slant>0&&(s.kind==='crescent'||s.kind==='moon')&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){spark(s.x,s.y-2,8,['#ffffff','#add8ef','#54a5f4'],90,.25);puff(s.x,s.y,3);return false}
     else if(s.kind!=='crescent'&&s.kind!=='moon'&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){if(s.kind==='ball'){spark(s.x,s.y-2,8,['#a0c537','#63ab3f'],70,.3,200,2);Sound.fx('puff')}else{puff(s.x,s.y,2);if(s.stick)QUIVER.add({x:s.x,y:W.groundAt(s.x),dir:sign(s.vx),keep:s.stick===true?undefined:s.stick,dz:s.dz})}return false}
+    // Flown out above the floor: it tips over and drops instead of jumping to the ground.
+    if(s.slant<0&&s.stick&&s.life<=0&&!s.spent)Object.assign(s,{spent:true,life:1.2,grav:620,vx:s.vx*.35});
     if(s.stick&&s.life<=0&&s.x>4&&s.x<W.w-4)QUIVER.add({x:s.x,y:W.groundAt(s.x),dir:sign(s.vx),keep:s.stick===true?undefined:s.stick,dz:s.dz});
     const o=s.kind==='quake'?48:30;return s.life>0&&s.x>-o&&s.x<W.w+o});View.src=null}
-function drawShot(s){const d=sign(s.vx),fade=clamp(s.life*6,0,1);if(s.kind==='bolt')return drawBolt(s);if(s.kind==='rock')return stamp('fx_rock',s.x-3,s.y-3);
+// The painter cannot turn a picture. A slanted crescent or moon is drawn level once, turned pixel by pixel, and kept.
+const TILTED={};
+function drawTilted(s,d,fade){
+  const wave=s.kind==='crescent',step=wave?Math.min(5,s.t*16|0):Math.round((s.charge??1)*4),key=s.kind+step+s.slant,N=160,C=N/2;
+  if(!TILTED[key]){
+    const sheet=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c};
+    const level=sheet(),out=sheet(),x=level.getContext('2d',{willReadFrequently:true}),painter=g;
+    x.nudge=()=>{};x.imageSmoothingEnabled=false;g=x;
+    try{drawShot({kind:s.kind,x:C,y:C+(wave?11:0),vx:1,t:step/16+.001,life:1,charge:step/4})}finally{g=painter}
+    const src=new Uint32Array(x.getImageData(0,0,N,N).data.buffer),o=out.getContext('2d'),im=o.createImageData(N,N),dst=new Uint32Array(im.data.buffer);
+    const c=Math.cos(s.slant*TILT),n=Math.sin(s.slant*TILT);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const u=Math.floor((i+.5-C)*c+(j+.5-C)*n+C),v=Math.floor((j+.5-C)*c-(i+.5-C)*n+C);
+      if(u>=0&&v>=0&&u<N&&v<N)dst[j*N+i]=src[v*N+u]
+    }
+    o.putImageData(im,0,0);TILTED[key]=out
+  }
+  g.save();g.translate(Math.round(s.x),Math.round(s.y)-(wave?11:0));if(d<0)g.scale(-1,1);
+  g.globalAlpha=fade;g.drawImage(TILTED[key],-C,-C);g.restore()
+}
+function drawShot(s){const d=sign(s.vx),fade=clamp(s.life*6,0,1);if(s.slant&&(s.kind==='crescent'||s.kind==='moon'))return drawTilted(s,d,fade);if(s.kind==='bolt')return drawBolt(s);if(s.kind==='rock')return stamp('fx_rock',s.x-3,s.y-3);
   if(s.kind==='crescent')sprite('fx_crescent',Math.min(5,s.t*16|0),s.x,s.y,{flip:d<0,alpha:fade});
   else if(s.kind==='arrow'&&s.stick)QUIVER.drawArrow(s.x,s.y,Math.atan2(s.vy,s.vx),false,23);
   else if(s.kind==='arrow'){if(s.heavy)streak(s.x-d*62,s.y,64,2.6,d,fade);g.save();g.translate(Math.round(s.x),Math.round(s.y));if(d<0)g.scale(-1,1);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-22,0,12,1);if(s.swift){g.fillRect(-44,0,24,1);g.fillStyle='#ffffff';g.fillRect(-30,-1,18,1);g.fillRect(-24,1,12,1)}g.drawImage(IMG.fx_arrow,-16,-16);g.restore()}

@@ -1,5 +1,5 @@
 // Actions, not keys: the rest of the game only asks for "jump", "dash"... The first two keys of each action are the ones the player sees and may change (see Bind); a code that begins with @ is the action itself, pressed on the screen.
-const KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],down:['KeyS','ArrowDown'],jump:['Space','KeyW','ArrowUp'],dash:['ShiftLeft','Mouse2','KeyK','ShiftRight'],attack:['KeyJ','Mouse0'],
+const KEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],down:['KeyS','ArrowDown'],jump:['Space'],dash:['ShiftLeft','Mouse2','KeyK','ShiftRight'],attack:['KeyJ','Mouse0'],
   skill1:['Digit1','KeyU'],skill2:['Digit2','KeyI'],skill3:['Digit3','KeyO'],swap:['KeyQ'],use:['KeyE'],alt:['KeyR'],tool:['KeyF'],pause:['Escape','KeyP'],up:['KeyW','ArrowUp']};
 /** the player's own keys. What he changed is kept with the settings */
 const Bind={first:JSON.parse(JSON.stringify(KEYS)),
@@ -9,7 +9,7 @@ const Bind={first:JSON.parse(JSON.stringify(KEYS)),
   of(a){return this.name(KEYS[a][0])},
   /** keys the browser or the menus need for themselves */
   taken:c=>!c||/^(Control|Alt|Meta|OS|F\d|Tab|CapsLock|Escape|ContextMenu|Print|Scroll|Pause|NumLock|Audio|Media|Browser|Launch|Lang|Mouse[3-9])/.test(c),
-  /** walking up and jumping may share a key: up is only asked for where there is depth to walk into */
+  /** up is a direction, not a jump. Whoever wants the old way may still put both on one key */
   share:(a,b)=>a==='up'&&b==='jump'||a==='jump'&&b==='up',
   /** give key c to place i of action a. Whoever had it gets the old one in exchange; returns what went wrong, or '' */
   set(a,i,c){if(!c)return '认不出这个键，换一个';if(this.taken(c))return '这个键留给浏览器用，换一个';const L=KEYS[a].slice(0,2),old=L[i],same=L.indexOf(c);if(same===i)return '';if(same>=0){L[same]=old;L[i]=c;if(!old)return '这个键已经是它的了';KEYS[a]=L;return this.keep()}
@@ -34,7 +34,7 @@ const Input={
   },
   press(a){edge[a]=0;held[a]=true},release(a){held[a]=false},clear(){for(const k in edge)delete edge[k];for(const k in held)held[k]=false;down.clear()},
   step(dt){for(const k in edge)if((edge[k]+=dt)>.3)delete edge[k];this.pad()},
-  pad(){const p=navigator.getGamepads&&[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p){for(const a in padWas)if(padWas[a]){padWas[a]=false;SkipHold.release('pad:'+a);this.release(a)}return}for(const a in PAD){let on=PAD[a].some(b=>p.buttons[b]&&p.buttons[b].pressed);if(a==='left')on=on||p.axes[0]<-.4;if(a==='right')on=on||p.axes[0]>.4;if(a==='down')on=on||p.axes[1]>(View.on?.35:.6);if(a==='up')on=on||p.axes[1]<-.35;
+  pad(){const p=navigator.getGamepads&&[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p){for(const a in padWas)if(padWas[a]){padWas[a]=false;SkipHold.release('pad:'+a);this.release(a)}return}for(const a in PAD){let on=PAD[a].some(b=>p.buttons[b]&&p.buttons[b].pressed);if(a==='left')on=on||p.axes[0]<-.4;if(a==='right')on=on||p.axes[0]>.4;if(a==='down')on=on||p.axes[1]>(View.on?.35:.6);if(a==='up')on=on||p.axes[1]<(View.on?-.35:-.55);
     if(on&&!padWas[a]){if(!SkipHold.press('pad:'+a))this.playerPress(a);Game.padUsed=true}else if(!on&&padWas[a]){SkipHold.release('pad:'+a);this.release(a)}padWas[a]=on}}};
 /** on an open floor W walks away from the lens, and only the space bar jumps */
 const actionOf=c=>c[0]==='@'?c.slice(1):View.on&&KEYS.up.includes(c)?'up':Object.keys(KEYS).find(a=>KEYS[a].includes(c));

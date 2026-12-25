@@ -51,7 +51,7 @@ const Tuning={
   fields(){
     const rows=this.groups[this.group];
     if(this.group!=='技能')return rows;
-    return [...SP(this.hero).skills.map((s,i)=>['cd'+i,(i+1)+' '+s.name,.1,40,.1,'秒']),...rows]
+    return [...equippedSkills({id:this.hero}).map((s,i)=>['cd'+i,(i+1)+' '+s.name,.1,40,.1,'秒']),...rows]
   },
   owner(values,key){return key in values.heroes[this.hero]?values.heroes[this.hero]:values},
   change(key,v){

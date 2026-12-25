@@ -1,5 +1,6 @@
 """Character sheets for the game: dash and air poses, the two bosses. 100x100 frames, feet y=56, centre x=50 (bosses: see each)."""
 import os,math
+import bowaim
 from PIL import Image
 hx=lambda s:tuple(int(s[i:i+2],16) for i in(0,2,4))+(255,)
 SHADOW=(83,69,69,255)
@@ -418,6 +419,7 @@ def sheets(ROOT):
     strip(D["sw"]).save(N+"Swordsman/Swordsman/Swordsman_Dash.png")
     for k in D: O[k+"_dash"]=strip(D[k])
     O.update(king_sheets(ROOT))
+    O.update(bowaim.aimed(O["archer_attack01"],O["archer_attack02"]))
     return O
 
 def king_sheets(ROOT):

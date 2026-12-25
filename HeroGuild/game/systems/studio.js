@@ -108,7 +108,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(S.page==='foes')this.foeRoute(S);
     if(S.k==='skill'&&S.page==='heroes')history.replaceState(null,'','#dev/heroes/'+S.id+'/'+Back.heroKey(S));
     else if(S.page==='heroes')history.replaceState(null,'','#dev/heroes');
-    if(this.demo)Object.assign(this.quick,{free:false,god:false,still:this.manual?false:S.k==='charm'?!BENCH[S.id]?.hurts:S.k==='tool'?!BENCH.tools[S.id].hurts:S.k==='skill'});Back.close();$('studio').hidden=!!this.folded;$('rail').hidden=!this.folded;UI.fit();this.start();this.panel()},
+    if(this.demo)Object.assign(this.quick,{free:false,god:false,still:this.manual?false:S.k==='charm'?!BENCH[S.id]?.hurts:S.k==='tool'?!BENCH.tools[S.id].hurts:S.k==='skill'&&S.part!=='practice'});Back.close();$('studio').hidden=!!this.folded;$('rail').hidden=!this.folded;UI.fit();this.start();this.panel()},
   /** he puts on what was chosen */
   dress(C,stage){Object.assign(Save.data,{team:[...C.team],brew:{...C.brew},rank:C.rank<0?stage:C.rank,tool:C.tool});this.stage=stage;Game.mode='run';Game.boss=null;Game.fresh();Game.god=this.sw.god;const R=Game.run;R.gear=[...C.gear];R.meal=C.meal;R.card=DATA.town.cards.find(c=>c.id===C.card);R.gold=C.gold;Tools.give(C.tool);refresh();P.hp=Math.max(1,Math.round(ST.maxHp*C.hp/100))},
   start(){const S=this.scene,C=this.cfg;if(Entry.on)Entry.off();UI.close();this.over=0;this.plan=null;this.marks=[];Game.stop=0;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});View.reset();
@@ -123,6 +123,10 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     else if(S.k==='move'||S.k==='entry'){
       this.enter(this.PLAIN,...this.met(S.id)[0],S.from);
       if(S.k==='move')this.setupMove(S);
+    }
+    else if(S.k==='skill'&&S.part==='practice'){
+      this.bench({...BENCH.practice(S.id),room:'rest',startX:132});
+      if(S.id==='archer')P.spirits.find(s=>s.id==='archer').loadout=BENCH.archerSlots;
     }
     else if(S.k==='skill'&&S.id==='archer'){
       const test=BENCH.archer(S.part);
@@ -314,6 +318,11 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       }):`<button disabled>${Tools.salvageHint()}</button>`,b('重置分解',false,()=>{
         this.testSalvage=null;Game.run.toolGrade=-1;Game.run.toolHp=0;refresh()
       }),'<span id="st_tool_hp"></span>')
+    }
+    if(S.k==='skill'&&S.part==='practice'){
+      const D=BENCH.drill,set=(k,v)=>()=>{D[k]=v;this.start()};
+      for(const[k,name]of[['foe','敌人'],['n','数量'],['life','生命']])
+        top+=row(name,...BENCH.DRILL[k].map(([v,l])=>b(l,D[k]===v,set(k,v))))
     }
     if(S.crypt)top+=Crypt.panel(b);
     if(S.court){

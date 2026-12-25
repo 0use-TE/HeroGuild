@@ -46,7 +46,7 @@ function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.
 }
 const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.frames[P.act.i]]*P.dir:0;
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
-function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};P.dash=null}
+function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};if(def.aim&&!View.on)P.act.aim=aimed();P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 /** what potions add to every blow */
 const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.hunt&&P.hunt.t>0?P.hunt.n*.06:0);
@@ -57,10 +57,10 @@ function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.kind==='combo')Relic.swing(a,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:8*k*ST.count('galeblade'),vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   // a bow: the string goes back for as long as the key is down, and he may turn meanwhile. The skill only counts as used once the arrow is off
   if(drawing()){const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(mv)P.dir=mv;a.pull+=dt;
-    if(a.def.recall){
+    if(a.def.recall||a.def.aim){
       const n=aimed();
       // Keep the last aim if the direction and skill keys come up together.
-      if(n){a.aim=n;a.aimX=mv;a.aimT=.12;if(!View.on)Input.hit('jump',.3)}
+      if(n){a.aim=n;a.aimX=mv;a.aimT=.12;if(!View.on&&KEYS.jump.some(k=>KEYS.up.includes(k)))Input.hit('jump',.3)}
       else if((a.aimT=(a.aimT||0)-dt)<=0||View.on&&mv)a.aim=0;
     }
     const E=EDGE[a.def.anim];if(!a.full&&a.pull>=a.def.full){a.full=true;a.lit=0;Sound.fx('shine');const[x,y]=E?E.tip:[11,-7];spark(P.x+P.dir*x,P.y+y,8,E?E.c:['#ffffff','#fff2b8'],E?90:70,.3)}if(a.full)a.lit+=dt;
@@ -83,6 +83,7 @@ const nextOf=i=>{const s=equippedSkills(P.spirit())[i],c=P.chain;return !s?null:
 function cooling(i,s){const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);c[i]=skillTime(i,s)*(1-ST.cd);if(ST.has('watch')&&(P.beats=(P.beats||0)+ST.count('watch'))>=3){P.beats%=3;c[i]=.45;Sound.fx('shine');spark(P.x,P.y-12,14,['#fff2b8','#f0c860'],90,.4,-40)}}
 /** a blow that can be drawn back: the light on its blade (n frames climbing, then a loop of six), its colours, where the blade begins and ends seen from his feet, and where the bar hangs */
 const EDGE={soldier_throw:{k:'soldier_charge0',c:['#ffffff','#c4e8ff','#6cb4f4','#3070c0'],grip:[8,-11],tip:[8,-23],bar:[-5,25]},soldier_slash:{k:'soldier_charge1',c:['#ffffff','#ffe48c','#f49038','#c04c28'],grip:[-3,-3],tip:[-15,-3],bar:[0,24]},soldier_whirl:{k:'soldier_whirl',c:['#ffffff','#d0fff0','#70d8c0','#2c8c88'],bar:[0,33]}};
+const BOWBAR={k:'bow',c:['#ffffff','#c8f6ff','#5cc8e8'],bar:[0,25]};
 /** how far it is drawn, 0..1; a mere tap counts for nothing */
 const drawn=a=>clamp((a.pull-.15)/(a.def.full-.15),0,1);
 /** the thin bar over his head: it fills in the colour of the skill and blinks once it is full. Each state is painted once, 18x4, and kept */
@@ -93,7 +94,7 @@ function chargeBar(E,u,lit){const w=16,on=lit>=0,n=on?w:Math.floor(w*u),hot=on&&
 /** is he standing there with the bow drawn, or the sword? */
 const drawing=()=>!!(P.act&&P.act.pull!==undefined&&!P.act.loosed);
 function useSkill(i){const s=equippedSkills(P.spirit())[i];if(!s)return false;if(P.blade&&P.blade.slot===P.cur){Blade.call();return true}const next=nextOf(i);if(next){begin(next,'skill');if(s.chain){P.act.link=i;const c=P.chain;c.queued=false;c.t=s.window;if(++c.n>=s.chain.length)P.chain=null}return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;
-  if(s.fx[0]?.type==='gather'&&!QUIVER.near(P,s.fx[0].r).length){UI.toast('先射箭，再召回');return false}
+  if(s.fx[0]?.type==='gather'&&!QUIVER.near(P,s.fx[0].r).length)return false
   begin(s,'skill');P.act.slot=i;if(s.hold!==undefined){P.act.pull=0;return true}cooling(i,s);if(s.chain){P.act.link=i;P.chain={slot:P.cur,skill:i,n:0,t:s.window}}blessing();return true}
 /** a trinket that answers every skill */
 function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.45,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,18*ST.count('saintpin'),{kb:0,dir:1,by:'left'});Sound.fx('shine')}},x:f.x,ox:f.x,dz:f.dz,draw(z){cell('fx_holy',9,Math.min(8,z.t/.05),f.x,Math.max(f.y,under(f.x,f.y-4))+1,{ay:168})}})}}
@@ -133,14 +134,19 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   Feel.hero();stepAct(dt);const sp=(ST.base.heroes?.[P.spirit().id]?.speed??SP(P.spirit().id).speed)*(1+ST.speed);
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*ST.base.dashSpeed;P.vy=0;if(P.dash.t>ST.base.duration){P.dash=null;P.vx=P.dir*sp}}
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
-  else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.spirit().id==='archer'&&(P.act.kind==='combo'||drawing())?.3:drawing()?P.on?0:.3:P.on?.22:.75);   // to draw a blow back he plants his feet: he can turn, or dash out of it
+  else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.spirit().id==='archer'&&P.act.kind==='combo'?.3:drawing()?P.on?0:.3:P.on?.22:.75);   // to draw a blow back he plants his feet: he can turn, or dash out of it
   else{P.vx=mv*sp;if(mv)P.dir=mv}
   if(P.stun>0&&!P.push)P.vx=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&P.vy>0&&!drawing();if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt}
 function drawHero(){if(P.veil>0&&!P.dead)return;
   if(!P.dead&&P.buffs.length){const beat=P.buffs.find(b=>b.drum);if(beat)Tools.drumAura(beat)}
   if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y-1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
   if(P.dead){k=id+'_death';f=Math.min(3,P.anim*10|0)}
-  else if(P.act){k=P.act.def.anim;f=P.act.def.frames[P.act.i]}
+  else if(P.act){
+    k=P.act.def.anim;f=P.act.def.frames[P.act.i];
+    // The bow follows the aim, and stays where the arrow went once it is off.
+    const way=id==='archer'&&P.act.def.aim?P.act.sent??slope(P):0;
+    if(way)k=(way<0?'archer_up':'archer_down')+k.at(-1)
+  }
   else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/ST.base.duration*5|0))}
   else if(P.stun>0){k=id+'_hurt';f=2}
   else if(!P.on){k=id+'_jump';f=P.vy<-60?2:P.vy<80?3:4}
@@ -156,13 +162,15 @@ function drawHero(){if(P.veil>0&&!P.dead)return;
   const E=drawing()&&P.act.i===P.act.def.hold&&EDGE[k];
   // the light climbs the blade and the bar fills with it; when it is full a ring goes out and the blade burns until he lets go
   if(id==='archer'&&drawing()){
-    const f=drawn(P.act),x=Math.round(P.x+P.dir*13),y=Math.round(P.y-10);
+    const f=drawn(P.act),m=slope(P),x=Math.round(P.x+P.dir*13*(m?SLANT[0]:1)),y=Math.round(P.y-10+13*m*SLANT[1]);
+    if(P.act.pull>.15)bowWay(P);
     g.fillStyle='#83deff';g.fillRect(x-3,y,7,1);g.fillRect(x,y-3,1,7);
     g.fillStyle='#fff';g.fillRect(x-1,y-1,3,3);
     for(let j=0;j<6;j++){
       const a=W.t*5+j*Math.PI/3;
       g.fillRect(x+Math.round(Math.cos(a)*(18-13*f)),y+Math.round(Math.sin(a)*(16-11*f)),2,2);
     }
+    if(P.act.pull>.15)chargeBar(BOWBAR,f,P.act.full?P.act.lit:-1);
   }
   if(P.act&&P.act.loosed&&P.act.full&&k==='soldier_slash'&&f===1)sprite(EDGE[k].k,6+(P.act.t*12|0)%6,P.x-P.dir,P.y-lift(k),{flip:P.dir<0});   // still alight as he steps into it
   if(E&&P.act.pull>.15){const a=P.act,u=drawn(a);if(a.def.recall)Blade.way(a);sprite(E.k,a.full?6+(a.lit*12|0)%6:Math.min(5,u*6|0),P.x,P.y-lift(k),{flip:P.dir<0});

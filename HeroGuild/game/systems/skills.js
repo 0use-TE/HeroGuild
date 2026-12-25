@@ -20,17 +20,19 @@ const FXS={
     if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else Sound.fx('swing');
     return closest
   },
-  shot(p,e,k){const n=e.n||1,s=()=>({x:p.x+p.dir*(e.kind==='crescent'?16:14),y:e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,hitStun:e.hitStun,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});
-    for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(e.down||0))*Math.PI/180;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},
+  shot(p,e,k){const n=e.n||1,m=slope(p),out=e.kind==='crescent'?16:14,s=()=>({x:p.x+p.dir*out*(m?SLANT[0]:1),y:(e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9)+out*m*SLANT[1],slant:m,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,near:e.near,nearKb:e.nearKb,hitStun:e.hitStun,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});
+    if(p.act)p.act.sent=m;
+    for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(e.down||0))*Math.PI/180+m*TILT;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},
   push(p,e){p.push={vx:e.vx*p.dir,t:e.t};if(e.vy){p.vy=e.vy;p.on=null}}};
 /** the spirits that can be met so far; the others wait for their part of the story */
 const OPEN=()=>Object.keys(DATA.spirits.spirits).filter(k=>!DATA.spirits.spirits[k].later);
 const recruits=()=>DATA.spirits.recruits.filter(id=>OPEN().includes(id));
 const Q=id=>DATA.spirits.qualities[SP(id).q],SP=id=>DATA.spirits.spirits[id];
+// Three keys, three skills. Whatever a spirit has beyond that is a spare, seen only backstage.
 function equippedSkills(spirit){
   const skills=SP(spirit.id).skills;
   if(spirit.loadout)return spirit.loadout.map(i=>skills[i]);
-  return skills.length>3?skills.slice(0,2):skills;
+  return skills.slice(0,3);
 }
 // ---- what a spirit leaves behind when it steps back. One entry per "kind" in data/spirits.json; every one works with whoever comes next
 const inkRect=(x,y,w,h,c)=>{g.fillStyle='#14101c';g.fillRect(x-1,y-1,w+2,h+2);g.fillStyle=c;g.fillRect(x,y,w,h)};

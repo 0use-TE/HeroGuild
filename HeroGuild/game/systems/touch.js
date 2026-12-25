@@ -65,8 +65,8 @@ const Touch={on:false,stick:null,keys:new Set,was:'',icons:[],
     if(matchMedia('(pointer:coarse)').matches)this.show(true)},
   show(v){if(v===this.on||v&&Studio.on)return;this.on=v;document.body.classList.toggle('touch',v);UI.sized=null;if(!v)this.free();if(UI.modal==='pause'&&UI.at==='keys'&&!this.edit&&!UI.asking){UI.at=null;UI.page('keys')}},   // the page of the controls follows whichever he uses
   pull(v){const s=this.stick,dx=v.clientX-s.x,dy=v.clientY-s.y,l=Math.hypot(dx,dy)||1,k=Math.min(1,s.r/l);$('stick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;this.lean(dx/s.r,dy/s.r)},
-  /** in the houses and the street there is depth to walk into; in a fight up means nothing, so that nobody jumps by accident; only a sword about to be thrown can be aimed */
-  lean(x,y){this.tilt=[x,y];const K=this.keys=new Set;if(x<-.28)K.add('@left');if(x>.28)K.add('@right');if(y>(View.on?.35:.55))K.add('@down');if(y<-.4&&(Hall.on()||View.on||drawing()&&P.act.def.recall))K.add('@up');this.hold()},
+  /** in the houses and the street there is depth to walk into; in a fight up and down aim, and it takes a firm push so that nobody aims by accident while running */
+  lean(x,y){this.tilt=[x,y];const K=this.keys=new Set;if(x<-.28)K.add('@left');if(x>.28)K.add('@right');if(y>(View.on?.35:.55))K.add('@down');if(y<(Hall.on()||View.on||drawing()?-.4:-.55))K.add('@up');this.hold()},
   hold(){for(const c of['@left','@right','@down','@up']){const w=this.keys.has(c);if(w&&!down.has(c))keyDown(c);else if(!w&&down.has(c))keyUp(c)}},
   free(){this.stick=this.tilt=null;this.keys=new Set;for(const[,k]of this.PADS)keyUp(k);for(const c of['@left','@right','@down','@up'])keyUp(c);for(const e of $('touch').querySelectorAll('.in'))e.classList.remove('in');$('stick').style.transform='';$('stick').firstChild.style.transform=''},
   /** every frame: which buttons mean something just now, and how long the skills still need */

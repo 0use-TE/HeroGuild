@@ -136,8 +136,23 @@ function wake(f,life){const T=[];W.zones.push({t:0,life,back:true,step(){T.push(
 const pulled=p=>{const a=p.act;return a.full?1:clamp((a.pull-.15)/(a.def.full-.15),0,.95)};
 // On an open floor the vertical input aims along depth, never jump height.
 const depthInput=()=>Number(Input.held('down'))-Number(Input.held('up'));
-const aimed=()=>View.on?depthInput():Input.held('up')||Input.held('jump')?-1:Input.held('down')&&P.on!=='ground'?1:0;
+// pressed() also sees an up key that the player has put on the jump as well.
+const aimed=()=>View.on?depthInput():Input.held('up')||pressed('up')?-1:Input.held('down')&&P.on!=='ground'?1:0;
 const SLANT=[.77,.64];   // forty degrees
+const TILT=Math.atan2(SLANT[1],SLANT[0]);
+/** which way a shot leaves: -1 up, 0 level, 1 down. On an open floor up and down are for walking, so it stays level */
+const slope=p=>View.on||!p.act?.def.aim?0:aimed()||p.act.aim||0;
+/** dots along the way the drawn arrow will fly */
+function bowWay(p){
+  const m=slope(p),ux=p.dir*(m?SLANT[0]:1),uy=m*SLANT[1];
+  for(let s=24+(W.t*26)%9;s<130;s+=9){
+    const x=Math.round(p.x+ux*s),y=Math.round(p.y-10+uy*s);
+    if(y>W.groundAt(clamp(x,1,W.w-1))-2)break;
+    g.globalAlpha=.9*(1-s/150);g.fillStyle='#142848';g.fillRect(x-1,y-1,4,4);
+    g.fillStyle=p.act.full?'#ffffff':'#c4e8ff';g.fillRect(x,y,2,2)
+  }
+  g.globalAlpha=1
+}
 const Blade={
   sidePath(p,e){const m=e.aim||0,ux=p.dir*(m?SLANT[0]:1),uy=m*SLANT[1],x0=p.x+p.dir*12,y0=p.y-11;if(m>0)e.far=Math.max(e.far,Math.min(190,(W.groundAt(p.x)-y0)/uy));const along=f=>{const[x,y]=heart(f);return{s:(x-x0)*ux+(y-y0)*uy,off:Math.abs((x-x0)*uy-(y-y0)*ux)-f.d.body[2]*.6}},D=m?W.foes.filter(f=>f.hp>0&&!f.gone).map(along).filter(q=>q.s>0&&q.s<e.far+12&&q.off<e.r).map(q=>q.s+8):caught(reach(p,[4,-28,e.far+12,4])).map(f=>(f.x-p.x)*p.dir);
     return {x:x0,y:y0,ux,uy,gone:12,far:D.length?clamp(Math.max(...D)+4,30,e.far):e.far}
@@ -325,10 +340,11 @@ Object.assign(FXS,{
       const B=[x-13,y-(big?54:36),x+13,y+4];Studio.mark(B,'#7cf0a0');caught(B).forEach(strike)}}})},
   gather(p,e,k){QUIVER.rise(p,e.r,e,k)},
   moonbow(p,e,k){
-    const f=pulled(p),full=f===1;
-    shoot({...how(p,e),team:'hero',kind:'moon',x:p.x+p.dir*12,y:p.y-10,
-      dmg:lerp(e.dmg,e.top,f)*k,vx:p.dir*(300+155*f),life:.85,pierce:full?6:3,kb:full?115:55,charge:f});
-    Sound.fx('bow');spark(p.x+p.dir*15,p.y-10,full?16:5,['#ffffff','#69d1ff'],80,.25);
+    const f=pulled(p),full=f===1,m=slope(p),c=m?SLANT[0]:1,s=m*SLANT[1],v=300+155*f;
+    p.act.sent=m;
+    shoot({...how(p,e),team:'hero',kind:'moon',slant:m,x:p.x+p.dir*12*c,y:p.y-10+12*s,
+      dmg:lerp(e.dmg,e.top,f)*k,vx:p.dir*v*c,vy:v*s,life:.85,pierce:full?6:3,kb:full?115:55,charge:f});
+    Sound.fx('bow');spark(p.x+p.dir*15*c,p.y-10+15*s,full?16:5,['#ffffff','#69d1ff'],80,.25);
     if(full){shake(3);p.push={vx:-p.dir*90,t:.09}}
   },
   volley(p,e){
