@@ -134,18 +134,23 @@ const Mine={
     r(0,68,w,2,'#100e21');r(0,67,w,1,'#64617c');
   },
   // Ground and background share the same origin on the last falling frame.
+  get active(){return View.active&&W.room==='goblin'&&(Game.boss?.court||Game.phase==='won')},
+  shift(x,z,cx){return (x-cx-VW/2)*(View.scale(z)-1)*View.k},
   room(){
-    const G=W.ground[0][2],x=Math.round(View.dx(W.w/2,0))-32,y=G-Math.round(View.lift*View.k);
     g.save();g.translate(-cam.x,-cam.y);g.nudge(-cam.fx,-cam.fy);
+    this.paint(g,cam.x+cam.fx,cam.y,W.t)
+  },
+  paint(g,cx,cy,t){
+    const G=W.ground[0][2],x=Math.round(this.shift(W.w/2,0,cx))-32,y=G-Math.round(View.lift*View.k);
     g.drawImage(this.wall,x,y-this.depth);
     for(let i=0;i<16;i++){
-      const u=(i*.618+W.t*.095)%1;
+      const u=(i*.618+t*.095)%1;
       g.fillStyle=i%3?'#75daee':'#ffe598';g.globalAlpha=Math.sin(u*Math.PI)*.62;
-      g.fillRect(108+i*17+Math.round(6*Math.sin(i+W.t)),y-4-Math.round(76*u),1,1);
+      g.fillRect(108+i*17+Math.round(6*Math.sin(i+t)),y-4-Math.round(76*u),1,1);
     }
     g.globalAlpha=1;
-    for(let i=0;i<Math.min(this.floor.height,cam.y+VH-y+1);i++){
-      const shift=Math.round(View.dx(W.w/2,Math.min(i,68)));
+    for(let i=0;i<Math.min(this.floor.height,cy+VH-y+1);i++){
+      const shift=Math.round(this.shift(W.w/2,Math.min(i,68),cx));
       g.drawImage(this.floor,0,i,this.floor.width,1,shift-32,y+i,this.floor.width,1);
     }
   }

@@ -33,7 +33,7 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
     if(mz&&!mx&&!P.act&&!P.dash&&P.on&&P.stun<=0)P.vx=P.dir*6;P.dz=clamp(P.dz,this.min,this.max)},
   // ---- drawing
   /** the backdrop goes up, the cut edge of the ground slides down past the lens, and between the two the floor unrolls */
-  room(){if(Game.boss?.court)return Mine.room();const k=this.k,cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy,G=W.ground[0][2],up=this.lift*k,c=W.w/2-fx-160;
+  room(){if(Mine.active)return Mine.room();const k=this.k,cx=cam.x,cy=cam.y,fx=cx+cam.fx,fy=cy+cam.fy,G=W.ground[0][2],up=this.lift*k,c=W.w/2-fx-160;
     PAR.forEach((f,i)=>{const im=IMG[`bg_${W.theme}_${i}`],y=(W.h-VH-fy)*f*.6-up*[.25,.62,.82,1][i];for(let x=-(fx*f%im.width);x<VW;x+=im.width)g.slide(im,x,y-im.height+180);if(i===2)Forest.mist()});
     g.save();g.translate(-cx,-cy);g.nudge(-cam.fx,-cam.fy);const ox=g.ox,im=IMG['room_'+W.room],fl=IMG['floor_'+W.room],H=fl.height,cut=G-3,top=Math.round(G-up);{const x=c*(this.scale(0)-1)*k,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(im,0,0,im.width,G+2,i,Math.round(-up),im.width,G+2)}
     const rows=Math.min(cy+VH-top,Math.round(H*k));for(let r=0;r<rows;r++){const v=Math.min(H-1,Math.floor(r/Math.max(k,.01)));const x=fx+160+c*(1+(this.scale(v)-1)*k)-fl.width/2,i=Math.floor(x);g.ox=ox+x-i;g.drawImage(fl,0,v,fl.width,1,i,top+r,fl.width,1)}g.ox=ox;

@@ -27,7 +27,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     if(page==='films'&&['opening','guild','gate','plains'].includes(id)){
       this.close();UI.fit();
       if(id!=='plains')return Opening.play(({guild:54,gate:71})[id]||0);
-      return Passage.preview()
+      return Passage.preview(from==='view')
     }
     if(section==='court')return Court.play(id);
     if(section==='crypt')return Crypt.play(id);
@@ -161,7 +161,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       `第${'一二三四五六'[k]}章结尾`,name+'打完以后',
       ()=>id==='plains'?Passage.preview():Finale.play(()=>this.open('films'),id,!chapters[k+1])
     ):'').join('');
-    return`<h3>短片</h3><div class="cards">${film('开场动画','观看冒险开始前的故事',()=>Opening.play())}${endings}</div><h3>首领出场</h3><div class="cards">${this.demos('films').map(d=>this.card({...d,sub:''})).join('')}</div>`},
+    return`<h3>短片</h3><div class="cards">${film('开场动画','观看冒险开始前的故事',()=>Opening.play())}${endings}${film('旧矿道','直接查看战后的地下入口',()=>Passage.preview(true))}</div><h3>首领出场</h3><div class="cards">${this.demos('films').map(d=>this.card({...d,sub:''})).join('')}</div>`},
   /** the opening has been left: here it leads back to the page, not to the main menu */
   filmed(){Opening.done();this.open('films')}};
 $('rail').onpointerdown=e=>e.preventDefault();$('rail').onclick=()=>Studio.fold();

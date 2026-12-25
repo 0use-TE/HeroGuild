@@ -1,4 +1,4 @@
-// Dev fight only. The normal king and phase one both use Royal.
+// The king uses Royal above ground and Court in the mine. Dev can start at any move.
 const Court={
   modes:[['raged','直达二阶段'],['ram','试打二连冲'],['fury','狂暴三连冲'],['axe','回旋飞斧'],
     ['quake','大地震荡'],['spin','移动旋风斩'],['collapse','试打落石'],['combo','试打三连斧'],['turn','只看转场'],['','从头打']],

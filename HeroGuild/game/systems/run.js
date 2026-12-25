@@ -29,7 +29,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   /** walk into a room of the path. o: room, waves, mirror to have them chosen instead of drawn */
   begin(N,o={}){const R=this.run;this.node=N;this.balance=Balance.room(STAGE(),R.idx);let r=o.room||pick(N.rooms);if(!o.room&&N.rooms.length>1)while(r===R.lastRoom)r=pick(N.rooms);R.lastRoom=r;const deep=!!DATA.rooms[r].deep;W.load(r,!deep&&(o.mirror??(N.type==='fight'&&Math.random()<.5)));this.boss=null;View.reset(N.boss==='sking');this.enter();if(deep){View.open();View.k=1;P.dz=34;if(N.type==='fight'&&!Save.data.told.includes('deep'))setTimeout(()=>{if(View.on&&Game.node===N&&Game.tells('deep'))UI.toast(Touch.on?'这里地面很宽，摇杆上下可以前后走':`这里地面很宽：${Bind.of('up')} / ${Bind.of('down')} 可以前后走`)},2800)}UI.fade();this.keep();
     if(N.type==='fight'){this.waves=(o.waves||pick(N.waves)).map(w=>[...w]);this.wave=0;this.phase='fight';this.pause=.7;Sound.play('field');if(!Studio.on||Studio.real)UI.banner(N.name||STAGE().name,N.sub||'')}
-    else if(N.type==='boss'){this.phase='boss';const e=spawn(N.boss,W.w*.68,W.groundAt(W.w*.68));e.dir=-1;this.boss=e;const talk=()=>N.before&&this.tells('before '+N.boss)&&(UI.tale(N.before,()=>{},'开战'),true);if(!Entry.go(e,N.title,talk)){Sound.play('boss');if(!talk())UI.banner(e.d.name,N.title,true)}}
+    else if(N.type==='boss'){this.phase='boss';const e=spawn(N.boss,W.w*.68,W.groundAt(W.w*.68));e.dir=-1;this.boss=e;if(N.boss==='gking'&&(!Studio.on||Studio.real))e.court=true;const talk=()=>N.before&&this.tells('before '+N.boss)&&(UI.tale(N.before,()=>{},'开战'),true);if(!Entry.go(e,N.title,talk)){Sound.play('boss');if(!talk())UI.banner(e.d.name,N.title,true)}}
     else{this.phase='idle';this.shop();this.gates(9);Sound.play('calm');UI.banner(N.name,N.sub)}},
   /** a scene is told once; the studio and the automatic player never stop for one */
   tells(k){if(Studio.on||this.silent||Save.data.told.includes(k))return false;Save.data.told.push(k);Save.write();return true},
@@ -42,7 +42,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
       if(id==='bat')y-=rnd(50,110);else if(id==='wisp')y-=rnd(30,60);else if(free.length&&(up?Math.random()<.95:(low||L.slice(i+1).some(k=>k!=='bat'&&k!=='wisp'))&&Math.random()<G)){free.sort((q,r)=>q.p.y-r.p.y);const s=up?free[Math.random()*Math.min(2,free.length)|0]:pick(free);s.room--;x=clamp(s.p.x+s.p.w*(s.p.w>100?rnd(.15,.85):.5)+rnd(-10,10),s.p.x+8,s.p.x+s.p.w-8);y=s.p.y}else low++;spawn(id,x,y)}},
   killed(e){const R=this.run;if(!R||e.cryptRevenant)return;Relic.kill(e);R.kills++;if(e.d.spore)Forest.spore(e);if(!e.d.boss)Heart.from(e);const n=Math.round(e.d.gold*rnd(.8,1.2)*(1+ST.gold));R.gold+=n;number(e.x,e.y-26,'+'+n,'#ffd860');R.merit+=e.d.boss?0:1;
     if(e.d.boss){if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}// The king has a dedicated defeat shot. Do not also play the generic boss explosion.
-      if(e.id==='gking'&&!P.dead&&!Studio.on&&!this.silent&&R.idx===STAGE().path.length-1){
+      if(e.id==='gking'&&!P.dead&&Passage.eligible&&R.idx===STAGE().path.length-1){
         R.merit+=40;this.phase='wait';W.shots=[];this.stop=.08;
         W.zones.push({t:0,life:.2,step:z=>{if(!z.sent&&!P.dead){z.sent=true;Game.won()}}});
         return
@@ -84,4 +84,8 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     Tools.put(Tools.any(),222,Math.round(C.tool[second]*k));this.stone(255,Math.round(C.stone*k))},
   bank(){if(this.run.banked)return;this.run.banked=true;Save.data.run=null;Save.data.merit+=this.run.merit;Save.data.best=Math.max(Save.data.best,this.run.idx+1);Save.write()},
   died(){this.stop=.12;spark(P.x,P.y-9,16,['#ffffff','#ff9080','#e04048'],130,.4,160);if(Studio.end(false))return;this.phase='dead';this.bank();W.zones.push({t:0,life:1.7,step:z=>{if(z.t>1.6&&!z.d){z.d=1;UI.summary(false)}}});Sound.play(null)},
-  won(){if(Studio.end(true))return;const R0=this.run;this.phase='won';this.run.merit+=20;const up=Save.data.rank<STAGE().rank;if(up)Save.data.rank=STAGE().rank;if(R0.stage<DATA.stages.stages.length-1)delete Save.data.goal;Save.data.wins++;this.bank();const tell=()=>{Sound.play('calm');Sound.fx('win');UI.summary(true,up)};if(this.silent)tell();else if(STAGE().id==='plains')Passage.start(tell);else Finale.play(tell,STAGE().id)}};
+  won(){if(Studio.on&&Passage.eligible){
+    Studio.scene={k:'level',passage:true};Studio.plan=null;Studio.over=0;
+    $('studio').hidden=$('rail').hidden=true;UI.fit();
+    return Passage.start(()=>Back.open('films'))
+  }if(Studio.end(true))return;const R0=this.run;this.phase='won';this.run.merit+=20;const up=Save.data.rank<STAGE().rank;if(up)Save.data.rank=STAGE().rank;if(R0.stage<DATA.stages.stages.length-1)delete Save.data.goal;Save.data.wins++;this.bank();const tell=()=>{Sound.play('calm');Sound.fx('win');UI.summary(true,up)};if(this.silent)tell();else if(STAGE().id==='plains')Passage.start(tell);else Finale.play(tell,STAGE().id)}};

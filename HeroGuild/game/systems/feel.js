@@ -54,7 +54,7 @@ const Feel={
   waits(){return W.foes.filter(f=>f.hp>0&&f.act&&!['archer','slinger','wisp'].includes(f.d.brain)).length>=3},
   apart(dt){const L=W.foes;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.x-a.x;if(a.hp>0&&b.hp>0&&!a.air&&!b.air&&!a.d.boss&&!b.d.boss&&Math.abs(d)<12&&Math.abs(a.y-b.y)<10){const s=(d<0?-1:1)*(12-Math.abs(d))*3*dt;for(const[o,v]of[[a,-s],[b,s]]){const x=clamp(o.x+v,o.hw,W.w-o.hw);if(W.groundAt(x)>=o.y-2)o.x=x}}}},
   // ---- light. Four hard steps, the same as the shading in the pictures, laid over the scene
-  room:()=>View.active&&Game.boss?.court
+  room:()=>Mine.active
     ?W.lights.map(([x,y,s])=>[x+View.dx(W.w/2,0),Math.round(y+View.dy(0)),s])
     :W.lights,
   glow(k,x,y,a){const im=IMG['fx_glow_'+k],r=im.width/2;g.globalAlpha=a;g.drawImage(im,Math.round(x-r),Math.round(y-r))},
@@ -62,7 +62,7 @@ const Feel={
   back(){for(const[x,y,s]of this.room()){if(Math.abs(x-cam.x-160)>190)continue;for(const[c,w,h,q]of[['#a83c28',7,9,0],['#f0803c',5,8,1],['#ffd070',3,5,2],['#fff8d8',1,3,3]]){const n=s>1?w*3:w,H0=s>1?h*2.1:h;for(let i=0;i<n;i++){const u=1-Math.abs(i-(n-1)/2)/(n/2+.5),H=Math.max(1,Math.round(H0*u+Math.sin(W.t*13+i*1.7+x+q)*1.6*u*s));g.fillStyle=c;g.fillRect(Math.round(x-(n-1)/2+i),y+3-H,1,H)}}if(Math.random()<.05*s)parts.push({x:x+rnd(-3,3)*s,y:y-5*s,vx:rnd(-8,8),vy:rnd(-40,-18),t:rnd(.6,1.3),life:1.3,c:pick(['#ffd070','#f0803c']),grav:-8,size:1})}},
   front(){if(!W.lights.length||CourtShift.active)return;g.save();g.globalCompositeOperation='lighter';for(const[x,y]of DATA.rooms[W.room]?.glow||[])if(Math.abs(x-cam.x-160)<200)this.glow('g',x,y,.5+.14*Math.sin(W.t*2.2+x));for(const[x,y]of this.room())if(Math.abs(x-cam.x-160)<230)this.glow('w',x,y-3,.5+.1*Math.sin(W.t*9+x)+.05*Math.sin(W.t*23+x));for(const z of W.zones)if(z.glow)this.glow(z.glow,z.x,z.y,.6*(1-z.t/z.life));for(const s of W.shots)if(s.team==='hero')this.glow('c',s.x,s.y-8,.45);g.restore()},
   /** what stands between the lens and the fight moves past faster than the fight does */
-  lens(){if(CourtShift.active||View.active&&Game.boss?.court)return;if(!View.active){g.save();g.translate(cam.x,cam.y);g.nudge(cam.fx,cam.fy);Forest.mist(true);g.restore()}const im=IMG['fg_'+W.theme];if(!im)return;const X=(cam.x+cam.fx)*-.25,x=Math.floor(X),y=cam.y,s=Math.max(0,Math.round((W.h-VH-cam.y-cam.fy)*1.25)),w=im.width;g.save();g.nudge(X-x,cam.fy);g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s);g.restore()}};
+  lens(){if(CourtShift.active||Mine.active)return;if(!View.active){g.save();g.translate(cam.x,cam.y);g.nudge(cam.fx,cam.fy);Forest.mist(true);g.restore()}const im=IMG['fg_'+W.theme];if(!im)return;const X=(cam.x+cam.fx)*-.25,x=Math.floor(X),y=cam.y,s=Math.max(0,Math.round((W.h-VH-cam.y-cam.fy)*1.25)),w=im.width;g.save();g.nudge(X-x,cam.fy);g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s);g.restore()}};
 /** down + attack in the air: the swordsman's is quick, the soldier's slower and heavier */
 const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,90,70,60],land:2,slam:{dmg:23,r:28},fx:[{at:2,type:'chop'}]}};
 FXS.chop=p=>Feel.slam(p);
