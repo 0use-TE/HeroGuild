@@ -1,4 +1,13 @@
 // One expedition: rooms, waves, doors, rewards, shop, dying, winning. Everything it hands out comes from data/.
+const Gate={W:116,H:84,FIRE:{stone:['#58b8f8','#b4ecff'],gear:['#c868f0','#f0b4ff'],gold:['#fc9428','#fcd85c']},
+  /** up out of the ground, the leaves fold back, both fires catch, and then they burn */
+  pays(k,x,y,t){const w=Gate.W,up=clamp(t/.55,0,1),lost=Math.round((1-up)**2*82),f=t<.8?0:t<1?1+Math.min(1,(t-.8)*10|0):3+(W.t*10|0)%8,h=Gate.H-lost;
+    if(up<1&&(t*60|0)%2===0)for(const s of[-1,1])puff(x+s*rnd(10,52),y,2);
+    if(h>0)g.drawImage(IMG['gate_'+k],f*w,0,w,h,x-58+(up<1?(t*20|0)%2:0),y-80+lost,w,h);
+    if(t>1){for(const s of[-1,1])for(let i=0;i<4;i++){const u=(W.t*.6+i/4+(s+1)*.13)%1;g.globalAlpha=1-u*.8;g.fillStyle=Gate.FIRE[k][u>.5?0:1];g.fillRect(Math.round(x+s*31+Math.sin(i*2.4+u*6)*4),Math.round(y-40-u*30),1,1)}g.globalAlpha=1}},
+  old(k,x,y,t){const f=t<.75?0:t<.95?1:2,h=Math.round(70*(1-(1-clamp(t/.55,0,1))**2));if(t<.55&&(t*60|0)%3===0)for(const s of[-1,1])puff(x+s*rnd(8,28),y,2);
+    g.drawImage(IMG[`gate_${k}_${f}`],0,0,72,h,x-36,y+2-h,72,h);
+    if(f===2){g.fillStyle=k==='boss'?'#fc9450':'#fce08c';for(let i=0;i<7;i++){const u=(W.t*.35+i/7)%1;g.globalAlpha=(1-u)*.9;g.fillRect(Math.round(x+Math.sin(i*2.4+W.t)*(5+u*8)),Math.round(y-7-u*36),1,1)}g.globalAlpha=1}}};
 const STAGE=()=>DATA.stages.stages[Game.run&&Game.run.stage||0];
 /** how far the road is open: a chapter is reached once the one before it has been won, and once it belongs to the story ("open" in stages.json) */
 const REACHED=()=>{const S=DATA.stages.stages;let n=0;while(n<Math.min(S.length,DATA.stages.open)-1&&Save.data.slain.includes(S[n].path.at(-1).boss))n++;return n};
@@ -51,8 +60,8 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
       // the chapter ends right after its last boss, so that heart cannot wait to be fetched
       this.phase='wait';W.zones.push({t:0,life:T+.1,step:z=>{if(last&&!z.h&&z.t>T-1.5){z.h=1;Heart.drop(e.x,e.y-26,Heart.LAST+ST.clear,e.dz,0,999)}if(z.t>T&&!z.d&&!P.dead){z.d=1;const N=this.node,go=()=>last?this.won():this.cleared();if(N.after&&this.tells('after '+N.boss))UI.tale(N.after,go,'继续');else go()}}})}},
   cleared(){if(Studio.end(true))return;if(View.on){View.close();W.shots=[];this.phase='fold';W.zones.push({t:0,life:.8,step:z=>{if(z.t>.74&&!z.d&&!P.dead){z.d=1;View.reset();this.cleared()}}});return}this.phase='clear';Sound.fx('win');this.gates();const R=this.run,x=this.spot();this.pay(x);const boss=this.node.type==='boss',X=boss?W.w*.4:clamp(P.x+P.dir*34,20,W.w-20);const n=(boss?Heart.MID:Balance.current()?.clearHeal||0)+ST.clear;if(n)Heart.drop(X,W.groundAt(X)-24,n,View.active?36:undefined,0)},
-  // ---- what comes next. The gates come up out of the ground at the far end once everybody is beaten: two before a fight, one before a lord or the market. Nothing is written on them; the light behind them has a colour
-  gates(t=0){const N=STAGE().path[this.run.idx+1];if(!N)return;if(N.type==='fight'){const a=this.offer();a.forEach((k,i)=>this.gate(W.w-98+i*62,k,()=>this.next(k),t))}
+  // ---- what comes next. The gates come up out of the ground at the far end once everybody is beaten: two before a fight, one before a lord or the market. Nothing is written on them: the fires and the heap at the foot say what they pay
+  gates(t=0){const N=STAGE().path[this.run.idx+1];if(!N)return;if(N.type==='fight'){const a=this.offer();a.forEach((k,i)=>this.gate(W.w-158+i*104,k,()=>this.next(k),t))}
     else this.gate(W.w-36,N.type==='boss'?'boss':'shop',()=>this.next(null),t);if(!t)Sound.fx('door')},
   // Keep the 40% gear chance. Show the blue gate after the farm, then vary the pair.
   offer(){
@@ -62,14 +71,9 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     return Math.random()<.5?pair:pair.reverse()
   },
   /** what was won always lies right before the gates */
-  spot(){return Math.min(W.w,...W.things.filter(t=>t.door).map(t=>t.x))-68},
-  gate(x,k,go,t){const y=W.groundAt(x),c={stone:'#b4e4ff',gear:'#d8b4f8',gold:'#fce08c',boss:'#fc9450',shop:'#fce08c'}[k];W.things.unshift({x,y,r:0,door:true,reward:k,t,draw(){this.t+=1/60;const u=this.t,f=u<.75?0:u<.95?1:2,h=Math.round(70*(1-(1-clamp(u/.55,0,1))**2));if(f===2)this.r=14;
-      if(u<.55&&(u*60|0)%3===0)for(const s of[-1,1])puff(x+s*rnd(8,28),y,2);g.drawImage(IMG[`gate_${k}_${f}`],0,0,72,h,x-36,y+2-h,72,h);
-      if(f===2){if(k==='stone'){
-        // Sword crest on the blue gate, distinct from the reward statue.
-        inkRect(x-1,y-42,3,13,'#589bd9');inkRect(x-5,y-34,11,2,'#e6ac5a');
-        g.fillStyle='#f2ffff';g.fillRect(x-1,y-42,1,8);g.fillRect(x,y-43,1,1)
-      }g.fillStyle=c;for(let i=0;i<7;i++){const u=(W.t*.35+i/7)%1;g.globalAlpha=(1-u)*.9;g.fillRect(Math.round(x+Math.sin(i*2.4+W.t)*(5+u*8)),Math.round(y-7-u*36),1,1)}g.globalAlpha=1}},label:()=>[({stone:'英灵门',gear:'饰品门',gold:'金币门'})[k]||'大门','进入'],use(){Chest.collect();go()}})},
+  spot(){const D=W.things.filter(t=>t.door).sort((a,b)=>a.x-b.x)[0];return D?D.x-(Gate.FIRE[D.reward]?88:68):W.w-68},
+  /** the three that pay have fires and a heap of what they pay at their feet; the lord's and the merchant's keep the old arch */
+  gate(x,k,go,t){const y=W.groundAt(x),pays=Gate.FIRE[k];W.things.unshift({x,y,r:0,door:true,top:76,reward:k,from:W.t-t,draw(){const u=W.t-this.from;if(u>1)this.r=14;(pays?Gate.pays:Gate.old)(k,x,y,u)},label:()=>[],use(){Chest.collect();go()}})},
   // ---- rewards
   pay(x){
     const R=this.run,gold=x=>Chest.put(x,(c,y)=>Chest.spill(c,y,Math.round(rnd(55,75)*(1+ST.gold))));

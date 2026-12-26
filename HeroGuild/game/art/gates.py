@@ -1,10 +1,9 @@
 """The gates at the far end of a room: old stone, heavy leaves, shut while anybody is left to fight. What lies behind shows only in the colour of the light and of the stone in the arch,
-as in Skul; the lord's gate and the merchant's have a shape of their own. gate_<kind>_<0 shut, 1 half, 2 open>, floor on row 68, middle on column 36"""
+as in Skul. These are the lord's and the merchant's; the three that pay are in paygates.py. gate_<kind>_<0 shut, 1 half, 2 open>, floor on row 68, middle on column 36"""
 import numpy as np
+import paygates
 from film import Flat,hx
-LIGHT=dict(stone=("16305c","2c68a8","58b0ec","b4e4ff","ffffff"),gear=("30184c","5c3490","9c68d8","d8b4f8","ffffff"),gold=("4c2810","a05c1c","eca838","fce08c","fffbe4"),
- boss=("340c14","7c1820","d83c30","fc9450","ffe8a8"),shop=("4c2810","a05c1c","eca838","fce08c","fffbe4"))
-GEM=dict(stone='blue',gear='violet',gold='gold',boss='red',shop='gold')
+LIGHT=dict(boss=("340c14","7c1820","d83c30","fc9450","ffe8a8"),shop=("4c2810","a05c1c","eca838","fce08c","fffbe4"))
 def gate(kind,open_):
     p=Flat(72,70,9);X,Y=p.X,p.Y;b=68;c=36;top=26;boss=kind=='boss';shop=kind=='shop';q=p.q
     hole=(p.ell(c,top,12.6,12.6)&(Y<=top))|((abs(X-c)<=12)&(Y>top)&(Y<b-5))
@@ -41,8 +40,6 @@ def gate(kind,open_):
         [p.put(p.box(x,15,1,2),'dark',.5) for x in(c-2,c,c+2)];p.put(p.box(c,12,1,1),'dark',1)
     elif shop:
         k=(Y>=top-13)&(Y<=top-3+((X+1)%8<6)*2)&(abs(X-c)<=13+(Y-top+13)*.75);p.edge(k);p.put(k,'red',4);p.put(k&(((X-c+60)//4)%2==0),'plast',6.2);p.add(k&(Y<top-10),.8);p.add(k&(Y>top-5),-1.1);p.slab(c-14,top-16,29,3,'wood',4)
-    else:
-        k=p.poly([(c-5,1),(c+5,1),(c+4,13),(c-4,13)]);p.edge(k);p.put(k,'stone',5);p.add(k&(X<c-2),1);p.add(k&(X>c+2),-1.2);m=(abs(X-c)+abs(Y-7)*.8)<=3.4;p.edge(m);p.put(m,GEM[kind],4.8);p.add(m&(X<c)&(Y<7),1.8);p.add(m&(X>c)&(Y>7),-1.2)
     if not boss:                                                                                                                              # ivy down one side
         for x,y,n in((13,12,15),(17,7,10),(51,14,8)):
             for i in range(n): xx=x+int(round(np.sin(i*.9+x)*1.6));m=p.box(xx,y+i*2,2+(i%2),2);p.edge(m&(i%2==0));p.put(m,'green',3+(i*7%5)*.55)
@@ -58,4 +55,4 @@ def plinth():
     p=Flat(24,13,3);p.slab(4,5,16,6,'stone',3.6);p.slab(3,10,18,2,'stone',4.2);p.slab(2,2,20,3,'stone',5);k=(abs(p.X-11.5)<5)&(p.Y>=2)&(p.Y<8-((p.X)%3==0));p.edge(k&(p.Y>4));p.put(k,'red',4);p.add(k&(p.Y==2),1.4);p.put(k&(p.Y==6),'gold',4.6)
     return p.bake((),0,(1,1,1),(1.1,1.,.92),4)
 def everything():
-    O={f"gate_{k}_{i}":gate(k,i) for k in LIGHT for i in(0,1,2)};O["rw_plinth"]=plinth();return O
+    O={f"gate_{k}_{i}":gate(k,i) for k in LIGHT for i in(0,1,2)};O["rw_plinth"]=plinth();O.update(paygates.everything());return O

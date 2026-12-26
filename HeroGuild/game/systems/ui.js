@@ -47,8 +47,8 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
       const reward=t.alt?(t.tool?'本局生命上限 +'+Tools.value(TOOL(t.tool)):'英灵碎片 +'+Q(t.spirit.id).shards):'';
       const keys=t.duplicate?`${take} 分解，${reward}`:
         `${take} ${t.tool?'换上':'拿取'}${t.alt?`<span></span>${split} 分解，${reward}`:''}`;
-      this.set('tip',Array.isArray(l)&&!l[2]?`<p class="mini"><b>${esc(l[0])}</b> ${u} ${esc(l[1])}</p>`:Array.isArray(l)?`<h4>${esc(l[0])}</h4><p>${esc(l[1])}</p>${l[2]?cost('gold',l[2],R.gold):''}${u?`<p class="keys">${u}</p>`:''}`:l+`<p class="keys">${keys}</p>`);
-      const e=$('tip'),Wd=$('stage').clientWidth,h=e.offsetHeight,w=e.offsetWidth,A=t.at?t.at():[t.x-cam.x,t.y-cam.y-(t.door?76:30)],X=(A[0]*this.zoom+this.vx)/this.r,Y=(A[1]*this.zoom+this.vy)/this.r,m=12;let x=X-w/2,y=Y-h;if(y<m){y=m;x=X+w+m*5<Wd?X+m*4:X-w-m*4}e.style.left=clamp(x,m,Wd-w-m)+'px';e.style.top=y+'px'}},
+      this.set('tip',Array.isArray(l)&&!l.length?(u?`<p class="mini">${u}</p>`:''):Array.isArray(l)&&!l[2]?`<p class="mini"><b>${esc(l[0])}</b> ${u} ${esc(l[1])}</p>`:Array.isArray(l)?`<h4>${esc(l[0])}</h4><p>${esc(l[1])}</p>${l[2]?cost('gold',l[2],R.gold):''}${u?`<p class="keys">${u}</p>`:''}`:l+`<p class="keys">${keys}</p>`);
+      const e=$('tip'),Wd=$('stage').clientWidth,h=e.offsetHeight,w=e.offsetWidth,A=t.at?t.at():[t.x-cam.x,t.y-cam.y-(t.top||(t.door?76:30))],X=(A[0]*this.zoom+this.vx)/this.r,Y=(A[1]*this.zoom+this.vy)/this.r,m=12;let x=X-w/2,y=Y-h;if(y<m){y=m;x=X+w+m*5<Wd?X+m*4:X-w-m*4}e.style.left=clamp(x,m,Wd-w-m)+'px';e.style.top=y+'px'}},
   replay(id,c){const e=$(id);e.classList.remove(c);void e.offsetWidth;e.classList.add(c)},
   act(){const t=this.target;if(!t)return;if(Input.hit('use')){t.use.call(t)}else if(t.alt&&Input.hit('alt'))t.alt.call(t)},
   /** skills, the blow it arrives with, and what it leaves behind */
