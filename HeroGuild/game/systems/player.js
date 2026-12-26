@@ -65,7 +65,12 @@ function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
       if(n){a.aim=n;a.aimX=mv;a.aimT=.12;if(!View.on&&KEYS.jump.some(k=>KEYS.up.includes(k)))Input.hit('jump',.3)}
       else if((a.aimT=(a.aimT||0)-dt)<=0||View.on&&mv)a.aim=0;
     }
-    const E=EDGE[a.def.anim];if(!a.full&&a.pull>=a.def.full){a.full=true;a.lit=0;Sound.fx('shine');const[x,y]=E?E.tip:[11,-7];spark(P.x+P.dir*x,P.y+y,8,E?E.c:['#ffffff','#fff2b8'],E?90:70,.3)}if(a.full)a.lit+=dt;
+    const E=EDGE[a.def.anim];
+    if(a.def.burnAt&&!a.ignited&&drawn(a)>=a.def.burnAt){
+      a.ignited=true;
+      spark(P.x+P.dir*E.tip[0],P.y+E.tip[1],7,Fire.COL,58,.24,-45)
+    }
+    if(!a.full&&a.pull>=a.def.full){a.full=true;a.lit=0;Sound.fx('shine');const[x,y]=E?E.tip:[11,-7];spark(P.x+P.dir*x,P.y+y,8,E?E.c:['#ffffff','#fff2b8'],E?90:70,.3)}if(a.full)a.lit+=dt;
     // embers off the part of the blade that is alight
     if(E&&a.pull>.15){const u=a.full?1:drawn(a);if(Math.random()<.06+.2*u){const q=rnd(0,u);parts.push({x:P.x+P.dir*lerp(E.grip[0],E.tip[0],q)+rnd(-1,1),y:P.y+lerp(E.grip[1],E.tip[1],q)-2,vx:rnd(-9,9),vy:-rnd(26,60),t:.4,life:.4,c:pick(E.c),grav:0,size:1})}}
     if(a.i===a.def.hold){if(!Input.held('skill'+(a.slot+1))){a.loosed=true;a.i++;a.t=0;a.fresh=true;cooling(a.slot,a.def);blessing()}return}}
@@ -90,9 +95,12 @@ const BOWBAR={k:'bow',c:['#ffffff','#c8f6ff','#5cc8e8'],bar:[0,25]};
 const drawn=a=>clamp((a.pull-.15)/(a.def.full-.15),0,1);
 /** the thin bar over his head: it fills in the colour of the skill and blinks once it is full. Each state is painted once, 18x4, and kept */
 const BARS={};
-function chargeBar(E,u,lit){const w=16,on=lit>=0,n=on?w:Math.floor(w*u),hot=on&&(lit<.3?(lit*20|0)%2===0:(lit*5|0)%2===0),key=E.k+n+on+hot;let im=BARS[key];
+function chargeBar(E,u,lit,burnAt){const w=16,on=lit>=0,n=on?w:Math.floor(w*u),hot=on&&(lit<.3?(lit*20|0)%2===0:(lit*5|0)%2===0),key=E.k+n+on+hot;let im=BARS[key];
   if(!im){im=BARS[key]=document.createElement('canvas');im.width=w+2;im.height=4;const x=im.getContext('2d'),[a,b,c]=E.c,r=(k,X,Y,W,H)=>{x.fillStyle=k;x.fillRect(X,Y,W,H)};r('#0e0a14',0,0,w+2,4);r('#3c3452',1,1,w,2);if(n){r(hot?a:b,1,1,n,1);r(hot?a:c,1,2,n,1)}}
-  g.drawImage(im,Math.round(P.x)+E.bar[0]*P.dir-9,Math.round(P.y)-E.bar[1])}
+  const x=Math.round(P.x)+E.bar[0]*P.dir-9,y=Math.round(P.y)-E.bar[1];
+  g.drawImage(im,x,y);
+  if(burnAt){g.fillStyle=u>=burnAt?'#fff2a4':'#ff682c';g.fillRect(x+Math.round(w*burnAt),y-1,1,6)}
+}
 /** is he standing there with the bow drawn, or the sword? */
 const drawing=()=>!!(P.act&&P.act.pull!==undefined&&!P.act.loosed);
 function useSkill(i){const s=equippedSkills(P.spirit())[i];if(!s)return false;if(P.blade&&P.blade.slot===P.cur){Blade.call();return true}const next=nextOf(i);if(next){begin(next,'skill');if(s.chain){P.act.link=i;const c=P.chain;c.queued=false;c.t=s.window;if(++c.n>=s.chain.length)P.chain=null}return true}const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);if(c[i]>0)return false;
@@ -122,7 +130,7 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
     // pressed while the last blow is still falling: remembered, and struck right after it
     if(P.chain&&P.act?.link===P.chain.skill&&Input.hit('skill'+(P.chain.skill+1),.3))P.chain.queued=true;if(P.chain&&P.chain.queued&&!P.act&&!P.dash){if(mv)P.dir=mv;useSkill(P.chain.skill)}
     for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1),.22)){if(mv)P.dir=mv;useSkill(i)}}
-  P.coyote=P.on?.09:P.coyote-dt;if(P.on)P.air=ST.base.air+ST.count('feather');
+  P.coyote=P.on?.09:P.coyote-dt;if(P.on){P.air=ST.base.air+ST.count('feather');P.plungeUsed=false}
   // a press that cannot be answered yet is left waiting, so one made just before landing still jumps
   if(free&&(!P.act||P.act.kind==='combo')&&(P.coyote>0||P.air>0)&&Input.hit('jump',.15)){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
     else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second){P.air--;puff(P.x,P.y,4)}else puff(P.x,P.y,3);endAct();P.dash=null;P.vy=second?-ST.base.airJump:-ST.base.jump;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}
@@ -175,7 +183,11 @@ function drawHero(){if(P.veil>0&&!P.dead)return;
   }
   if(P.act&&P.act.loosed&&P.act.full&&k==='soldier_slash'&&f===1)sprite(EDGE[k].k,6+(P.act.t*12|0)%6,P.x-P.dir,P.y-lift(k),{flip:P.dir<0});   // still alight as he steps into it
   if(E&&P.act.pull>.15){const a=P.act,u=drawn(a);if(a.def.recall)Blade.way(a);sprite(E.k,a.full?6+(a.lit*12|0)%6:Math.min(5,u*6|0),P.x,P.y-lift(k),{flip:P.dir<0});
-    if(a.full&&a.lit<.24){const q=a.lit/.24,r=6+20*(1-(1-q)**2),y=P.y-9;dotRing(P.x,y,r,E.c[2],Math.round(r*(q<.6?4:1.6)),.8);if(q<.7)dotRing(P.x,y,r-1.5,E.c[0],Math.round(r*3),.8)}chargeBar(E,u,a.full?a.lit:-1)}
+    if(a.ignited){
+      g.save();g.translate(Math.round(P.x+P.dir*E.tip[0]),Math.round(P.y+E.tip[1]));g.scale(P.dir*.6,.6);
+      Fire.draw([[0,1,'s',0],[7,1,'s',3,5]],W.t);g.restore()
+    }
+    if(a.full&&a.lit<.24){const q=a.lit/.24,r=6+20*(1-(1-q)**2),y=P.y-9;dotRing(P.x,y,r,E.c[2],Math.round(r*(q<.6?4:1.6)),.8);if(q<.7)dotRing(P.x,y,r-1.5,E.c[0],Math.round(r*3),.8)}chargeBar(E,u,a.full?a.lit:-1,a.def.burnAt)}
   else if(P.act&&P.act.def.loop&&P.act.spun>.1){const a=P.act;chargeBar(EDGE[k],Math.min(1,a.spun/a.def.most),a.u===1?(a.i-a.def.loop)*.03:-1)}
   else if(drawing()&&P.act.full&&(P.anim*5|0)%2){const x=Math.round(P.x+P.dir*11),y=Math.round(P.y)-7;g.fillStyle='#fff2b8';g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5);g.fillStyle='#ffffff';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}
   Tools.drawWard();

@@ -5,7 +5,12 @@ const Feel={
   light(x,y,k='c',t=.16){if(W.zones.some(z=>z.glow===k&&z.t<.09&&Math.abs(z.x-x)<60))return;W.zones.push({t:0,life:t,glow:k,x,y})},
   bones(x,y,n,dir,c=['#f4edea','#d5cac5','#9a8b85']){for(let i=0;i<n&&parts.length<500;i++)parts.push({x:x+rnd(-5,5),y:y-rnd(2,14),vx:dir*rnd(20,170)+rnd(-50,50),vy:rnd(-230,-60),t:rnd(.6,1.1),life:1,c:pick(c),grav:620,size:Math.random()<.4?3:2,floor:W.groundAt(clamp(x+dir*20,1,W.w-1))})},
   // ---- the hero's blows
-  chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;begin(C,'combo');P.step=0;
+  chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;
+    if(C===CHOPS.archer){
+      if(P.plungeUsed)return false; // a held attack continues with ordinary arrows
+      P.plungeUsed=true
+    }
+    begin(C,'combo');P.step=0;
     if(C.slam){P.act.hit=new Set;P.vy=-70;P.push=null;Sound.fx('leap')}
     return true},
   /** while he drops, whatever is under the blade is carried down with him */
