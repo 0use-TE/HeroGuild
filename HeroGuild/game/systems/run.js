@@ -1,10 +1,10 @@
 // One expedition: rooms, waves, doors, rewards, shop, dying, winning. Everything it hands out comes from data/.
-const Gate={W:116,H:84,FIRE:{stone:['#58b8f8','#b4ecff'],gear:['#c868f0','#f0b4ff'],gold:['#fc9428','#fcd85c'],boss:['#ec2834','#ff8c74'],shop:['#34d890','#b4ffcc']},
+const Gate={W:88,H:66,FIRE:{stone:['#58b8f8','#b4ecff'],gear:['#c868f0','#f0b4ff'],gold:['#fc9428','#fcd85c'],boss:['#ec2834','#ff8c74'],shop:['#34d890','#b4ffcc']},
   /** up out of the ground, the leaves fold back, both fires catch, and then they burn. `now` and `dust` are the world's, unless the backstage shows a gate outside any room */
-  draw(k,x,y,t,now=W.t,dust=puff){const w=Gate.W,up=clamp(t/.55,0,1),lost=Math.round((1-up)**2*82),f=t<.8?0:t<1?1+Math.min(1,(t-.8)*10|0):3+(now*10|0)%8,h=Gate.H-lost;
-    if(up<1&&(t*60|0)%2===0)for(const s of[-1,1])dust(x+s*rnd(10,52),y,2);
-    if(h>0)g.drawImage(IMG['gate_'+k],f*w,0,w,h,x-58+(up<1?(t*20|0)%2:0),y-80+lost,w,h);
-    if(t>1){for(const s of[-1,1])for(let i=0;i<4;i++){const u=(now*.6+i/4+(s+1)*.13)%1;g.globalAlpha=1-u*.8;g.fillStyle=Gate.FIRE[k][u>.5?0:1];g.fillRect(Math.round(x+s*31+Math.sin(i*2.4+u*6)*4),Math.round(y-40-u*30),1,1)}g.globalAlpha=1}}};
+  draw(k,x,y,t,now=W.t,dust=puff){const w=Gate.W,up=clamp(t/.55,0,1),lost=Math.round((1-up)**2*64),f=t<.8?0:t<1?1+Math.min(1,(t-.8)*10|0):3+(now*10|0)%8,h=Gate.H-lost;
+    if(up<1&&(t*60|0)%2===0)for(const s of[-1,1])dust(x+s*rnd(8,40),y,2);
+    if(h>0)g.drawImage(IMG['gate_'+k],f*w,0,w,h,x-44+(up<1?(t*20|0)%2:0),y-62+lost,w,h);
+    if(t>1){for(const s of[-1,1])for(let i=0;i<4;i++){const u=(now*.6+i/4+(s+1)*.13)%1;g.globalAlpha=1-u*.8;g.fillStyle=Gate.FIRE[k][u>.5?0:1];g.fillRect(Math.round(x+s*23+Math.sin(i*2.4+u*6)*3),Math.round(y-30-u*24),1,1)}g.globalAlpha=1}}};
 const STAGE=()=>DATA.stages.stages[Game.run&&Game.run.stage||0];
 /** how far the road is open: a chapter is reached once the one before it has been won, and once it belongs to the story ("open" in stages.json) */
 const REACHED=()=>{const S=DATA.stages.stages;let n=0;while(n<Math.min(S.length,DATA.stages.open)-1&&Save.data.slain.includes(S[n].path.at(-1).boss))n++;return n};
@@ -47,7 +47,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     for(const[i,id]of L.entries()){let x,y,n=0;do{x=clamp(a+(i+rnd(.15,.85))*(b-a)/L.length,18,W.w-18);if(!W.tiles)x=rnd(a,b);n++}while(Math.abs(x-P.x)<70&&n<30);y=W.groundAt(x);const D=FOE(id),up=['slinger','archer'].includes(D.brain),free=S.filter(s=>s.room>0&&(up||!D.armor&&D.brain!=='shield'||y-s.p.y<60));
       if(id==='bat')y-=rnd(50,110);else if(id==='wisp')y-=rnd(30,60);else if(free.length&&(up?Math.random()<.95:(low||L.slice(i+1).some(k=>k!=='bat'&&k!=='wisp'))&&Math.random()<G)){free.sort((q,r)=>q.p.y-r.p.y);const s=up?free[Math.random()*Math.min(2,free.length)|0]:pick(free);s.room--;x=clamp(s.p.x+s.p.w*(s.p.w>100?rnd(.15,.85):.5)+rnd(-10,10),s.p.x+8,s.p.x+s.p.w-8);y=s.p.y}else low++;spawn(id,x,y)}},
   killed(e){const R=this.run;if(!R||e.cryptRevenant)return;Relic.kill(e);R.kills++;if(e.d.spore)Forest.spore(e);if(!e.d.boss)Heart.from(e);const n=Math.round(e.d.gold*rnd(.8,1.2)*(1+ST.gold));R.gold+=n;number(e.x,e.y-26,'+'+n,'#ffd860');R.merit+=e.d.boss?0:1;
-    if(e.d.boss){if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}// The king has a dedicated defeat shot. Do not also play the generic boss explosion.
+    if(e.d.boss){this.fell=e.x;if(!Save.data.slain.includes(e.id)){Save.data.slain.push(e.id);Save.write()}for(const f of W.foes)if(f!==e&&f.hp>0){f.hp=0;f.dead=0}// The king has a dedicated defeat shot. Do not also play the generic boss explosion.
       if(e.id==='gking'&&!P.dead&&Passage.eligible&&R.idx===STAGE().path.length-1){
         R.merit+=40;this.phase='wait';W.shots=[];this.stop=.08;
         W.zones.push({t:0,life:.2,step:z=>{if(!z.sent&&!P.dead){z.sent=true;Game.won()}}});
@@ -58,8 +58,8 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
       this.phase='wait';W.zones.push({t:0,life:T+.1,step:z=>{if(last&&!z.h&&z.t>T-1.5){z.h=1;Heart.drop(e.x,e.y-26,Heart.LAST+ST.clear,e.dz,0,999)}if(z.t>T&&!z.d&&!P.dead){z.d=1;const N=this.node,go=()=>last?this.won():this.cleared();if(N.after&&this.tells('after '+N.boss))UI.tale(N.after,go,'继续');else go()}}})}},
   cleared(){if(Studio.end(true))return;if(View.on){View.close();W.shots=[];this.phase='fold';W.zones.push({t:0,life:.8,step:z=>{if(z.t>.74&&!z.d&&!P.dead){z.d=1;View.reset();this.cleared()}}});return}this.phase='clear';Sound.fx('win');this.gates();const R=this.run,x=this.spot();this.pay(x);const boss=this.node.type==='boss',X=boss?W.w*.4:clamp(P.x+P.dir*34,20,W.w-20);const n=(boss?Heart.MID:Balance.current()?.clearHeal||0)+ST.clear;if(n)Heart.drop(X,W.groundAt(X)-24,n,View.active?36:undefined,0)},
   // ---- what comes next. The gates come up out of the ground at the far end once everybody is beaten: two before a fight, one before a lord or the market. Nothing is written on them: the fires and the heap at the foot say what they pay
-  gates(t=0){const N=STAGE().path[this.run.idx+1];if(!N)return;if(N.type==='fight'){const a=this.offer();a.forEach((k,i)=>this.gate(W.w-158+i*104,k,()=>this.next(k),t))}
-    else this.gate(W.w-54,N.type==='boss'?'boss':'shop',()=>this.next(null),t);if(!t)Sound.fx('door')},
+  gates(t=0){const N=STAGE().path[this.run.idx+1];if(!N)return;if(N.type==='fight'){const a=this.offer(),apart=this.node.type==='shop'?96:this.run.reward==='gear'?152:136;a.forEach((k,i)=>this.gate(W.w-44-(1-i)*apart,k,()=>this.next(k),t))}
+    else this.gate(W.w-44,N.type==='boss'?'boss':'shop',()=>this.next(null),t);if(!t)Sound.fx('door')},
   // Keep the 40% gear chance. Show the blue gate after the farm, then vary the pair.
   offer(){
     const gear=Math.random()<.4;
@@ -67,16 +67,16 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     const pair=[gear?'gear':'gold',blue?'stone':'gold'];
     return Math.random()<.5?pair:pair.reverse()
   },
-  /** what was won always lies right before the gates */
-  spot(){const D=W.things.filter(t=>t.door).sort((a,b)=>a.x-b.x)[0];return D?D.x-88:W.w-68},
+  /** what was won lies between the two gates, or before the only one; a lord leaves it where he fell */
+  spot(){const D=W.things.filter(t=>t.door).map(t=>t.x).sort((a,b)=>a-b),end=D[0]??W.w;if(this.node.type==='boss'&&this.fell!==undefined)return Math.round(clamp(this.fell,74,end-122));return D.length>1?(D[0]+D[1])/2:end-84},
   /** every gate has its two fires, and at its feet a heap of what lies behind it */
-  gate(x,k,go,t){const y=W.groundAt(x);W.things.unshift({x,y,r:0,door:true,top:76,reward:k,from:W.t-t,draw(){const u=W.t-this.from;if(u>1)this.r=14;Gate.draw(k,x,y,u)},label:()=>[],use(){Chest.collect();go()}})},
+  gate(x,k,go,t){const y=W.groundAt(x);W.things.unshift({x,y,r:0,door:true,top:60,reward:k,from:W.t-t,draw(){const u=W.t-this.from;if(u>1)this.r=14;Gate.draw(k,x,y,u)},label:()=>[],use(){Chest.collect();go()}})},
   // ---- rewards
   pay(x){
     const R=this.run,gold=x=>Chest.put(x,(c,y)=>Chest.spill(c,y,Math.round(rnd(55,75)*(1+ST.gold))));
     if(this.node.type==='boss'){
-      this.gearSet(x,3,0,true);Tools.put(Tools.any(true),x-98);
-      if(R.recruitRoomCleared&&!this.stone(x-64))gold(x-64);
+      this.gearSet(x,3,0,true);Tools.put(Tools.any(true),x-48);
+      if(R.recruitRoomCleared&&!this.stone(x+52))gold(x+52);
       return
     }
     if(R.reward==='stone'&&this.node.type==='fight'&&R.idx>0){
@@ -145,7 +145,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
       }};
     W.things.push(t)
   },
-  gearSet(x,n,price,boss){const R=this.run,pool=Relic.draw(n,boss),when=Relic.order(pool),group=[];pool.forEach((it,i)=>{const X=Math.round(x+(i-(pool.length-1)/2)*28),y=W.groundAt(X),cost=price?Math.round(price*DATA.stages.gear.price[it.q]*rnd(.93,1.08)/5)*5:0,S=Relic.stand(it,X,y,i,price?undefined:when[i]);const t={x:X,y,r:12,draw(){S.draw();this.r=S.seen()?12:0},label:()=>UI.gearCard(it,cost),
+  gearSet(x,n,price,boss){const R=this.run,pool=Relic.draw(n,boss),when=Relic.order(pool),group=[];pool.forEach((it,i)=>{const X=Math.round(x+(i-(pool.length-1)/2)*22),y=W.groundAt(X),cost=price?Math.round(price*DATA.stages.gear.price[it.q]*rnd(.93,1.08)/5)*5:0,S=Relic.stand(it,X,y,i,price?undefined:when[i]);const t={x:X,y,r:11,top:24,draw(){S.draw();this.r=S.seen()?11:0},label:()=>UI.gearCard(it,cost),
       use(){if(R.gold<cost)return UI.no('金币不够');const got=()=>{R.gold-=cost;R.gear.push(it.id);refresh();if(!Save.data.found.includes(it.id)){Save.data.found.push(it.id);Save.write()}Sound.fx('pick');spark(X,y-14,16,Relic.q(it).color,90);UI.toast('获得饰品：'+it.name);if(cost)Game.take(t);else group.forEach(k=>Game.take(k))};if(R.gear.length>=DATA.items.slots)UI.replaceGear(it,got);else got()}};if(!cost)t.free=it.id;group.push(t);W.things.push(t)})},
   shop(){const y=150,R=this.run,gift=this.node.gift&&!R.gear.length,at=gift?52:78;W.things.push({x:at,y,r:0,draw(){sprite('npc_merchant',(W.t*6|0)%6,at,y)}});
     // whoever begins a later chapter straight from the hall has nothing on him yet: here he may choose, three times

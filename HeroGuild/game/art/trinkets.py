@@ -1,4 +1,4 @@
-"""Every trinket and every tool has a picture of its own, painted like the other icons (hud.Ic): 24 pixels for the panels, 16 for what floats over a plinth, both from the same drawing."""
+"""Every trinket and every tool has a picture of its own, painted like the other icons (hud.Ic): 24 pixels for the panels, 16 for the lists, 12 for what floats over a plinth, all from the same drawing."""
 import hud
 from PIL import Image
 from hud import Ic,poly,line,disc,arc,moon,GOLD,IRON,STEEL,WOOD,BLUE,RED,GREEN,FIRE,VIO
@@ -314,6 +314,9 @@ def angel_(I): [I.part(poly((8+s*1,7),(8+s*4,2),(8+s*7,1.4),(8+s*6.4,6),(8+s*4.6
 def lava_(I): I.part(line([(4,4.4),(2.4,1.4)],1.8),WOOD);I.part(line([(12,4.4),(13.6,1.4)],1.8),WOOD);I.part(poly((5,3),(11,3),(14,7),(12.6,12),(8,14.6),(3.4,12),(2,7)),COAL);I.part(line([(8,4),(7,7),(10,9),(8,13)],1.3),HOT,False);I.part(line([(3.6,8),(7,7.4)],1.1),FIRE,False);I.part(line([(10,9),(12.6,8)],1.1),FIRE,False)
 @tiny
 def storm_(I): I.part(line([(8.4,7.6),(2.6,13.4)],2.6),WOOD);I.part(poly((4.6,3.8),(8.6,.8),(15,7.4),(11.8,11)),('ffffff','dcecfc','94b8dc','4c74a4','243c68'));I.part(line([(6.4,5.6),(10,2.4)],1.2),GOLD,False);I.part(line([(10.6,9.6),(13.8,6.4)],1.2),GOLD,False);I.part(poly((13.6,9.6),(9.6,12.6),(12,13),(10.8,15.4),(15.2,12),(13,11.6)),HOT)
+def plaster():
+    """the bandage at 12 pixels: its cross needs whole dots"""
+    I=Ic(12);I.part(poly((1.4,3),(3,1.4),(9,1.4),(10.6,3),(10.6,9),(9,10.6),(3,10.6),(1.4,9)),PAPER);dots(I,[(x,y) for x in range(3,9) for y in range(3,9) if x in(5,6) or y in(5,6)],'ec4448');return I.im
 def fitted(f,n,k=1):
     """the whole picture with its black line, inside n pixels: one that runs over the edge is pushed back in, and made a little smaller if it is too big"""
     for q in(1,.97,.94,.91,.88,.85):
@@ -323,7 +326,8 @@ def fitted(f,n,k=1):
 def everything():
     O={}
     def both(a,b,f): O[a]=fitted(f,24);g=S.get(f.__name__);O[b]=fitted(f,16,.66) if not g else small(g)
-    for k,f in T.items(): both("it_"+k,"ic_"+k,f)
+    for k,f in T.items(): both("it_"+k,"ic_"+k,f);O["fl_"+k]=fitted(f,12,.5)
+    O["fl_bandage"]=plaster()
     for f in(bomb,gust,scroll,frost,drum,clock,jawtrap,aegis,tempest,websac,chalice,starfall,horn,totem,abyss,shade,gauntlet,javelin,spring,pepper,buckler,oil,hook,glacier,swords,mist,sun): both("tb_"+f.__name__,"tl_"+f.__name__,f)
     O["fx_knife"]=knives();O["fx_knifein"]=knives(4)
     return O

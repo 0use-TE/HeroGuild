@@ -3,15 +3,15 @@ const Chest={NEAR:78,
   /** give(x, y): what comes out, called once */
   put(x,give){const y=W.groundAt(x),z={t:0,life:1e9,back:true,x,y,ox:x,h:64,v:0,o:-1,given:false,
       give(){if(this.given)return;this.given=true;give(x,y)},
-      step(z,dt){if(z.h>0||z.v<0){z.v+=620*dt;z.h-=z.v*dt;if(z.h<=0){z.h=0;puff(x-10,y,4,-1);puff(x+10,y,4,1);Sound.fx('land');z.v=z.v>120?-70:0;if(!z.v)z.still=z.t}}
+      step(z,dt){if(z.h>0||z.v<0){z.v+=620*dt;z.h-=z.v*dt;if(z.h<=0){z.h=0;puff(x-8,y,3,-1);puff(x+8,y,3,1);Sound.fx('land');z.v=z.v>120?-70:0;if(!z.v)z.still=z.t}}
         if(z.o<0){if(z.h<=0&&!z.v&&z.t-z.still>.25&&Math.abs(P.x-x)<Chest.NEAR&&!P.dead){z.o=0;Sound.fx('rumble')}}
-        else{const a=z.o;z.o+=dt;if(a<.3&&z.o>=.3){Sound.fx('door');Sound.fx('shine');spark(x,y-14,16,['#fff4b8','#f8c840','#ffffff'],110,.5,120);z.give()}}},
-      draw(z){const o=z.o,f=o<0?0:o<.26?(o*22|0)%2:o<.32?2:o<.4?3:o<1.2?4:5,s=o>=0&&o<.26?(o*30|0)%2*2-1:0;if(z.h<20){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(Math.round(x)-14,y,28,2)}
-        if(o>=.3&&o<.72)Goo.cell('fx_chestglow',84,Math.min(6,(o-.3)/.06|0),x,y-11,42,60);Goo.cell('fx_chest',40,f,x+s,y-z.h,20,36)}};
+        else{const a=z.o;z.o+=dt;if(a<.3&&z.o>=.3){Sound.fx('door');Sound.fx('shine');spark(x,y-10,16,['#fff4b8','#f8c840','#ffffff'],110,.5,120);z.give()}}},
+      draw(z){const o=z.o,f=o<0?0:o<.26?(o*22|0)%2:o<.32?2:o<.4?3:o<1.2?4:5,s=o>=0&&o<.26?(o*30|0)%2*2-1:0;if(z.h<20){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(Math.round(x)-10,y,20,2)}
+        if(o>=.3&&o<.72)Goo.cell('fx_chestglow',84,Math.min(6,(o-.3)/.06|0),x,y-8,42,60);Goo.cell('fx_chest',40,f,x+s,y-z.h,20,36)}};
     W.zones.push(z);return z},
   /** n gold out of the chest at x: twenty-odd coins that pile up, wait, and fly to him once he is close */
   spill(x,y,n){const N=22,heap={},all={n,go:false};for(let i=0;i<N;i++){const v=Math.floor(n*(i+1)/N)-Math.floor(n*i/N);
-      const c={t:-i*.018,life:1e9,back:true,coin:v,x,y:y-14,ox:x,vx:(Math.random()+Math.random()-1)*40,vy:-rnd(140,235),wait:rnd(0,.22),turn:rnd(0,4),
+      const c={t:-i*.018,life:1e9,back:true,coin:v,x,y:y-10,ox:x,vx:(Math.random()+Math.random()-1)*40,vy:-rnd(140,235),wait:rnd(0,.22),turn:rnd(0,4),
         take(){if(c.got)return;c.got=true;c.t=2e9;Game.run.gold+=v;all.n-=v;if(all.n<=0)number(P.x,P.y-28,'+'+n,'#ffd860')},
         step(z,dt){if(z.t<0)return;const dx=P.x-z.x,dy=P.y-9-z.y,q=Math.hypot(dx,dy);if(z.down&&!all.go&&q<54&&!P.dead)all.go=true;
           if(all.go&&z.down&&(z.wait-=dt)<=0&&!P.dead){z.fly=(z.fly||60)+900*dt;if(q<9){Sound.fx('coin');spark(z.x,z.y,2,['#fff4b8','#f8c840'],40,.25);return z.take()}const s=Math.min(q,z.fly*dt);z.x+=dx/q*s;z.y+=dy/q*s;return}

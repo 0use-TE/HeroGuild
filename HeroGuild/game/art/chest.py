@@ -11,12 +11,12 @@ STONE=[hx(c) for c in('ffb0a0','e04838','8c1c20')]
 GLOW=[hx(c) for c in('a05c1c','eca838','fce08c')]
 def chest(lid,squash=0,lit=False):
     """lid: 0 shut, 1 ajar, 2 half way, 3 thrown back"""
-    A,B,S,L=WOOD,BAND,STONE,GLOW;o=np.zeros((H,W,4),np.uint8);r=13
+    A,B,S,L=WOOD,BAND,STONE,GLOW;o=np.zeros((H,W,4),np.uint8);r=9
     def box(x0,y0,x1,y1,c): o[y0:y1+1,x0:x1+1]=c
-    top=G-10+squash
-    box(C-r,top,C+r-1,G,A[1]);box(C-r,top,C+r-1,top,A[0]);box(C-r,top+5,C+r-1,top+5,A[2]);box(C-r,top+6,C+r-1,top+6,A[0]);box(C-r,G-1,C+r-1,G,A[2]);box(C-r,G,C+r-1,G,A[3])   # two planks
-    for x in(C-r,C+r-4):                                                                                       # iron at both ends
-        box(x,top,x+3,G,B[1]);box(x,top,x,G,B[0]);box(x+3,top,x+3,G,B[2]);box(x,G,x+3,G,B[3]);o[top+3,x+1]=o[G-3,x+1]=B[3]
+    top=G-7+squash
+    box(C-r,top,C+r-1,G,A[1]);box(C-r,top,C+r-1,top,A[0]);box(C-r,top+3,C+r-1,top+3,A[2]);box(C-r,top+4,C+r-1,top+4,A[0]);box(C-r,G-1,C+r-1,G,A[2]);box(C-r,G,C+r-1,G,A[3])   # two planks
+    for x in(C-r,C+r-3):                                                                                       # iron at both ends
+        box(x,top,x+2,G,B[1]);box(x,top,x,G,B[0]);box(x+2,top,x+2,G,B[2]);box(x,G,x+2,G,B[3]);o[G-2,x+1]=B[3]
     box(C-r,top,C+r-1,top,B[1]);box(C-r,top+1,C+r-1,top+1,B[2])
     def lidbox(y1,h,inside):
         for j in range(h):
@@ -24,27 +24,27 @@ def chest(lid,squash=0,lit=False):
             if inside: box(x0,y,x1,y,A[3] if j>1 else A[2]);box(x0,y,x0+1,y,B[2]);box(x1-1,y,x1,y,B[3])
             else:
                 box(x0,y,x1,y,A[1] if j<h-2 else A[0])
-                for x in(C-r,C+r-4):
-                    for i in range(4):
-                        if x0<=x+i<=x1: o[y,x+i]=B[0] if i==0 or j==h-1 else B[2] if i==3 else B[1]
+                for x in(C-r,C+r-3):
+                    for i in range(3):
+                        if x0<=x+i<=x1: o[y,x+i]=B[0] if i==0 or j==h-1 else B[2] if i==2 else B[1]
         if inside: box(C-r+4,y1-h+1,C+r-5,y1-h+1,B[1])
     if lid==0:
-        lidbox(top-1,8,False);box(C-r,top-1,C+r-1,top-1,A[3])
-        box(C-3,top-3,C+2,top+4,B[1]);box(C-3,top-3,C+2,top-3,B[0]);box(C-3,top+4,C+2,top+4,B[3]);box(C+2,top-2,C+2,top+3,B[2]);box(C-1,top-1,C,top+1,S[1]);o[top-1,C-1]=S[0];o[top+1,C]=S[2]
+        lidbox(top-1,6,False);box(C-r,top-1,C+r-1,top-1,A[3])
+        box(C-2,top-2,C+1,top+2,B[1]);box(C-2,top-2,C+1,top-2,B[0]);box(C-2,top+2,C+1,top+2,B[3]);box(C-1,top-1,C,top,S[1]);o[top-1,C-1]=S[0];o[top,C]=S[2]
     elif lid==1:
-        box(C-r+1,top-3,C+r-2,top-1,L[2]);box(C-r+3,top-2,C+r-4,top-2,hx('ffffff'));lidbox(top-4,8,False)
+        box(C-r+1,top-3,C+r-2,top-1,L[2]);box(C-r+3,top-2,C+r-4,top-2,hx('ffffff'));lidbox(top-4,6,False)
     else:
-        n=7 if lid==2 else 9;lidbox(top-3,n,True);box(C-r+1,top-2,C+r-2,top-1,L[1] if lit or lid==2 else L[0])
+        n=5 if lid==2 else 7;lidbox(top-3,n,True);box(C-r+1,top-2,C+r-2,top-1,L[1] if lit or lid==2 else L[0])
         if lit or lid==2:
             box(C-r+3,top-2,C+r-4,top-2,L[2])
             for x in range(C-r+3,C+r-3): o[top-3-(x*7%3>0),x]=L[1] if x%3 else L[0]
-        box(C-2,top,C+1,top+3,B[1]);box(C-2,top,C+1,top,B[0]);box(C-2,top+3,C+1,top+3,B[3]);box(C-1,top+1,C,top+2,S[1])
+        box(C-2,top,C+1,top+2,B[1]);box(C-2,top,C+1,top,B[0]);box(C-2,top+2,C+1,top+2,B[3]);box(C-1,top+1,C,top+1,S[1])
     m=o[...,3]>0;o[rim(m)]=INK
     return Image.fromarray(o)
 def light():
     """7 frames of 84x76, the mouth of the chest at (42,60): a fan of light, longest at once, gone soon"""
     Y,X=np.mgrid[0:76,0:84].astype(float);F=[]
-    for i,(s,e,k) in enumerate(((2,24,3.6),(3,50,5),(8,56,4.6),(20,58,3.8),(33,58,2.8),(44,58,1.8),(52,58,1))):
+    for i,(s,e,k) in enumerate(((2,18,2.8),(3,37,3.8),(6,42,3.4),(15,43,2.8),(25,43,2.1),(33,43,1.4),(39,43,1))):
         L=[np.zeros(X.shape,bool) for _ in range(3)]
         for n,a in enumerate((90,68,112,46,134,28,152)): z=(1,.86,.86,.7,.7,.5,.5)[n];ray(L,X,Y,42,60,a,s*z,e*z,k*(1 if n<3 else .75))
         for m in L: m&=Y<=60

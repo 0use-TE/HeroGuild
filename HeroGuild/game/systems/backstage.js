@@ -227,16 +227,16 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   // ---- the gates between rooms, drawn by the game's own hand (Gate in run.js), each on a little stage of its own
   GATES:[['stone','英灵门','清场后招募英灵','蓝火，头盔、剑和旗'],['gear','饰品门','清场后三件饰品选一件','紫火，水晶和首饰'],['gold','金币门','清场后得一箱金币','橙火，钱袋和金币'],['boss','首领门','门后就是首领','红火，带角骷髅、尖木桩和头骨'],['shop','商店门','门后是行商的摊子','绿火，红白棚子、药水和招牌']],
   GROUNDS:{field:['黄昏田野','room_slime',20,160],rampart:['夜里城墙','room_rest',250,150],grove:['迷雾森林','room_glade',170,160],plain:['纯色']},
-  gateView:{act:'loop',rate:1,ground:'field',zoom:2,W:136,H:112,LOOP:6.5,at:{},dust:{}},
+  gateView:{act:'loop',rate:1,ground:'field',zoom:3,W:104,H:90,LOOP:6.5,at:{},dust:{}},
   gates(){const V=this.gateView,row=(h,k,L)=>`<div class="line"><h4>${h}</h4><div>${L.map(([v,n])=>this.b(n,V[k]===v,()=>{V[k]=v;if(k==='act')V.at={}})).join('')}</div></div>`;
     requestAnimationFrame(()=>this.gateLoop());
-    return row('动画','act',[['loop','循环播放'],['shut','关着'],['open','开着']])+row('速度','rate',[[1,'正常'],[.5,'一半'],[.25,'四分之一']])+row('背景','ground',Object.entries(this.GROUNDS).map(([k,v])=>[k,v[0]]))+row('大小','zoom',[[2,'两倍'],[3,'三倍']])
+    return row('动画','act',[['loop','循环播放'],['shut','关着'],['open','开着']])+row('速度','rate',[[1,'正常'],[.5,'一半'],[.25,'四分之一']])+row('背景','ground',Object.entries(this.GROUNDS).map(([k,v])=>[k,v[0]]))+row('大小','zoom',[[2,'两倍'],[3,'三倍'],[4,'四倍']])
       +`<div class="line"><h4></h4><div>${this.b('全部重播',false,()=>{V.act='loop';V.at={}},'go')}</div></div>
       <div class="gates" style="--z:${V.zoom}">${this.GATES.map(([k,n,what,look])=>this.b(`<canvas data-gate="${k}" width="${V.W}" height="${V.H}"></canvas><b>${n}</b><span>${what}</span><small>${look}</small>`,false,()=>{V.act='loop';V.at[k]=0},'card gateCard','点一下重播')).join('')}</div>`},
   /** runs only while the page is up; a redraw of the page starts a new one and the old one stops */
   gateLoop(){const id=this.gateRun=(this.gateRun||0)+1,V=this.gateView;let was=performance.now();
     const turn=now=>{if(id!==this.gateRun||!this.on||this.page!=='gates')return;const dt=Math.min(.1,(now-was)/1000)*V.rate;was=now;this.gatePaint(dt);requestAnimationFrame(turn)};turn(was)},
-  gatePaint(dt){const V=this.gateView,[,room,sx,floor]=this.GROUNDS[V.ground],y=94,keep=g;V.now=(V.now||0)+dt;
+  gatePaint(dt){const V=this.gateView,[,room,sx,floor]=this.GROUNDS[V.ground],y=76,keep=g;V.now=(V.now||0)+dt;
     for(const c of $('dev').querySelectorAll('[data-gate]')){const k=c.dataset.gate,x=c.getContext('2d'),D=V.dust[k]=V.dust[k]||[];let t=V.at[k]=(V.at[k]||0)+dt;
       if(V.act==='shut')t=.7;else if(V.act==='open')t=2;else{if(t>V.LOOP)t=V.at[k]=0;t-=.3}
       x.imageSmoothingEnabled=false;x.globalAlpha=1;x.fillStyle='#423f60';x.fillRect(0,0,V.W,V.H);

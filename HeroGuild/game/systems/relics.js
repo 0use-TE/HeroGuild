@@ -75,13 +75,13 @@ const Relic={
   draw(n,boss){const O=DATA.stages.gear[boss?'boss':'door'],odds=O[Math.min(Game.run.stage,O.length-1)],left=RELICS(),out=[],of=q=>left.filter(i=>i.q===q&&!out.includes(i));
     while(out.length<n){const w=odds.map((o,q)=>o*Math.min(1,of(q).length/3)),all=w.reduce((a,b)=>a+b,0);if(!all)break;let r=Math.random()*all,q=w.findIndex(v=>(r-=v)<0);if(boss&&out.length===n-1&&!out.some(i=>i.q)&&!q&&of(1).length)q=1;out.push(pick(of(Math.max(0,q))))}return out.sort(()=>Math.random()-.5)},
   /** one trinket on its plinth at x. at: when it shows itself, in seconds from now; without it, it has always stood there */
-  stand(it,x,y,i,at){const t0=W.t;return{seen(){return at===undefined||W.t-t0>at},draw(){const t=W.t-t0-(at??-9),q=it.q,bob=Math.sin(W.t*2.4+i)*1.5,on=t>0;
-      if(on&&!this.told){this.told=true;if(at!==undefined){if(q===1)Sound.fx('shine');if(q===2){Sound.fx('rise');Sound.fx('shine');Feel.light(x,y-20,'c',.4);spark(x,y-16,14,['#f4e0ff','#c89cf4','#8c5cd0'],70,.6,-50)}if(q===3){Sound.fx('boom');Sound.fx('shine');shake(3);W.zones.push({t:0,life:.6,glow:'w',x,y:y-20});spark(x,y-10,30,['#ffffff','#fff2b8','#f0c860'],130,.7,60,2)}}}
+  stand(it,x,y,i,at){const t0=W.t;return{seen(){return at===undefined||W.t-t0>at},draw(){const t=W.t-t0-(at??-9),q=it.q,bob=Math.sin(W.t*2.4+i),on=t>0;
+      if(on&&!this.told){this.told=true;if(at!==undefined){if(q===1)Sound.fx('shine');if(q===2){Sound.fx('rise');Sound.fx('shine');Feel.light(x,y-14,'c',.4);spark(x,y-12,14,['#f4e0ff','#c89cf4','#8c5cd0'],70,.6,-50)}if(q===3){Sound.fx('boom');Sound.fx('shine');shake(3);W.zones.push({t:0,life:.6,glow:'w',x,y:y-14});spark(x,y-10,30,['#ffffff','#fff2b8','#f0c860'],130,.7,60,2)}}}
       if(q===3&&at!==undefined&&t>-.25&&t<.55){g.globalAlpha=.45*Math.min(1,(t+.25)*6,(.55-t)*4);g.fillStyle='#0b0912';g.fillRect(cam.x-2,cam.y-2,VW+4,VH+4);g.globalAlpha=1}
-      if(on&&q)cell('fx_stand'+q,16,(W.t*10+i*5)%16,x,y,{ay:52,alpha:Math.min(1,t*5)});
-      stamp('rw_plinth'+q,x-12,y-12);
-      if(on)stamp('ic_'+it.id,x-8,y-30+bob);
-      if(q===1&&on&&at!==undefined&&t<.42)cell('fx_rare_glint',6,t/.07,x,y-23);
+      if(on&&q)cell('fx_stand'+q,16,(W.t*10+i*5)%16,x,y,{ay:38,alpha:Math.min(1,t*5)});
+      stamp('rw_plinth'+q,x-8,y-7);
+      if(on)stamp('fl_'+it.id,x-6,y-20+bob);
+      if(q===1&&on&&at!==undefined&&t<.42)cell('fx_rare_glint',6,t/.07,x,y-14);
       if(q===3&&at!==undefined&&t>-.11&&t<.5)cell('fx_goldfall',10,Math.min(9,(t+.11)/.061),x,y,{ay:167})}}},
   /** in what order they show themselves: the best comes last */
   order(L){const o=L.map((it,i)=>i).sort((a,b)=>L[a].q-L[b].q);return L.map((it,i)=>.25+o.indexOf(i)*.28+(it.q===3?.2:0))}};

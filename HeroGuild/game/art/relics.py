@@ -202,79 +202,70 @@ def drake():
     return strip(frames)
 
 # ---- the light of the four qualities. An ordinary thing has none
-# Each stand is 28 pixels from the next. Keep the persistent light in its
-# own column, with a quiet central area for the 16-pixel item.
+# Each stand is 22 pixels from the next. Keep the persistent light in its
+# own column, with a quiet central area for the 12-pixel item.
 RIM=(('393445','69647a','b4b0c5','e5dfef','ffffff'),
      ('122859','2356b7','449eff','81dfff','e4ffff'),
      ('391667','6525b9','ae56fc','e39aff','fff0ff'),
      ('632513','b84a13','fc951c','ffdc50','fffbd0'))
 
 def stand_glow(q):
+    """16 frames of 22x38; the top of the stone is on row 31, the item hangs over it from 18 to 30"""
     frames=[]
     for i in range(16):
-        im=Image.new('RGBA',(28,52))
+        im=Image.new('RGBA',(22,38))
         d=ImageDraw.Draw(im)
         t=TAU*i/16
         def c(n,a=255): return hx(RIM[q][n])[:3]+(int(a),)
-        def star(x,y,r):
-            d.line((x-r,y,x+r,y),c(3))
-            d.line((x,y-r-1,x,y+r+1),c(3))
-            d.point((x,y),c(4))
         pulse=math.sin(t)
         # A stepped wash behind the find, brightest above the stone.
-        for y in range(1,42):
-            for x in range(28):
-                radius=math.hypot((x-13.5)/14,(y-30)/17)
+        for y in range(1,32):
+            for x in range(22):
+                radius=math.hypot((x-10.5)/11,(y-23)/12)
                 if radius<1:
                     d.point((x,y),c(1 if radius>.7 else 2, (1-radius**2)*178+8*pulse))
         for side in (-1,1):
-            def pts(*L): return [(round(13.5+side*x),y) for x,y in L]
+            def pts(*L): return [(round(10.5+side*x),y) for x,y in L]
             if q==1:
                 # Silver-blue crescent of light at the foot.
-                d.line(pts((1,40),(8,39),(11,37),(11,35)),c(2))
-                d.line(pts((1,40),(7,39),(9,38)),c(4))
+                d.line(pts((1,31),(6,30),(9,28),(9,26)),c(2))
+                d.line(pts((1,31),(6,30),(8,29)),c(4))
             if q==2:
                 # Two tongues of amethyst flame curve around the item.
-                h=21+round(3*math.sin(t+side))
-                d.polygon(pts((3,41),(10,40),(13,34),(12,30),(11,h),(9,h+6),(10,32),(7,36)),c(1,225))
-                d.polygon(pts((4,40),(9,40),(12,34),(11,h+4),(10,34)),c(2))
-                d.line(pts((5,40),(9,38),(11,34),(11,31)),c(3))
-                d.line(pts((4,40),(8,39),(10,36)),c(4))
-                d.line(pts((1,15),(6,20),(9,24)),c(2,200))
-                d.line(pts((1,16),(5,20)),c(3))
+                h=17+round(2*math.sin(t+side))
+                d.polygon(pts((2,31),(8,31),(10,26),(9,22),(9,h),(7,h+4),(8,23),(6,27)),c(1,225))
+                d.line(pts((3,31),(7,30),(9,26),(8,h+4)),c(2))
+                d.line(pts((3,31),(6,30),(8,27)),c(4))
             if q==3:
                 # Sunbeams and gilded feathers below the halo.
-                for x in (2,5,9):
-                    top=round(6+4*math.sin(t+x*1.7)+x*.7)
-                    for y in range(top,38):
-                        d.line(pts((x,y),(x+1,y)),c(3,(y-top)*3))
-                for j in range(3):
-                    y=29+4*j+round(pulse)
-                    x=13-j
-                    d.polygon(pts((4,39),(x,y),(x-1,y+5),(6,41)),c(1))
-                    d.line(pts((5,39),(x,y)),c(3),2)
-                    d.line(pts((6,38),(x,y)),c(4))
+                for x in (2,6,9):
+                    top=round(8+3*math.sin(t+x*1.7)+x*.5)
+                    for y in range(top,29):
+                        d.point(pts((x,y))[0],c(3,(y-top)*4))
+                for j in range(2):
+                    y=23+4*j+round(pulse)
+                    x=10-j
+                    d.polygon(pts((4,30),(x,y),(x-1,y+4),(6,31)),c(1))
+                    d.line(pts((5,30),(x,y)),c(3))
             # Motes rise at staggered intervals on either side.
             for j in range(q):
                 u=(i/16+j/q+side*.16)%1
-                x,y=pts((10+2*math.sin(u*TAU+j),round(39-u*(21+q*3))))[0]
+                x,y=pts((8+1.5*math.sin(u*TAU+j),round(29-u*(15+q*2))))[0]
                 if .1<u<.9:d.point((x,y),c(4 if u<.6 else 3))
-        if q==1:
-            if i in (1,2,3,4,5):star(22,22,2 if i==3 else 1)
+        if q==1 and i in (1,2,3,4,5):
+            k=2 if i==3 else 1
+            d.line((18-k,17,18+k,17),c(3));d.line((18,17-k,18,17+k),c(3));d.point((18,17),c(4))
         if q==2:
-            d.polygon([(14,12),(17,16),(14,20),(11,16)],c(1))
-            d.polygon([(14,13),(16,16),(14,19),(12,16)],c(3))
-            d.line((14,15,14,17),c(4))
+            d.polygon([(11,11),(13,14),(11,17),(9,14)],c(1))
+            d.polygon([(11,12),(12,14),(11,16),(10,14)],c(3))
+            d.line((11,13,11,15),c(4))
         if q==3:
-            d.ellipse((1,17,26,41),outline=c(1))
-            d.ellipse((2,18,25,40),outline=c(3))
-            d.arc((2,18,25,40),i*22.5,i*22.5+65,fill=c(4))
-            d.arc((2,18,25,40),180+i*22.5,245+i*22.5,fill=c(4))
+            d.ellipse((1,14,20,31),outline=c(2))
+            for a in (0,180): d.arc((1,14,20,31),a+i*22.5,a+65+i*22.5,fill=c(4))
             # A small three-point crown, separate from the item silhouette.
-            d.polygon([(8,11),(11,14),(14,9),(17,14),(20,11),(18,17),(10,17)],c(1))
-            d.polygon([(9,12),(12,15),(14,10),(16,15),(19,12),(18,16),(10,16)],c(3))
-            d.line((11,16,17,16),c(4))
-            star(14,9,1+(i%8==0))
+            d.polygon([(6,10),(8,12),(11,8),(13,12),(16,10),(14,16),(8,16)],c(1))
+            d.polygon([(7,11),(9,13),(11,9),(12,13),(15,11),(13,15),(9,15)],c(3))
+            d.line((9,15,13,15),c(4))
         frames.append(im)
     return strip(frames)
 
@@ -316,19 +307,11 @@ def plinths(base):
         d=ImageDraw.Draw(im)
         dark,shade,main,edge,white=map(hx,ramp)
         # Cloth with a light lip and rank inlays, readable without color.
-        d.rectangle((7,2,16,7),dark)
-        d.rectangle((7,2,16,5),shade)
-        d.line((7,2,16,2),main)
-        d.line((7,6,16,6),main)
-        if q:
-            d.line((2,2,21,2),edge)
-            d.line((5,10,18,10),main)
-            for j in range(q):
-                x=11+4*j-2*(q-1)
-                d.rectangle((x,4,x+1,5),white)
-                d.line((x,6,x+1,6),edge)
-        else:
-            d.line((7,6,16,6),edge)
+        d.rectangle((4,1,11,4),shade)
+        d.line((1,1,14,1),edge if q else main)
+        d.line((4,1,11,1),main)
+        d.line((4,4,11,4),edge)
+        for j in range(q): d.point((8+3*j-round(1.5*(q-1)),3),white);d.point((7+3*j-round(1.5*(q-1)),3),white) if q==1 else None
         O[f"rw_plinth{q}"]=im
         if q: O[f'fx_stand{q}']=stand_glow(q)
     return O
