@@ -1,7 +1,9 @@
 // The one thing he carries in his belt and can use by pressing a key. Numbers live in data/tools.json; what each does is a function here.
 const TOOL=id=>DATA.tools.tools.find(t=>t.id===id);
 const Tools={
-  own:()=>DATA.tools.tools.filter(t=>!t.cost||Save.data.tools.includes(t.id)),
+  isStarter:t=>t.q===0&&DATA.tools.starters.includes(t.id),
+  starters:()=>DATA.tools.tools.filter(Tools.isStarter),
+  startingId:id=>Tools.starters().some(t=>t.id===id)?id:'bomb',
   give(id){Game.run.tool=id?{id,cd:0}:null;refresh()},
   step(dt){
     const T=Game.run?.tool;if(!T)return;

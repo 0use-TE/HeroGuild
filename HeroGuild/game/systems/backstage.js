@@ -224,7 +224,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const odds=b=>Tools.odds(b,0).map((v,i)=>`<span style="color:${DATA.spirits.qualities[i].color}">${DATA.spirits.qualities[i].name} ${v}%</span>`).join('　');
     const all=this.demos('tools'),qualities=DATA.spirits.qualities;
     const filters=this.tabs('toolQuality',[['','全部 '+all.length],...qualities.map((q,i)=>[i,q.name+' '+all.filter(d=>d.q===i).length])]);
-    return`<h3>第一章 · 主动道具</h3><p>商店　${odds(false)}<br>首领　${Math.round(DATA.stages.bossTool*100)}% 几率掉一件：${odds(true)}</p><h3>分解后，本局只能再分解更高品质的道具</h3>${filters}<div class="cards">${all.filter(d=>this.toolQuality===''||d.q===this.toolQuality).map(d=>{const t=TOOL(d.id);return this.gearCard(d,t.cost?`杂货店买下要 ${t.cost} 功勋`:'一开始就有')}).join('')}</div>`},
+    return`<h3>第一章 · 主动道具</h3><p>商店　${odds(false)}<br>首领　${Math.round(DATA.stages.bossTool*100)}% 几率掉一件：${odds(true)}</p><h3>分解后，本局只能再分解更高品质的道具</h3>${filters}<div class="cards">${all.filter(d=>this.toolQuality===''||d.q===this.toolQuality).map(d=>this.gearCard(d,Tools.isStarter(d)?'杂货店免费选用':'冒险途中获得')).join('')}</div>`},
   // ---- the gates between rooms, drawn by the game's own hand (Gate in run.js), each on a little stage of its own
   GATES:[['stone','英灵门','清场后招募英灵','蓝火，头盔、剑和旗'],['gear','饰品门','清场后三件饰品选一件','紫火，水晶和首饰'],['gold','金币门','清场后得一箱金币','橙火，钱袋和金币'],['boss','首领门','门后就是首领','红火，带角骷髅、尖木桩和头骨'],['shop','商店门','门后是行商的摊子','绿火，红白棚子、药水和招牌']],
   GROUNDS:{field:['黄昏田野','room_slime',20,160],rampart:['夜里城墙','room_rest',250,150],grove:['迷雾森林','room_glade',170,160],plain:['纯色']},
