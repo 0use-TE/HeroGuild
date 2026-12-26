@@ -77,7 +77,7 @@ const Touch={on:false,stick:null,keys:new Set,was:'',icons:[],
     const see=[home,!!t,!!(t&&t.alt&&!t.duplicate),!!(T&&!home),!!P.spirits[1]&&!home].join();if(see!==this.was){this.was=see;for(const n of['attack','s0','s1','s2'])$('t_'+n).hidden=home;$('t_use').hidden=!t;$('t_alt').hidden=!(t&&t.alt&&!t.duplicate);$('t_tool').hidden=!T||home;$('t_swap').hidden=!P.spirits[1]||home}
     // the same button is a door, a word with somebody, the ring of stones or simply a hand
     const kind=!t?this.kind:t.ring?'warp':t.door||t.way?'door':t.n?'talk':t.duplicate?'break':'hand';if(kind!==this.kind){this.kind=kind;$('t_use').children[0].style.backgroundImage=`url(${SRC['tc_'+kind]})`}
-    if(home)return;const ink=(n,k,draw,num)=>{const e=$('t_'+n);if(e.look===k)return;e.look=k;const x=e.firstChild.getContext('2d');x.clearRect(0,0,26,26);draw(x);e.lastChild.textContent=num;e.classList.toggle('wait',!!num)};
-    UI.slots.forEach((o,i)=>ink('s'+i,o.s.icon+o.last+o.num.textContent,x=>x.drawImage(o.x.canvas,0,0),o.num.textContent));
+    if(home)return;const ink=(n,k,draw,num,busy=!!num)=>{const e=$('t_'+n);if(e.look===k)return;e.look=k;const x=e.firstChild.getContext('2d');x.clearRect(0,0,26,26);draw(x);e.lastChild.textContent=num;e.classList.toggle('wait',busy)};
+    UI.slots.forEach((o,i)=>ink('s'+i,o.s.icon+o.last+o.num.textContent,x=>x.drawImage(o.x.canvas,0,0),o.num.textContent,o.last>0));
     if(T){const n=T.cd>0?Math.ceil(T.cd):'';ink('tool',T.id+n,x=>{const im=IMG['tb_'+T.id];x.drawImage(im,13-im.width/2|0,13-im.height/2|0)},n)}
     const O=P.spirits[P.cur^1];if(O){const e=$('t_swap');if(e.who!==O.id){e.who=O.id;e.firstChild.src=portrait(O.id)}const n=P.swapCd>0?String(Math.ceil(P.swapCd)):'';if(e.lastChild.textContent!==n){e.lastChild.textContent=n;e.classList.toggle('wait',!!n)}}}};
