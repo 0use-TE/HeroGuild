@@ -5,7 +5,9 @@ const Feel={
   light(x,y,k='c',t=.16){if(W.zones.some(z=>z.glow===k&&z.t<.09&&Math.abs(z.x-x)<60))return;W.zones.push({t:0,life:t,glow:k,x,y})},
   bones(x,y,n,dir,c=['#f4edea','#d5cac5','#9a8b85']){for(let i=0;i<n&&parts.length<500;i++)parts.push({x:x+rnd(-5,5),y:y-rnd(2,14),vx:dir*rnd(20,170)+rnd(-50,50),vy:rnd(-230,-60),t:rnd(.6,1.1),life:1,c:pick(c),grav:620,size:Math.random()<.4?3:2,floor:W.groundAt(clamp(x+dir*20,1,W.w-1))})},
   // ---- the hero's blows
-  chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;begin(C,'combo');P.act.hit=new Set;P.vy=-70;P.push=null;P.step=0;Sound.fx('leap');return true},
+  chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;begin(C,'combo');P.step=0;
+    if(C.slam){P.act.hit=new Set;P.vy=-70;P.push=null;Sound.fx('leap')}
+    return true},
   /** while he drops, whatever is under the blade is carried down with him */
   hero(){const a=P.act;if(!a||!a.def.slam)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);if(hurtFoe(e,12,{dir:P.dir,by:'combo',cast:a,brk:8})!==false&&!e.d.boss&&e.hp>0)e.vy=300}}},
   slam(p){Relic.slam(p);const S0=p.act.def.slam,S=ST.has('hammer')?{r:S0.r*2,dmg:S0.dmg*(1+.8*ST.count('hammer'))}:S0,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',cast:p.act,brk:8});},
@@ -38,9 +40,9 @@ const Feel={
     return true;
   },
   unshield(e,dir){e.bare=true;e.act=null;e.held=0;e.warn=0;e.stun=1.1;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.12);shake(5);Sound.fx('glass');Sound.fx('parry');this.play('fxb_burst',e.x+e.dir*8,e.y-9,dir,46);this.light(e.x,e.y-9,'c',.3);this.bones(e.x,e.y,16,dir,['#e6bf5c','#414f96','#bccbd3','#e8f1f4']);number(e.x,e.y-28,'!','#ffd860',2);e.kick={vx:dir*150,t:.16}},
-  struck(e,dir,kb,by){if(e.d.dummy)return;const heavy=kb>=150,my=e.d.boss&&by!=='left'?clamp(P.y-10,e.y+e.d.body[1]+6,e.y):e.y+(e.d.body[1]+e.d.body[3])/2,X=e.d.boss?clamp(P.x+dir*20,e.x+e.d.body[0]+6,e.x+e.d.body[2]-6):e.x,big=heavy||e.hp<=0;// one big burst for a blow, however many it hits; the rest get the small star
+  struck(e,dir,kb,by,cast){if(e.d.dummy)return;const heavy=kb>=150,my=e.d.boss&&by!=='left'?clamp(P.y-10,e.y+e.d.body[1]+6,e.y):e.y+(e.d.body[1]+e.d.body[3])/2,X=e.d.boss?clamp(P.x+dir*20,e.x+e.d.body[0]+6,e.x+e.d.body[2]-6):e.x,big=heavy||e.hp<=0;// one big burst for a blow, however many it hits; the rest get the small star
     if(by!=='skill'&&by!==MARK&&!this.still)this.play(big&&!W.zones.some(z=>z.pic==='fxb_burst'&&z.t<.1&&Math.abs(z.x-X)<70)?'fxb_burst':'fxb_star',X,my,dir,big?40:28);this.light(X,my,'c',big?.24:.1);if(e.d.goo)spark(X,my,big?16:7,e.d.goo,big?170:110,.45,320,2);if(e.d.boss){if(heavy){Game.stop=Math.max(Game.stop,.09);shake(3)}return}
-    if(by==='combo'&&!P.on&&P.act&&!P.act.def.slam)P.vy=Math.min(P.vy,-95);                              // striking in the air keeps both of them there
+    if(by==='combo'&&!P.on&&P.act&&!P.act.def.slam&&!P.act.def.freeFall&&!cast?.def?.freeFall)P.vy=Math.min(P.vy,-95);                              // striking in the air keeps both of them there
     if(e.hp<=0){Game.stop=Math.max(Game.stop,W.foes.some(f=>f.hp>0)?.07:.2);this.bones(e.x,e.y,e.d.bony?18:8,dir,e.d.bony?undefined:['#ffffff','#add8ef']);e.vx=dir*rnd(120,190);e.vy=-rnd(130,190);e.on=null;return}
     if(e.d.armor&&!(e.broken>0))return;
     if(heavy){Game.stop=Math.max(Game.stop,.1);shake(4);e.air={vx:dir*rnd(150,215),hit:new Set([e])};e.vy=-rnd(170,215);e.on=null;e.kick=null;e.act=null;e.stun=1.2}
@@ -65,6 +67,11 @@ const Feel={
   lens(){if(CourtShift.active||Mine.active)return;if(!View.active){g.save();g.translate(cam.x,cam.y);g.nudge(cam.fx,cam.fy);Forest.mist(true);g.restore()}const im=IMG['fg_'+W.theme];if(!im)return;const X=(cam.x+cam.fx)*-.25,x=Math.floor(X),y=cam.y,s=Math.max(0,Math.round((W.h-VH-cam.y-cam.fy)*1.25)),w=im.width;g.save();g.nudge(X-x,cam.fy);g.drawImage(im,0,0,w,130,x,y,w,130);if(s)g.drawImage(im,0,100,w,Math.min(s,48),x,y+130,w,Math.min(s,48));if(s<50)g.drawImage(im,0,130,w,50-s,x,y+130+s,w,50-s);g.restore()}};
 /** down + attack in the air: the swordsman's is quick, the soldier's slower and heavier */
 const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,90,70,60],land:2,slam:{dmg:23,r:28},fx:[{at:2,type:'chop'}]}};
+// Shoot on the first frame, keeping the jump's momentum and full gravity.
+CHOPS.archer={
+  name:'落星箭',anim:'archer_down1',frames:[6,7],ms:[110,120],freeFall:true,
+  fx:[{at:0,type:'shot',kind:'arrow',down:90,n:3,spread:28,speed:400,life:.6,pierce:1,dmg:5,kb:30,brk:2,stick:true}]
+};
 FXS.chop=p=>Feel.slam(p);
 // ---- the garrison
 /** turns slowly behind his shield: get past him and he is open; open too while he swings */

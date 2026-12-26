@@ -12,7 +12,12 @@ const W={room:null,w:0,h:0,ground:[],plats:[],foes:[],shots:[],things:[],zones:[
     parts=[];nums=[]},
   groundAt(x){for(const s of this.ground)if(x<s[1])return s[2];return this.ground.at(-1)[2]}};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-const boxOf=(o,b,dir=o.dir)=>dir>0?[o.x+b[0],o.y+b[1],o.x+b[2],o.y+b[3]]:[o.x-b[2],o.y+b[1],o.x-b[0],o.y+b[3]];
+const slimeSliding=e=>e.id==='sking'&&e.st?.n==='dash'&&e.st.f;
+const boxOf=(o,b,dir=o.dir)=>{
+  // The sliding body spreads out to the edge of the wave that hits the hero.
+  if(slimeSliding(o)&&b===o.d.body)b=o.d.dashBody;
+  return dir>0?[o.x+b[0],o.y+b[1],o.x+b[2],o.y+b[3]]:[o.x-b[2],o.y+b[1],o.x-b[0],o.y+b[3]]
+};
 /** move a body {x,y,vx,vy,hw} through the room; sets on ('ground' | platform | null) and wall */
 function moveBody(b,dt,grav=GRAV){b.wall=false;const dx=b.vx*dt;
   if(dx){const nx=clamp(b.x+dx,b.hw,W.w-b.hw);if(nx!==b.x+dx)b.wall=true;if(W.groundAt(nx+sign(dx)*(b.hw-1))<b.y-3)b.wall=true;else b.x=nx}

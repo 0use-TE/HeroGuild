@@ -121,6 +121,7 @@ const BENCH={
     });
   },
   bossTip(id,move,phase){
+    if(id==='sking'&&move==='dash')return '滑冲时有霸体，仍会受伤。打满削韧后，冲完就会倒地。';
     if(move==='turn')return FOE(id).revive?'第一条血耗尽后，王冠令它复生，恢复 '+Math.round(100*FOE(id).revive)+'% 生命。':'生命降到一半时切换战场，进入第二阶段。';
     if(id==='sking'&&move==='call')return phase?'生命低于 28% 时，从四个方向召来史莱姆。':'生命低于 66% 时，在两侧各召来一只史莱姆。';
     if(id==='gking'){
@@ -152,6 +153,9 @@ const BENCH={
     const team=['archer','sw'],foes=[[73],[102],[131]];
     if(part==='swap')return {team:[...team].reverse(),
       foes:[[49],[79],[107]],do:[[.4,'swap']]};
+    if(part==='plunge')return {team,foes:[[-21],[16],[38]],do:[
+      [.35,'jump',.31],[.68,'jump',.28],[.91,'down',.28],[.96,'attack']
+    ]};
     const actions={
       combo:[[.4,'attack',.9]],
       0:[[.5,'skill1']],

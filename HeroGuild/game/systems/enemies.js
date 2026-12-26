@@ -27,7 +27,7 @@ function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=fal
   }
   const top=e.d.dummy?-34:e.d.body[1];
   e.flash=.08;const big=!dot&&(open||shard||crit);if(by===MARK)tally(e,e.x,e.y+top-10,dmg,open?'#ffd850':'#a8dcff',big?2:1,big?'!':'');else number(e.x,e.y+top-4,dmg+(big?'!':''),dot?'#ffa050':shard?'#a8e8ff':crit?'#ff8c70':open?'#ffd850':iron&&!brk?'#9aa8b8':by==='combo'?'#ffffff':'#a8dcff',big?2:1);if(!dot){spark(e.x-dir*3,e.y+e.d.body[1]/2,5,iron&&!brk?['#c8d4e0','#ffffff']:['#ffffff','#ffe8b0'],110,.25);Sound.fx('hit')}
-  if(e.hp>0&&(iron&&brk||e.d.boss&&!open&&(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0]))crack(e);
+  if(e.hp>0&&(iron&&brk||e.d.boss&&!open&&staggerReady(e)&&!slimeSliding(e)))crack(e);
   // A close hit interrupts a shooter even after aim lock or between throws.
   // Projectiles that already left the hand stay in flight.
   const pressured=!dot&&(e.d.brain==='archer'||e.d.brain==='slinger')&&near(e,44);
@@ -50,10 +50,11 @@ function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=fal
     if(flies(e))e.vy=-40
   }
   if(e.hp<=0){if(e.d.rage&&!e.raged)return Crown.fall(e);e.hp=0;e.act=null;e.dead=0;e.vx=0;if(e.burn>0&&ST.has('lava')){Fire.burst(e.x,e.y);Sound.fx('boom');Feel.still=true;for(const f of [...W.foes])if(f!==e&&f.hp>0&&Math.hypot(f.x-e.x,f.y-e.y)<50)hurtFoe(f,14*ST.count('lava'),{kb:120,dir:sign(f.x-e.x),by:'left',fire:true});Feel.still=false}if(ST.has('soul'))Charm.tooth();Game.killed(e)}
-  if(e.d.boss)Heart.boss(e);if(!dot)Feel.struck(e,dir,kb,by)}
+  if(e.d.boss)Heart.boss(e);if(!dot)Feel.struck(e,dir,kb,by,cast)}
 /** armour bursts, or a boss loses his footing: for a moment he does nothing and takes more */
 /** a boss: how much it takes to stagger him, the first time and the next, and how often in one fight */
 const STAGGER={most:2,need:[100,180]};
+const staggerReady=e=>(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0];
 function crack(e){if(e.d.boss)e.cracks=(e.cracks||0)+1;e.broken=e.d.stagger??(e.d.boss?2.6:2.4);e.brokenMax=e.broken;e.guard=0;e.act=null;e.warn=0;e.vx=0;e.stun=e.d.boss?0:1.3;if(e.d.boss)e.st=null;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.13);shake(6);Sound.fx('glass');Sound.fx('parry');const y=e.y+(e.d.body[1])/2;spark(e.x,y,34,['#ffffff','#c8d4e0','#ffd860'],190,.55,320,2);W.zones.push({t:0,life:.25,draw(q){const r=q.t/.25;g.globalAlpha=1-r;dotRing(e.x,y,10+r*46,'#ffd860',40,.8);g.globalAlpha=1}});}
 const near=(e,r)=>!View.off(e,P,10)&&Math.abs(P.x-e.x)<r&&Math.abs(P.y-e.y)<30;
 /** where the slime king comes down in his three slams: at the hero, but never close to where he took off; with a wall at his nose he goes the other way */
@@ -185,6 +186,8 @@ function stepFoes(dt){sweep('foes',e=>{e.anim+=dt;e.flash-=dt;e.cd-=dt;if(e.spec
     if((e.freeze>0||e.web>0)&&!e.d.boss){e.vx=0;if(!flies(e))moveBody(e,dt);return true}const k=e.freeze>0||e.web>0?dt*.5:dt;
     if(e.fall)(e.id==='gking'?CourtShift:Crown).step(e,dt);else if(e.flee){e.vx=sign(e.x-P.x)*95;e.dir=sign(e.vx);if(e.x<14||e.x>W.w-14)return false}else if(e.d.boss){if(e.broken>0){e.vx=0;e.pose=IMG[e.id+'_hurt']?[skin(e)+'_hurt',e.brokenMax-e.broken<.25?1:2]:[e.id+'_jump',6]}else if(e.born>1.1&&!P.dead&&!Studio.still)BRAIN[e.d.brain](e,k);else{e.vx=0;e.pose=[skin(e)+'_idle',(W.t*7|0)%6]}}
     else if(e.air){e.stun-=dt;e.vx=e.air.vx;Feel.fly(e)}else if(e.stun>0){e.stun-=dt;e.vx=0}else if(e.act){e.vx=0;stepAttack(e,k)}else if(Studio.still)e.vx=0;else if(e.demoMove)Studio.rehearse(e);else if(e.born>.45&&!Troop.start(e))BRAIN[e.d.brain](e,k);
+    // A slide protects the motion, not HP. Resolve accumulated stagger as soon as it ends.
+    if(e.id==='sking'&&e.hp>0&&staggerReady(e)&&!slimeSliding(e))crack(e);
     const v=e.vx;if(e.kick){e.vx+=e.kick.vx;if((e.kick.t-=dt)<=0)e.kick=null}
     if(flies(e)){e.x=clamp(e.x+e.vx*dt,8,W.w-8);e.y=clamp(e.y+e.vy*dt,24,W.groundAt(e.x));if(e.stun>0||e.act&&!e.act.dive)e.vy*=.94}else moveBody(e,dt);
     if(e.freezeOnLanding&&e.on){

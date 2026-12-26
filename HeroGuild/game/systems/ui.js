@@ -61,8 +61,8 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
     const header=`<div class="card q${K.q}"><img src="${portrait(s.id)}" alt=""><div><h4 style="color:${q.color}">${K.name}</h4><p>${art('ui_gem'+K.q)} ${q.name}　${duplicate?'已拥有':'英灵雕像'}</p></div></div>`;
     if(duplicate)return header;
     const skills=equippedSkills(s).map(k=>`<div class="sl">${art('sk_'+k.icon)}<b>${k.name}</b><small class="dim">${k.cd} 秒</small></div>`).join('');
-    const action=P.spirits.length>1?'会换下'+SP(P.spirit().id).name:'加入队伍，可切换出战';
-    return header+`<p>${K.style}</p>${skills}<p class="sw">上场　${K.swap.name}</p><p class="dim">${action}</p>${price?cost('gold',price,Game.run.gold):''}`
+    const replace=P.spirits.length>1?`<p class="dim">会换下${SP(P.spirit().id).name}</p>`:'';
+    return header+`<p>${K.style}</p>${skills}${replace}${price?cost('gold',price,Game.run.gold):''}`
   },
   toolCard(D,c){const T=Game.run.tool;return`<div class="card">${art('tb_'+D.id)}<div><h4 style="color:${Relic.q(D).color}">${D.name}</h4><p>${gem(D)} ${Relic.q(D).name}</p><p class="lit">带着：${D.keep}</p><p>使用：${D.desc}</p></div></div><p class="dim">${Touch.on?'点右下角的图标':'按 '+Bind.of('tool')} 使用，冷却 ${D.cd} 秒${T?`。会换下${TOOL(T.id).name}`:''}</p>${c?cost('gold',c,Game.run.gold):Tools.canSalvage(D)?'':`<p class="dim">${Tools.salvageHint()}</p>`}`},
   gearCard(it,c){return`<div class="card">${itemArt(it)}<div><h4 style="color:${Relic.q(it).color}">${it.name}</h4><p>${gem(it)} ${Relic.q(it).name}</p><p>${it.desc}</p></div></div>${c?cost('gold',c,Game.run.gold):'<p class="dim">只能从中选一件</p>'}`},
