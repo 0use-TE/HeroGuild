@@ -39,7 +39,7 @@ function devToolDetails(t,plain=false){
   return `${use}<span style="color:#ffd878">${stats||''}</span><br>携带效果　${t.keep}<br><span style="color:#ff9ca7">${salvage}</span>`
 }
 const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
-  PAGES:{fight:'打一场',tune:'角色调参',items:'饰品',heroes:'英灵',foes:'敌人',tools:'道具',films:'过场'},
+  PAGES:{fight:'打一场',tune:'角色调参',items:'饰品',heroes:'英灵',foes:'敌人',tools:'道具',gates:'门',films:'过场'},
   /** the page the address asks for: #dev/foes. The older addresses still lead somewhere: #items to the trinkets, #studio and #test to the fight */
   asked(){const k=location.hash==='#items'?'items':location.hash.split('/')[1];return this.PAGES[k]?k:'fight'},
   route(){
@@ -224,6 +224,27 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const all=this.demos('tools'),qualities=DATA.spirits.qualities;
     const filters=this.tabs('toolQuality',[['','全部 '+all.length],...qualities.map((q,i)=>[i,q.name+' '+all.filter(d=>d.q===i).length])]);
     return`<h3>第一章 · 主动道具</h3><p>商店　${odds(false)}<br>首领　${odds(true)}</p><h3>分解后，本局只能再分解更高品质的道具</h3>${filters}<div class="cards">${all.filter(d=>this.toolQuality===''||d.q===this.toolQuality).map(d=>{const t=TOOL(d.id);return this.gearCard(d,t.cost?`杂货店买下要 ${t.cost} 功勋`:'一开始就有')}).join('')}</div>`},
+  // ---- the gates between rooms, drawn by the game's own hand (Gate in run.js), each on a little stage of its own
+  GATES:[['stone','英灵门','清场后招募英灵','蓝火，头盔、剑和旗'],['gear','饰品门','清场后三件饰品选一件','紫火，水晶和首饰'],['gold','金币门','清场后得一箱金币','橙火，钱袋和金币'],['boss','首领门','门后就是首领','骷髅和红旗'],['shop','商店门','门后是行商的摊子','红白棚子']],
+  GROUNDS:{field:['黄昏田野','room_slime',20,160],rampart:['夜里城墙','room_rest',250,150],grove:['迷雾森林','room_glade',170,160],plain:['纯色']},
+  gateView:{act:'loop',rate:1,ground:'field',zoom:2,W:136,H:112,LOOP:6.5,at:{},dust:{}},
+  gates(){const V=this.gateView,row=(h,k,L)=>`<div class="line"><h4>${h}</h4><div>${L.map(([v,n])=>this.b(n,V[k]===v,()=>{V[k]=v;if(k==='act')V.at={}})).join('')}</div></div>`;
+    requestAnimationFrame(()=>this.gateLoop());
+    return row('动画','act',[['loop','循环播放'],['shut','关着'],['open','开着']])+row('速度','rate',[[1,'正常'],[.5,'一半'],[.25,'四分之一']])+row('背景','ground',Object.entries(this.GROUNDS).map(([k,v])=>[k,v[0]]))+row('大小','zoom',[[2,'两倍'],[3,'三倍']])
+      +`<div class="line"><h4></h4><div>${this.b('全部重播',false,()=>{V.act='loop';V.at={}},'go')}</div></div>
+      <div class="gates" style="--z:${V.zoom}">${this.GATES.map(([k,n,what,look])=>this.b(`<canvas data-gate="${k}" width="${V.W}" height="${V.H}"></canvas><b>${n}</b><span>${what}</span><small>${look}</small>`,false,()=>{V.act='loop';V.at[k]=0},'card gateCard','点一下重播')).join('')}</div>`},
+  /** runs only while the page is up; a redraw of the page starts a new one and the old one stops */
+  gateLoop(){const id=this.gateRun=(this.gateRun||0)+1,V=this.gateView;let was=performance.now();
+    const turn=now=>{if(id!==this.gateRun||!this.on||this.page!=='gates')return;const dt=Math.min(.1,(now-was)/1000)*V.rate;was=now;this.gatePaint(dt);requestAnimationFrame(turn)};turn(was)},
+  gatePaint(dt){const V=this.gateView,[,room,sx,floor]=this.GROUNDS[V.ground],y=94,keep=g;V.now=(V.now||0)+dt;
+    for(const c of $('dev').querySelectorAll('[data-gate]')){const k=c.dataset.gate,x=c.getContext('2d'),D=V.dust[k]=V.dust[k]||[];let t=V.at[k]=(V.at[k]||0)+dt;
+      if(V.act==='shut')t=.7;else if(V.act==='open')t=2;else{if(t>V.LOOP)t=V.at[k]=0;t-=.3}
+      x.imageSmoothingEnabled=false;x.globalAlpha=1;x.fillStyle='#423f60';x.fillRect(0,0,V.W,V.H);
+      if(room){for(let i=0;i<3;i++)x.drawImage(IMG[`bg_${V.ground}_${i}`],40,150-y,V.W,V.H,0,0,V.W,V.H);x.drawImage(IMG[room],sx,floor-y,V.W,V.H,0,0,V.W,V.H)}
+      else{x.fillStyle='#2a2740';x.fillRect(0,y,V.W,V.H-y)}
+      if(t<0)continue;
+      try{g=x;Gate.draw(k,V.W/2,y,t,V.now,(a,b)=>D.push({x:a,y:b-rnd(0,4),vx:rnd(-14,14),vy:rnd(-30,-8),l:.4}))}finally{g=keep}
+      x.globalAlpha=1;for(const p of D){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;x.fillStyle='#c8b0a0';x.fillRect(Math.round(p.x),Math.round(p.y),2,2)}V.dust[k]=D.filter(p=>p.l>0)}},
   films(){const film=(n,desc,fn)=>this.b(`<div><b>${n}</b><p>${desc}</p><small><u>点击播放</u></small></div>`,false,()=>{this.close();UI.fit();fn()},'card');
     const chapters=Studio.chapters;
     const endings=chapters.map(({id,name},k)=>FILM.ends[id]?film(
