@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>首领出场试听 | HeroGuild</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top,#31212b,#100f16 72%);color:#f7e9cf;display:grid;place-items:center;font:16px system-ui,sans-serif}
+main{width:min(1120px,96vw,calc((100dvh - 202px)*16/9))}
+.tracks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.tracks button{padding:8px 0;font-size:clamp(12px,2.8vw,16px)}
+header,footer,nav{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;padding:12px 0}
+h1{margin:0;font-size:24px;letter-spacing:3px}
+small{color:#c9b8aa;font-size:14px;letter-spacing:1px}
+section{position:relative;aspect-ratio:16/9;box-shadow:0 0 0 2px #79523d,0 12px 36px #0007;background:#0b0912}
+iframe{border:0;width:100%;height:100%;display:block;pointer-events:none;visibility:hidden}
+section span{position:absolute;inset:0;display:grid;place-items:center}
+section span:empty{display:none}
+button{font:inherit;font-weight:bold;background:#292431;border:1px solid #544457;color:#e1d3c4;padding:10px 16px;cursor:pointer;border-radius:3px}
+button:hover,button[aria-pressed=true]{border-color:#e2ad62;color:#ffda93;background:#422d28}
+button:disabled{opacity:.55;cursor:wait}
+#play{background:#ffcb78;color:#291612;border-color:#ffdf95;min-width:130px}
+#play:hover{background:#ffdf95}
+label{margin-left:auto;color:#d9c7b6;white-space:nowrap}
+input{accent-color:#e7ad61}
+progress{width:100%;height:4px;display:block;accent-color:#f2ad58;border:0}
+progress::-webkit-progress-bar{background:#33242c}
+progress::-webkit-progress-value{background:#f2ad58}
+@media(max-width:760px),(max-height:480px){
+main{width:min(96vw,calc((100dvh - 112px)*16/9))}
+footer{flex-wrap:wrap;gap:6px;padding:6px 0}nav{gap:4px}button{font-size:14px;padding:8px 6px}#play{min-width:90px}label{font-size:13px}
+}
+@media(max-height:480px){header{display:none}}
+@media(max-width:520px) and (orientation:portrait){main{width:96vw}nav{width:100%;margin:8px 0}nav button{flex:1}label{margin:0}small{font-size:12px}}
+</style>
+<main>
+ <header><h1>首领出场试听</h1><small id="duration">4.0 秒</small></header>
+ <div class="tracks" role="group" aria-label="选择出场音乐">
+  <button data-song="Onslaught" data-take="Strings" aria-pressed="false">01 突袭</button>
+  <button data-song="Hunt" aria-pressed="false">02 狼猎</button>
+  <button data-song="Charge" aria-pressed="true">03 破阵</button>
+  <button data-song="Frenzy" aria-pressed="false">04 狂袭</button>
+ </div>
+ <section><iframe title="首领出场动画" tabindex="-1" inert></iframe><span role="status">正在载入战场…</span></section>
+ <progress max="1" value="0" aria-label="播放进度"></progress>
+ <footer>
+  <nav aria-label="选择首领">
+   <button data-id="wking" aria-pressed="false">狼人头领</button>
+   <button data-id="gking" aria-pressed="false">哥布林大王</button>
+   <button data-id="sking" aria-pressed="true">史莱姆王</button>
+  </nav>
+  <label><input type="checkbox" checked> 出场音效</label>
+  <button id="play" disabled>▶ 播放出场</button>
+ </footer>
+</main>
+<script>
+// Run only in the preview's same-origin dev frame. Keep the normal game untouched.
+function installPreview(){
+  Studio.folded=true;
+  Sound.song=null;
+  Sound.play=()=>{};
+  const fx=Sound.fx.bind(Sound);
+  let effects=false;
+  Sound.fx=name=>{if(effects)fx(name)};
+  // Preserve the impact and name reveal, stretch only the final pose.
+  const advance=Entry.step.bind(Entry);
+  let poseRate=1;
+  Entry.step=dt=>advance(Entry.posed?dt*poseRate:dt);
+  Entry.end=()=>{Studio.speed=0};
+  window.preview={
+    async unlock(){
+      Sound.start();
+      await ac.resume();
+      await Sound.load('sfx');
+      Sound.sv=.22;
+    },
+    show(id,poster,sfx,duration){
+      if(Entry.on)Entry.off();
+      if(!poster)freshBus();
+      effects=!poster&&sfx;
+      Studio.speed=poster?0:1;
+      Studio.play({k:'entry',id,page:'films',title:FOE(id).name+'出场'});
+      $('rail').hidden=true;
+      if(!Entry.on)throw Error('entry');
+      poseRate=poster?1:1.8/(duration-Entry.way.hit-.5-.08);
+      if(poster){
+        for(let i=0;i<100;i++)step();
+        cam.shake=0;
+        draw();
+      }
+    },
+    finish(){Studio.speed=0;Entry.off()},
+    set effects(value){effects=value;if(!value)freshBus()}
+  };
+}
+const frame=document.querySelector('iframe'),statusText=document.querySelector('[role=status]'),
+      play=document.querySelector('#play'),bar=document.querySelector('progress'),
+      bosses=[...document.querySelectorAll('nav button')],fx=document.querySelector('input');
+let preview,track,source,raf,id='sking',busy=false,started;
+const songs=[...document.querySelectorAll('[data-song]')];
+const buffers=new Map();
+function selectSong(button){
+  for(const b of songs)b.setAttribute('aria-pressed',String(b===button));
+  track=buffers.get(button);
+  document.querySelector('#duration').textContent=track.duration.toFixed(1)+' 秒';
+}
+const ctx=new AudioContext();
+function fail(error){
+  console.error(error);
+  statusText.textContent='载入失败，请刷新页面重试';
+}
+const ready=new Promise((resolve,reject)=>{
+  frame.onload=()=>{
+    const doc=frame.contentDocument;
+    const check=()=>{
+      try{
+        if(!doc.getElementById('load'))throw Error('game.html');
+        if(!doc.getElementById('load').hidden)return setTimeout(check,80);
+        const script=doc.createElement('script');
+        script.textContent='('+installPreview.toString()+')()';
+        doc.body.append(script);
+        resolve(frame.contentWindow.preview);
+      }catch(e){reject(e)}
+    };
+    check();
+  };
+  frame.src='index.html#dev/films';
+});
+for(const b of [...songs,...bosses])b.disabled=true;
+Promise.all([ready,...songs.map(async b=>{
+  const response=await fetch('music/entrance/Boss-'+b.dataset.song+'-'+(b.dataset.take||'Clean')+'.mp3');
+  if(!response.ok)throw Error(response.status);
+  buffers.set(b,await ctx.decodeAudioData(await response.arrayBuffer()));
+})])
+.then(([api])=>{
+  preview=api;
+  selectSong(document.querySelector('[data-song="Charge"]'));
+  preview.show(id,true,false);
+  frame.style.visibility='visible';
+  statusText.textContent='';
+  play.disabled=false;
+  for(const b of [...songs,...bosses])b.disabled=false;
+}).catch(fail);
+function tick(){
+  bar.value=Math.min(1,(ctx.currentTime-started)/source.buffer.duration);
+  if(bar.value<1)raf=requestAnimationFrame(tick);
+}
+async function run(){
+  if(!track||busy)return;
+  busy=true;
+  try{
+    await Promise.all([ctx.resume(),preview.unlock()]);
+    cancelAnimationFrame(raf);
+    if(source){source.onended=null;source.stop()}
+    preview.show(id,false,fx.checked,track.duration);
+    source=ctx.createBufferSource();
+    source.buffer=track;
+    // Match the four takes for comparison while leaving headroom for impacts.
+    const level=ctx.createGain();
+    const gainDb={Onslaught:0,Hunt:9,Charge:2,Frenzy:2};
+    level.gain.value=10**(gainDb[songs.find(b=>buffers.get(b)===track).dataset.song]/20);
+    source.connect(level).connect(ctx.destination);
+    source.onended=()=>{cancelAnimationFrame(raf);bar.value=1;preview.finish()};
+    started=ctx.currentTime;
+    source.start(started);
+    play.textContent='↻ 重新播放';
+    tick();
+  }catch(e){fail(e)}finally{busy=false}
+}
+play.onclick=run;
+for(const b of songs)b.onclick=()=>{selectSong(b);run()};
+for(const b of bosses)b.onclick=()=>{
+  if(b.dataset.id==='sking'&&id!=='sking')selectSong(document.querySelector('[data-song="Charge"]'));
+  id=b.dataset.id;
+  for(const other of bosses)other.setAttribute('aria-pressed',String(b===other));
+  run();
+};
+fx.onchange=()=>{if(preview)preview.effects=fx.checked};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&source)ctx.suspend();
+  else if(source)ctx.resume();
+});
+</script>
+</html>

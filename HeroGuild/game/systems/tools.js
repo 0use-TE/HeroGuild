@@ -40,8 +40,7 @@ const Tools={
     Game.run.toolHp+=amount;
     refresh(); // Also raises current HP by exactly the increase, without healing multipliers.
     Sound.fx('glass');spark(x,y-14,22,['#ff91a8','#fff6ec','#ec456b'],100,.5,-60);
-    number(P.x,P.y-26,'+'+amount,'#80e890');
-    UI.toast('本局生命上限 +'+amount);return true
+    return true
   },
   put(id,x,price=0,item={id,cd:0}){
     const y=W.groundAt(x),D=TOOL(id),color=Relic.q(D).color;
@@ -64,7 +63,6 @@ const Tools={
         if(item.worn)P.hp=Math.min(P.hp,hp);
         if(old){old.worn=true;Tools.put(old.id,x,0,old)}
         Sound.fx('pick');spark(x,y-12,14,[color,'#ffffff'],90);
-        UI.toast('拿到道具：'+D.name+(Touch.on?'':'，按 '+Bind.of('tool')+' 使用'))
       },
       get alt(){return !price&&Tools.canSalvage(D)?this.split:null},
       split(){

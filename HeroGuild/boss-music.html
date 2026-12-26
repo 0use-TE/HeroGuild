@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勇者协会 · 首领出场音乐 · 4 秒</title>
+<link rel="icon" href="favicon.ico">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#13111c;color:#f8eedc;font:16px/1.55 system-ui,sans-serif}
+main{max-width:790px;margin:auto;padding:24px 16px 60px}
+header,.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{color:#efc989;letter-spacing:2px;font-weight:700}
+header img{image-rendering:pixelated}
+section{margin:20px 0;padding:clamp(16px,4vw,28px);background:#252036;border:1px solid #534367;border-radius:12px}
+h1,h2{margin:0;font-size:23px}
+p,small,a{color:#cfc3db;font-size:14px}p{margin:6px 0 18px}
+button{cursor:pointer;color:inherit;font:inherit;background:#342b47;border:1px solid #594d70;border-radius:6px;padding:8px 14px}
+button:hover,button:focus-visible{border-color:#ffd797}
+button[aria-pressed=true]{background:#ffd48b;border-color:#ffd48b;color:#211926;font-weight:700}
+
+.group{border-top:1px solid #443955;padding:10px 0;gap:7px}
+.group b{width:145px;font-size:15px}
+.group button{font-size:14px;padding:5px 10px}
+#status{color:#f7ce89}
+@media(max-width:530px){.group b{width:100%}button{font-size:14px;padding:8px 10px}}
+</style>
+<main>
+ <header><img src="favicon.ico" width="32" alt="">勇者协会 · 音乐试听</header>
+ <section>
+  <h1>首领出场 · 4 秒短曲</h1>
+  <p>点击试听，再点停止。</p>
+  <a href="bloodstorm.html">配合首领出场动画试听 ↗</a>
+  <div id="list" style="margin-top:20px"></div>
+ </section>
+ <small role="status" id="status"></small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const tracks=[
+ ['Onslaught · 突袭','弦乐','Boss-Onslaught-Strings.mp3'],
+ ['Hunt · 狼猎','纯净版','Boss-Hunt-Clean.mp3'],
+ ['Charge · 破阵','纯净版','Boss-Charge-Clean.mp3'],
+ ['Frenzy · 狂袭','纯净版','Boss-Frenzy-Clean.mp3']
+];
+const intro=new Audio();
+let active;
+function stopIntro(){
+ intro.pause();
+ active?.setAttribute('aria-pressed','false');
+ active=null;
+}
+intro.onended=stopIntro;
+for(const [name,version,file] of tracks){
+ const group=document.createElement('div');
+ group.className='group';
+ group.appendChild(document.createElement('b')).textContent=name;
+ const button=document.createElement('button');
+ button.textContent='试听 · '+version;button.title=file;button.setAttribute('aria-pressed','false');
+ button.onclick=async()=>{
+  $('status').textContent='';
+  const same=active===button;
+  stopIntro();if(same)return;
+  active=button;button.setAttribute('aria-pressed','true');
+  intro.src='music/entrance/'+file;
+  try{await intro.play()}catch(e){if(active===button){stopIntro();$('status').textContent='无法播放 '+file}}
+ };
+ group.append(button);
+ $('list').append(group);
+}
+</script>
+</html>

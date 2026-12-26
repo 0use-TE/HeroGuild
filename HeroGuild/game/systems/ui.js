@@ -64,7 +64,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
     const replace=P.spirits.length>1?`<p class="dim">会换下${SP(P.spirit().id).name}</p>`:'';
     return header+`<p>${K.style}</p>${skills}${replace}${price?cost('gold',price,Game.run.gold):''}`
   },
-  toolCard(D,c){const T=Game.run.tool;return`<div class="card">${art('tb_'+D.id)}<div><h4 style="color:${Relic.q(D).color}">${D.name}</h4><p>${gem(D)} ${Relic.q(D).name}</p><p class="lit">带着：${D.keep}</p><p>使用：${D.desc}</p></div></div><p class="dim">${Touch.on?'点右下角的图标':'按 '+Bind.of('tool')} 使用，冷却 ${D.cd} 秒${T?`。会换下${TOOL(T.id).name}`:''}</p>${c?cost('gold',c,Game.run.gold):Tools.canSalvage(D)?'':`<p class="dim">${Tools.salvageHint()}</p>`}`},
+  toolCard(D,c){const T=Game.run.tool;return`<div class="card">${art('tb_'+D.id)}<div><h4 style="color:${Relic.q(D).color}">${D.name}</h4><p>${gem(D)} ${Relic.q(D).name}</p><p class="lit">带着：${D.keep}</p><p>使用：${D.desc}</p></div></div><p class="dim">冷却 ${D.cd} 秒${T?`。会换下${TOOL(T.id).name}`:''}</p>${c?cost('gold',c,Game.run.gold):Tools.canSalvage(D)?'':`<p class="dim">${Tools.salvageHint()}</p>`}`},
   gearCard(it,c){return`<div class="card">${itemArt(it)}<div><h4 style="color:${Relic.q(it).color}">${it.name}</h4><p>${gem(it)} ${Relic.q(it).name}</p><p>${it.desc}</p></div></div>${c?cost('gold',c,Game.run.gold):'<p class="dim">只能从中选一件</p>'}`},
   toast(s){const e=$('toast');e.textContent=s;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')},no(s){Sound.fx('no');this.toast(s)},
   banner(a,b,boss){const e=$('banner');e.innerHTML=`<b>${esc(a)}</b><p>${esc(b)}</p>`;e.className='';void e.offsetWidth;e.className='on'+(boss?' boss':'')},
@@ -115,7 +115,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
     const list=Tools.starters(),draw=foc=>{
       const cur=Game.run.tool?.id;
       this.open('guild tight',`<h2>杂货店</h2><i class="rule"></i><p class="sub">出门前免费挑一件普通道具，路上找到更好的可以换。</p>${list.map(t=>`<button type="button" class="up ware" id="o_${t.id}">${art('tb_'+t.id)}<b style="color:${Relic.q(t).color}">${t.name}<br><small>${Relic.q(t).name}</small></b><span>带着：${t.keep}<br>使用：${t.desc}</span><strong>${t.id===cur?'带着':'带上'}</strong></button>`).join('')}<div class="row"><button id="back" type="button">离开</button></div>`);
-      for(const t of list)this.on('o_'+t.id,()=>{Save.data.tool=t.id;Save.write();Tools.give(t.id);this.toast('带上：'+t.name);draw('o_'+t.id)});
+      for(const t of list)this.on('o_'+t.id,()=>{Save.data.tool=t.id;Save.write();Tools.give(t.id);draw('o_'+t.id)});
       this.on('back',()=>this.close());if(foc)$(foc).focus()
     };draw()
   },

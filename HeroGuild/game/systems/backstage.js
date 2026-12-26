@@ -38,8 +38,76 @@ function devToolDetails(t,plain=false){
   if(plain)return [Relic.q(t).name+'　'+t.name+'　冷却 '+t.cd+' 秒',(use+stats).replaceAll('<br>','\n'),'携带效果　'+t.keep,salvage].join('\n');
   return `${use}<span style="color:#ffd878">${stats||''}</span><br>携带效果　${t.keep}<br><span style="color:#ff9ca7">${salvage}</span>`
 }
+// The audition output bypasses the muted game master. Only the current request may start a source.
+const DevAudio={
+  volume:.5,job:null,
+  music:{title:'标题',film:'开场动画',town:'城镇',tavern:'酒馆',field:'野外 · 主旋律',field2:'野外 · 加强层',boss:'Boss 战 · 主旋律',boss2:'Boss 战 · 加强层'},
+  effects:{swing:'挥击',slash:'斩击',hit:'命中',parry:'格挡',dash:'冲刺',jump:'跳跃',land:'落地',hurt:'受伤',die:'阵亡',win:'胜利',clear:'清场',rise:'升起',big:'重击',boom:'爆炸',door:'开门',roar:'咆哮',goblin:'哥布林',leap:'飞跃',splat:'溅射',bow:'射箭',swap:'切换英灵',shine:'闪光',soul:'灵魂',charge:'蓄力',whoosh:'破空',fly:'飞行',rumble:'震动',crack:'断裂',glass:'碎裂',puff:'烟雾',anvil:'锻造',coin:'金币',pick:'拾取',badge:'勋章',stamp:'盖章',blip:'确认',move:'选择',no:'拒绝',title:'标题',warDrum:'战鼓'},
+  enter(on){
+    if(!on&&!Sound.preview)return;
+    this.stop();Sound.preview=on;Sound.mute(Save.data.muted);
+    if(on){Sound.play(null,0);freshBus()}else Sound.play('calm')
+  },
+  html(){
+    const button=(type,id,name,info)=>`<button type="button" data-listen="${type}" data-id="${id}" title="${id}" aria-pressed="false"><span>${name}</span><small>${info}</small></button>`;
+    const section=(label,buttons)=>`<h3>${label} · ${buttons.length}</h3><div class="tracks">${buttons.join('')}</div>`;
+    const music=Object.keys(AUDIO.at).filter(k=>k!=='sfx').map(k=>{
+      const [a,z]=AUDIO.at[k],s=Math.round(z-a);
+      return button('music',k,this.music[k]||k,Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))
+    });
+    const entrances=[
+      ['Onslaught-Strings','突袭 · 弦乐'],['Hunt-Clean','狼猎 · 纯净版'],
+      ['Charge-Clean','破阵 · 纯净版'],['Frenzy-Clean','狂袭 · 纯净版']
+    ].map(([id,name])=>button('intro','Boss-'+id+'.mp3',name,'4 秒'));
+    const fx=[...Object.keys(AUDIO.at.sfx),'warDrum'].map(k=>button('fx',k,this.effects[k]||k,k));
+    return `<div class="tabs_ player"><strong>音乐音效</strong><span id="listen_status" role="status">选择试听</span>
+      <label>音量 <input type="range" min="0" max="100" value="${Math.round(this.volume*100)}"></label>
+      <button type="button" id="listen_stop" class="go" disabled>停止</button></div>`+
+      section('游戏配乐',music)+section('Boss 出场',entrances)+section('音效',fx)
+  },
+  bind(e){
+    $('listen_stop').onclick=()=>this.stop();
+    e.querySelector('input').oninput=ev=>{
+      this.volume=ev.target.value/100;
+      if(this.job?.out)this.job.out.gain.setTargetAtTime(this.volume,ac.currentTime,.01)
+    };
+    for(const b of e.querySelectorAll('[data-listen]'))b.onclick=()=>this.listen(b)
+  },
+  stop(message='选择试听'){
+    const j=this.job;if(!j)return;
+    this.job=null;j.abort.abort();
+    if(j.src){j.src.onended=null;j.src.stop()}
+    j.out?.disconnect();j.button.classList.remove('on');j.button.setAttribute('aria-pressed','false');
+    $('listen_status').textContent=message;$('listen_stop').disabled=true
+  },
+  async listen(button){
+    const again=this.job?.button===button;this.stop();if(again)return;
+    const {listen:type,id}=button.dataset,j=this.job={button,abort:new AbortController()};
+    button.classList.add('on');button.setAttribute('aria-pressed','true');
+    $('listen_stop').disabled=false;$('listen_status').textContent='加载中…';
+    try{
+      Sound.start();if(ac.state==='suspended')await ac.resume();
+      if(this.job!==j)return;
+      let buffer;
+      if(type==='intro'){
+        const r=await fetch('music/entrance/'+id,{signal:j.abort.signal});
+        if(!r.ok)throw Error(r.status);
+        buffer=await ac.decodeAudioData(await r.arrayBuffer())
+      }else buffer=await Sound.load(type==='fx'?'sfx':id);
+      if(this.job!==j)return;
+      const out=j.out=ac.createGain();out.gain.value=this.volume;out.connect(ac.destination);
+      if(type==='fx')j.src=FX[id](ac.currentTime,1,out);
+      else{
+        const [a,z]=type==='music'?AUDIO.at[id]:[0,buffer.duration];
+        const s=j.src=ac.createBufferSource();s.buffer=buffer;s.connect(out);s.start(0,a,z-a)
+      }
+      j.src.onended=()=>{if(this.job===j)this.stop()};
+      $('listen_status').textContent='正在试听 · '+button.firstElementChild.textContent
+    }catch(err){if(this.job===j){console.warn('Preview',id,err);this.stop('试听失败，请重试')}}
+  }
+};
 const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
-  PAGES:{fight:'打一场',tune:'角色调参',items:'饰品',heroes:'英灵',foes:'敌人',tools:'道具',fortune:'占卜',gates:'门',films:'过场'},
+  PAGES:{fight:'打一场',tune:'角色调参',audio:'音乐音效',items:'饰品',heroes:'英灵',foes:'敌人',tools:'道具',fortune:'占卜',gates:'门',films:'过场'},
   /** the page the address asks for: #dev/foes. The older addresses still lead somewhere: #items to the trinkets, #studio and #test to the fight */
   asked(){const k=location.hash==='#items'?'items':location.hash.split('/')[1];return this.PAGES[k]?k:'fight'},
   route(){
@@ -68,11 +136,13 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     }
   },
   /** over everything; the game stands still under it (main.js) */
-  open(page=this.page){if(Entry.on)Entry.off();UI.close();Input.clear();this.on=true;this.note='';this.page=page;Studio.over=0;Studio.plan=null;$('studio').hidden=$('rail').hidden=true;$('dev').hidden=false;Sound.play('calm');this.go(page)},
-  close(){if(!this.on)return;this.tops[this.page]=$('dev_main')?.scrollTop||0;this.on=false;Input.clear();$('dev').hidden=true},
-  go(page){if(page==='tune'){this.page='fight';Tuning.open();return}if($('dev_main'))this.tops[this.page]=$('dev_main').scrollTop;this.page=page;history.replaceState(null,'','#dev'+(page==='fight'?'':'/'+page));this.draw();$('dev_main').scrollTop=this.tops[page]||0;$('dev_go')?.focus({preventScroll:true})},
+  open(page=this.page){if(Entry.on)Entry.off();UI.close();Input.clear();this.on=true;this.note='';this.page=page;Studio.over=0;Studio.plan=null;$('studio').hidden=$('rail').hidden=true;$('dev').hidden=false;if(page!=='audio')Sound.play('calm');this.go(page)},
+  close(){if(!this.on)return;DevAudio.enter(false);this.tops[this.page]=$('dev_main')?.scrollTop||0;this.on=false;Input.clear();$('dev').hidden=true},
+  audio(){return DevAudio.html()},
+  go(page){DevAudio.enter(page==='audio');if(page==='tune'){this.page='fight';Tuning.open();return}if($('dev_main'))this.tops[this.page]=$('dev_main').scrollTop;this.page=page;history.replaceState(null,'','#dev'+(page==='fight'?'':'/'+page));this.draw();$('dev_main').scrollTop=this.tops[page]||0;$('dev_go')?.focus({preventScroll:true})},
   draw(){const acts=this.acts=[],P_=this.PAGES,nav=(k,c='')=>`<button type="button" data-p="${k}" class="${c}${k===this.page?' on':''}">${P_[k]}</button>`,old=$('dev_main'),f=document.activeElement?.dataset?.n,at=old?old.scrollTop:0,html=this[this.page]();
-    $('dev').innerHTML=`<nav><h2>后台</h2>${nav('fight')}${nav('tune')}<p>图鉴</p>${Object.keys(P_).slice(2).map(k=>nav(k,'sub')).join('')}</nav><div id="dev_main" class="${this.page}">${html}</div>`;const e=$('dev_main');e.scrollTop=at;
+    $('dev').innerHTML=`<nav><h2>后台</h2>${nav('fight')}${nav('tune')}${nav('audio')}<p>图鉴</p>${Object.keys(P_).slice(3).map(k=>nav(k,'sub')).join('')}</nav><div id="dev_main" class="${this.page}">${html}</div>`;const e=$('dev_main');e.scrollTop=at;
+    if(this.page==='audio')DevAudio.bind(e);
     for(const x of $('dev').querySelectorAll('[data-p]'))x.onclick=()=>{Sound.start();this.heroId=null;this.go(x.dataset.p)};
     for(const x of e.querySelectorAll('[data-n]'))x.onclick=ev=>{
       const selection=getSelection();
