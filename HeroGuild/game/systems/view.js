@@ -45,7 +45,7 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
   people(){const G=W.ground[0][2],Z=(z,fn)=>z.full?fn():this.at(z.dz??32,z.ox??P.x,fn),L=[];for(const z of W.zones)if(z.floor)Z(z,()=>z.draw(z));
     for(const f of W.foes)if(!(f.hp<=0&&f.dead>.6)&&!f.gone){const u=clamp((G-f.y)/140,0,.6);this.at(f.dz,f.x,()=>this.disc(f.x,G+1,(f.d.boss?30:9)*(1-u),(f.d.boss?8:3)*(1-u),'#140e20',.42))}this.at(P.dz,P.x,()=>this.disc(P.x,G+1,9-clamp((G-P.y)/22,0,4),3,'#140e20',.45));
     for(const z of W.zones)if(z.draw&&z.back&&!z.floor)Z(z,()=>z.draw(z));
-    if(Pit.boss)Pit.layers(Pit.boss,L);
+    if(Pit.boss)Pit.layers(Pit.boss,L);if(Tomb.active)Tomb.layers(L);
     for(const f of W.foes)if(!f.gone)L.push([f.dz,f.x,()=>drawFoe(f)]);L.push([P.dz+.1,P.x,drawHero]);for(const s of W.shots)L.push([s.dz??32,s.x,()=>drawShot(s)]);L.sort((a,b)=>a[0]-b[0]).forEach(o=>this.at(...o));
     for(const z of W.zones)if(z.draw&&!z.back&&!z.floor)Z(z,()=>z.draw(z))},
   fx(){for(const p of parts){g.fillStyle=p.c;g.fillRect(Math.round(p.x+this.dx(p.x,p.dz??32)),Math.round(p.y+this.dy(p.dz??32)),p.size,p.size)}},

@@ -125,6 +125,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     }
     if(section==='court')return Court.play(id);
     if(section==='crypt')return Crypt.play(id);
+    if(section==='tomb')return Tomb.play(id);
     if(this.heroId&&move){
       const demos=this.demos(page).filter(d=>d.id===id);
       Studio.play(demos.find(d=>this.heroKey(d)===move)||demos[0]);
@@ -171,17 +172,21 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       <p class="dim">按单次命中计算。预计扣血计入当前减伤和占卜，不含护盾和站立等条件效果。</p></div>`;
   },
   fight(){const S=Studio,C=S.cfg,N=S.path()[C.i],D=DATA.spirits.spirits,level=C.what==='level',put=o=>()=>{Object.assign(C,o);S.keep()},row=(h,...x)=>`<div class="line"><h4>${h}</h4><div>${x.join('')}</div></div>`,pick=(h,k,L)=>row(h,...L.map(([v,n])=>this.b(n,C[k]===v,put({[k]:v})))),fresh={set:-1,room:'',from:''};
-    const crowd=w=>Object.entries(w.reduce((o,id)=>({...o,[id]:(o[id]||0)+1}),{})).map(([id,n])=>FOE(id).name+(n>1?'×'+n:'')).join('、'),small=Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&!FOE(id).boss&&S.met(id).length);
+    const crowd=w=>Object.entries(w.reduce((o,id)=>({...o,[id]:(o[id]||0)+1}),{})).map(([id,n])=>FOE(id).name+(n>1?'×'+n:'')).join('、');
+    const tomb=C.what==='tomb'&&Tomb.PARTS.find(([id])=>id===C.tomb);
+    const second=Tomb.PARTS.map(([id,name,kind],i)=>this.b(`<small>2-${i+1}</small>${name}`,tomb&&C.tomb===id,put({what:'tomb',tomb:id}),kind)).join('');
     const what=S.chapters.map((s,k)=>`<h3>第${'一二三四五六'[k]}章　${s.name}</h3><div class="levels">${s.path.map((n,i)=>this.b(`<small>${S.code(k,i)||'小摊'}</small>${S.called(k,i)}`,level&&C.stage===k&&C.i===i,put({what:'level',stage:k,i,...fresh}),n.type)).join('')}${this.b('<small>从头连打</small>整章',C.what==='whole'&&C.stage===k,put({what:'whole',stage:k}))}${k?'':this.b('<small>三波小怪</small>残堡混战',C.what==='keep',put({what:'keep'}))}</div>`).join('')
-      +`<h3>试战　哥布林大王 · 地下矿场</h3><div class="chips">${Court.buttons(this.b.bind(this))}</div>`
-      +`<h3>单挑一个敌人</h3><div class="chips">${small.map(id=>this.b(FOE(id).name,C.what==='foe'&&C.foe===id,put({what:'foe',foe:id}))).join('')}</div>`;
-    const how=!level?'':N.type==='fight'?`<h3>${S.code(C.stage,C.i)} ${N.name}</h3>`+row('敌人',this.b('随机',C.set<0,put({set:-1})),...N.waves.map((_,i)=>this.b('甲乙丙丁'[i]+'组',C.set===i,put({set:i}))))+(N.rooms.length>1?row('地图',this.b('随机',!C.room,put({room:''})),...N.rooms.map((r,i)=>this.b('地图 '+(i+1),C.room===r,put({room:r})))):'')+`<p class="dim">${C.set<0?'每次从几组里随机抽一组。想反复测同一组，就选定它':N.waves[C.set].map((w,i)=>`第 ${i+1} 波：${crowd(w)}`).join('<br>')}</p>`
+      +`<h3>第二章　沉眠墓宫</h3><div class="levels">${second}</div>`;
+    const how=tomb?'<p class="dim">从选中关卡开始，通关后自动进入下一关。</p>':!level?'':N.type==='fight'?`<h3>${S.code(C.stage,C.i)} ${N.name}</h3>`+row('敌人',this.b('随机',C.set<0,put({set:-1})),...N.waves.map((_,i)=>this.b('甲乙丙丁'[i]+'组',C.set===i,put({set:i}))))+(N.rooms.length>1?row('地图',this.b('随机',!C.room,put({room:''})),...N.rooms.map((r,i)=>this.b('地图 '+(i+1),C.room===r,put({room:r})))):'')+`<p class="dim">${C.set<0?'每次从几组里随机抽一组。想反复测同一组，就选定它':N.waves[C.set].map((w,i)=>`第 ${i+1} 波：${crowd(w)}`).join('<br>')}</p>`
       :N.type==='boss'?`<h3>${S.code(C.stage,C.i)} ${FOE(N.boss).name}</h3>`+pick('从哪开始','from',[['','从头打'],['half','半血'],...(FOE(N.boss).rage||['sking','wking'].includes(N.boss)?[['raged','第二阶段']]:[])])+(S.met(N.boss).length?'<p class="dim">想只看某一招，去“敌人”那一页</p>':''):`<h3>${N.name}</h3><p class="dim">走出大门，测试就结束。金币在下面给</p>`;
     const gear=`<h3>饰品　${C.gear.length} / ${DATA.items.slots}</h3><div class="chips">${C.gear.map((id,i)=>this.b(ITEM(id).name+' ×',false,()=>{C.gear.splice(i,1);S.keep()})).join('')}</div><p>点击图标可重复装备，点击上方名称摘下一件</p><div class="chips">${this.b('随机四件',false,()=>{C.gear=DATA.items.items.map(i=>i.id).sort(()=>Math.random()-.5).slice(0,4);S.keep()})}${this.b('全部摘下',false,put({gear:[]}))}</div><div class="grid">${[...DATA.items.items].sort((a,b)=>a.q-b.q).map(it=>this.b(art('ic_'+it.id)+devQuality(it),C.gear.includes(it.id),()=>{if(C.gear.length>=DATA.items.slots)return void(this.note=`最多带 ${DATA.items.slots} 件，先摘下一件`);else C.gear=[...C.gear,it.id];S.keep()},'cell',`${it.name}（${DATA.spirits.qualities[it.q].name}）：${it.desc}`)).join('')}</div>`;
     const who=`<h3>角色和道具</h3>`+row('先出战',...OPEN().map(id=>this.b(D[id].name,C.team[0]===id,()=>{C.team=[id,C.team[1]===id?C.team[0]:C.team[1]];S.keep()})))+row('替补',...OPEN().map(id=>this.b(D[id].name,C.team[1]===id,()=>{C.team=[C.team[0]===id?C.team[1]:C.team[0],id];S.keep()})))+row('道具',...DATA.tools.tools.map(t=>this.b(art('tl_'+t.id),C.tool===t.id,put({tool:t.id}),'cell',devToolDetails(t,true))));
     const state=`<h3>状态</h3>`+pick('生命','hp',[[100,'满血'],[75,'75%'],[50,'50%'],[25,'25%'],[0,'1 点']])+pick('等级','rank',[[-1,'按章节'],[0,'F'],[1,'E'],[2,'D']])+pick('金币','gold',[[0,'0'],[300,'300'],[1000,'1000']])+DATA.town.brews.map(w=>row(w.name,...[0,1,2,3,4,5].map(n=>this.b(n,(C.brew[w.id]||0)===n,()=>{C.brew={...C.brew,[w.id]:n};S.keep()})))).join('')+row('占卜',this.b('不抽',!C.card,put({card:''})),...DATA.town.cards.map(c=>this.b(c.name,C.card===c.id,put({card:c.id}))))+row('面包',this.b('吃了再去',C.meal,()=>{C.meal=!C.meal;S.keep()}));
     // what he would be like with all this on
-    S.scene={k:C.what,from:level&&N.type==='boss'?C.from:''};S.dress(C,C.what==='foe'?S.met(C.foe)[0][0]:C.what==='keep'?0:C.stage);const p=v=>(v>0?'+':'')+Math.round(v*100)+'%',num=[['攻击',ST.atk],['暴击',ST.crit],['减伤',ST.def],['移速',ST.speed],['冷却',-ST.cd]].filter(o=>o[1]).map(([n,v])=>`${n} ${p(v)}`);
+    S.scene={k:C.what,from:level&&N.type==='boss'?C.from:''};
+    if(tomb){S.scene.title='第二章　'+tomb[1];Tomb.dress(C)}
+    else S.dress(C,C.what==='keep'?0:C.stage);
+    const p=v=>(v>0?'+':'')+Math.round(v*100)+'%',num=[['攻击',ST.atk],['暴击',ST.crit],['减伤',ST.def],['移速',ST.speed],['冷却',-ST.cd]].filter(o=>o[1]).map(([n,v])=>`${n} ${p(v)}`);
     return`<div class="two_"><section>${what}${how}${level?this.balancePreview(C):''}</section><section>${gear}${who}${state}</section></div><footer><button type="button" id="dev_go" data-n="${this.acts.push(()=>S.fight())-1}" class="go">开打</button><div><b>${S.name()}</b>　生命 ${P.hp}/${ST.maxHp}　${num.join('　')}${this.note?`<p class="lose">${this.note}</p>`:''}</div><div class="log">${S.results()||'<p>打完一场，结果会记在这里。不影响存档</p>'}</div></footer>`},
   // ---- the catalogue. Everything that can be shown is one entry: what the studio needs for it, and the words and the picture for its card and for the rail
   same:(a,b)=>['k','id','part','move','from'].every(k=>(a[k]||'')===(b[k]||'')),

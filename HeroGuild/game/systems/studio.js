@@ -1,11 +1,11 @@
 // The studio: it sets up one fight or one demonstration in the real game (same rooms, waves, bosses, rules) and never touches the save. What to set up is chosen on the pages of systems/backstage.js (game.html#dev); beside the picture stands one rail, the same for all of them.
 // A fight goes by cfg, which is kept. A demonstration goes by what it is given: k charm (one trinket), skill (one thing a spirit does), tool, beast (one enemy), move (one blow of a boss), entry (how a boss arrives).
 const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:0,stage:0,scene:{k:'level'},plan:null,bare:false,marks:[],log:[],KEY:'heroguild.trial',
-  cfg:{what:'level',foe:'goblin',stage:0,i:0,set:-1,room:'',from:'',team:['sw','soldier'],gear:[],tool:'bomb',hp:100,rank:-1,meal:false,card:'',gold:0,brew:{},god:false,free:false,still:false,boxes:false,again:false},
+  cfg:{what:'level',tomb:'mine',stage:0,i:0,set:-1,room:'',from:'',team:['sw','soldier'],gear:[],tool:'bomb',hp:100,rank:-1,meal:false,card:'',gold:0,brew:{},god:false,free:false,still:false,boxes:false,again:false},
   /** the switches of a demonstration are its own, so that looking something up never changes the next fight */
   quick:{god:false,free:false,still:false,boxes:false},
   PLAIN:{team:['soldier','sw'],gear:[],tool:'bomb',hp:100,rank:0,meal:false,card:'',gold:0,brew:{}},
-  FIGHTS:['level','foe','keep','whole'],
+  FIGHTS:['level','tomb','keep','whole'],
   get demo(){return!this.FIGHTS.includes(this.scene.k)},get sw(){return this.demo?this.quick:this.cfg},
   // ---- what the rest of the game asks for
   get still(){return this.on&&this.sw.still},
@@ -31,23 +31,20 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   called(k,i){const N=this.path(k)[i];return N.type==='boss'?FOE(N.boss).name:N.name},
   /** where an enemy is met: [chapter, place on its path] each time */
   met(id){return this.chapters.flatMap((s,k)=>s.path.flatMap((N,i)=>N.boss===id||N.waves&&N.waves.flat(2).includes(id)?[[k,i]]:[]))},
-  name(){const S=this.scene,C=this.cfg;return S.title||(S.k==='whole'?`第${'一二三四五六'[C.stage]}章整章`:S.k==='keep'?'残堡混战':S.k==='foe'?'单挑 '+FOE(C.foe).name:`${this.code(C.stage,C.i)} ${this.called(C.stage,C.i)}`.trim()+({half:'（半血）',raged:'（第二阶段）'}[S.from]||''))},
+  name(){const S=this.scene,C=this.cfg;return S.title||(S.k==='whole'?`第${'一二三四五六'[C.stage]}章整章`:S.k==='keep'?'残堡混战':`${this.code(C.stage,C.i)} ${this.called(C.stage,C.i)}`.trim()+({half:'（半血）',raged:'（第二阶段）'}[S.from]||''))},
   // ---- setting up
   open(){Save.write=()=>{};try{Object.assign(this.cfg,JSON.parse(localStorage.getItem(this.KEY)||'{}'))}catch{}const C=this.cfg;
-    // Restore the loadout, but discard a room or opponent from a hidden chapter.
+    // Restore the loadout, but discard a room from a hidden chapter.
     if(!this.chapters[C.stage]?.path[C.i]){
       Object.assign(C,{stage:0,i:0,set:-1,room:'',from:''});
       if(C.what==='whole')C.what='level';
     }
-    if(!FOE(C.foe)||FOE(C.foe).boss||!this.met(C.foe).length){
-      C.foe='goblin';
-      if(C.what==='foe')C.what='level';
-    }
+    if(!Tomb.PARTS.some(([id])=>id===C.tomb))C.tomb='mine';
     if(!this.FIGHTS.includes(C.what))C.what='level';C.gear=C.gear.filter(id=>ITEM(id)).slice(0,DATA.items.slots);if(!TOOL(C.tool))C.tool='bomb';if(C.team.some(id=>!OPEN().includes(id)))C.team=['sw','soldier'];
     Object.assign(Save.data,{seen:Object.keys(DATA.spirits.spirits),runs:1,wins:0,run:null});Back.route()},
   keep(){try{localStorage.setItem(this.KEY,JSON.stringify(this.cfg))}catch{}},
   /** the fight that has been put together on the first page */
-  fight(){const C=this.cfg,boss=C.what==='level'&&this.path()[C.i].type==='boss';this.play({k:C.what,from:boss?C.from:''})},
+  fight(){const C=this.cfg;if(C.what==='tomb')return Tomb.play(C.tomb);const boss=C.what==='level'&&this.path()[C.i].type==='boss';this.play({k:C.what,from:boss?C.from:''})},
   takeControl(){
     const S=this.scene,hero=S.k==='skill'&&S.page==='heroes';
     const foe=S.page==='foes'&&S.move;
@@ -116,12 +113,12 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     Tarot.on=Tarot.mute=false;Tarot.say('');
     if(S.crypt)Crypt.start(C,S.crypt);
     else if(S.k==='card')Tarot.start(S);
+    else if(S.tomb)Tomb.start(C,S.tomb);
     else if(S.court)Court.start(C,S.from);
     else if(S.k==='tune')Tuning.enter();
     else if(S.k==='level')this.enter(C,C.stage,C.i,S.from,{room:C.room||undefined,waves:this.path()[C.i].waves?.[C.set]});
     else if(S.k==='whole'){this.dress({...C,team:['sw']},C.stage);Game.run.idx=-1;Game.next('gear')}
     else if(S.k==='keep'){this.dress(C,0);Game.run.idx=5;Game.begin({type:'fight',rooms:['keep'],waves:[KEEP]},{mirror:false})}
-    else if(S.k==='foe')this.duel(C,C.foe);
     else if(S.k==='beast')this.duel(this.PLAIN,S.id);
     else if(S.k==='move'||S.k==='entry'){
       this.enter(this.PLAIN,...this.met(S.id)[0],S.from);
@@ -234,13 +231,14 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   late(from){const b=Game.boss;if(b.court&&!this.scene.court&&from==='raged'){b.raged=true;b.max=b.hp=Math.round(b.max*b.d.revive);Court.open(b);View.k=1;return}if(from==='half'||b.id==='sking'||b.id==='wking')b.hp=Math.round(b.max*.5);if(b.id==='wking'&&from==='raged'){b.raged=true;P.dz=40;b.dz=24;View.open();View.k=1;return}if(b.id==='sking'&&from==='raged'){b.hp--;b.phase=1;P.dz=40;b.dz=24;View.open();View.k=1}else if(from==='half');else Object.assign(b,{raged:true,max:Math.round(b.max*b.d.revive),hp:Math.round(b.max*b.d.revive),st:{n:'rest',t:.9,last:'crown'}})},
   // ---- the end of it
   /** true: the studio has taken note, the game need not go on to doors, rewards or the summary */
-  end(win){if(!this.on)return false;if(this.scene.k==='card'){if(win)return true;Tarot.fell=true}if(this.scene.k==='whole'&&win&&Game.run.idx<STAGE().path.length-1)return false;if(this.over)return true;Game.phase=win?'done':'dead';this.over=this.scene.move==='spore'?3.25:this.demo?1.4:1.8;if(this.demo)return true;
+  end(win){if(!this.on)return false;if(this.scene.k==='card'){if(win)return true;Tarot.fell=true}if(this.scene.k==='whole'&&win&&Game.run.idx<STAGE().path.length-1)return false;if(this.over)return true;if(this.scene.tomb&&!win){Game.phase='dead';this.over=1.6;UI.toast('倒下了，从这里再来');return true}Game.phase=win?'done':'dead';this.over=this.scene.move==='spore'?3.25:this.demo?1.4:1.8;if(this.demo)return true;
     const s=Game.stat;this.log.unshift({win,name:this.name(),t:Game.run.time.toFixed(1),hurt:s.hurt||0,swaps:s.swaps||0,breaks:s.breaks||0,hp:Math.max(0,Math.ceil(P.hp))});this.log.length=Math.min(5,this.log.length);if(win)Sound.fx('win');else UI.toast('倒下了');this.panel();return true},
   /** walking out of a market ends the test of it: true if that is what happened */
   leave(){return this.on&&this.scene.k==='level'&&this.end(true)},
   step(dt){if(!this.on)return;
     if(this.scene.crypt&&!this.over)Crypt.step(dt);
     if(this.scene.k==='card'&&!this.over)Tarot.tick(dt);
+    if(this.scene.tomb&&!this.over)Tomb.step(dt);
     if(this.scene.court&&this.scene.from==='turn')Court.preview(dt);
     if(!this.over&&this.scene.k==='beast'&&this.scene.move)this.nextTake(dt);
     if(!this.over&&this.scene.k==='move')this.moveStep();
@@ -250,7 +248,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       for(const timers of P.cds)timers?.fill(0);
       if(Game.run.tool)Game.run.tool.cd=0
     }
-    if(this.over>0&&(this.over-=dt)<=0){this.over=0;if(this.demo||this.cfg.again)this.start();else return Back.open('fight')}if((this.tick=(this.tick||0)+dt)>.2){this.tick=0;this.say()}},
+    if(this.over>0&&(this.over-=dt)<=0){this.over=0;if(this.scene.tomb&&P.dead)return Tomb.again();if(this.demo||this.cfg.again)this.start();else return Back.open('fight')}if((this.tick=(this.tick||0)+dt)>.2){this.tick=0;this.say()}},
   draw(){if(!this.on||!this.sw.boxes)return;const box=(b,c)=>{const[x,y,X,Y]=b.map(Math.round);g.fillStyle=c;g.fillRect(x,y,X-x,1);g.fillRect(x,Y,X-x,1);g.fillRect(x,y,1,Y-y);g.fillRect(X,y,1,Y-y+1)};box(P.box(),'#60a8ff');for(const e of W.foes)if(e.hp>0)box(boxOf(e,e.d.body),'#ffd860');for(const s of W.shots){if(SHOT[s.kind])box(shotBox(s),s.team==='hero'?'#7cf0a0':'#ff6060')}for(const m of this.marks)box(m.b,m.c)},
   // ---- the rail
   fold(){this.folded=!this.folded;$('studio').hidden=this.folded;$('rail').hidden=!this.folded;UI.fit()},
@@ -305,7 +303,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     let top;
     if(this.demo)top=gear?this.gearPanel(S,b):this.demoPanel(S,b);
     else top=`<section class="labNav">${b('返回后台',false,()=>Back.open('fight'),'go')}${b('收起 Tab',false,()=>this.fold())}
-      <b>${this.name()}</b>${b('重来 T',false,()=>this.start())}${S.k==='foe'?b('再来一个',false,()=>{const id=this.cfg.foe,x=clamp(P.x+P.dir*90,20,W.w-20);if(!this.over)spawn(id,x,W.groundAt(x)-(id==='bat'?60:id==='wisp'?45:0))}):''}</section>`;
+      <b>${this.name()}</b>${b('重来 T',false,()=>this.start())}</section>`;
     if(S.k==='tool'){
       const D=TOOL(S.id);
       top+=row('测试',b('立即使用',false,()=>{
@@ -326,6 +324,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     }
     if(S.crypt)top+=Crypt.panel(b);
     if(S.k==='card')top+=Tarot.panel(b);
+    if(S.tomb)top+=Tomb.panel(b);
     if(S.court){
       const tip=S.from==='turn'?'循环播放砸塌庭院、坠入矿井和落地。按 T 从头重看。':
         S.from==='ram'?'大王连续冲两次。红色箭头出现时方向已锁定，向侧面躲开。':

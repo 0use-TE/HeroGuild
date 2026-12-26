@@ -2,7 +2,7 @@
 import sys,os,io,base64,json,glob,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));sys.path.insert(0,HERE+"/art");sys.dont_write_bytecode=True
 from PIL import Image
-import sprites,leftsword,bolts,falls,chest,trinkets,flames,winds,goo,beasts,woods,ui,gates,relics,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,wolfking,tarot,film as filmset
+import sprites,leftsword,bolts,falls,chest,trinkets,flames,winds,goo,beasts,woods,ui,gates,relics,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,wolfking,tomb,tarot,film as filmset
 def paint():
     """every picture in the game, as data URIs"""
     O=sprites.sheets(ROOT);O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(ruins.everything());O.update(slinger.everything(ROOT));O.update(slimeking.everything(ROOT));O.update(beasts.everything(ROOT));O.update(wolfking.everything());O.update(woods.everything());O.update(flames.everything());O.update(winds.everything());O.update(goo.everything());O['fx_royalaxe']=goo.royalaxe();O.update(leftsword.everything());O.update(bolts.everything(O));O.update(falls.everything());O.update(chest.everything());O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
@@ -22,8 +22,13 @@ key=hashlib.md5(b"".join(open(p,"rb").read() for p in sorted(glob.glob(HERE+"/ar
 try: C=json.load(open(KEEP));assert C["key"]==key
 except Exception: PICS,sh,lamp=paint();C=dict(key=key,pics=PICS,sh=sh,lamp=lamp);os.makedirs(HERE+"/.cache",exist_ok=True);json.dump(C,open(KEEP,"w"))
 PICS,sh=C["pics"],C["sh"]
-# the cards of the fortune tent have a keep of their own: touching one does not repaint the other
-key=hashlib.md5(b"".join(open(HERE+p,"rb").read() for p in["/art/tarot.py","/art/tombkit.py"]+sorted("/art/tarot/"+f for f in os.listdir(HERE+"/art/tarot")))).hexdigest();KEEP=HERE+"/.cache/tarot.json"
+# the second chapter has its own paint and its own keep: touching one does not repaint the other
+key=hashlib.md5(b"".join(open(HERE+p,"rb").read() for p in("/art/tomb.py","/art/tombkit.py","/data/tomb.json"))).hexdigest();KEEP=HERE+"/.cache/tomb.json"
+try: T=json.load(open(KEEP));assert T["key"]==key
+except Exception: T=dict(key=key,pics={k:uri(v.convert("RGBA")) for k,v in tomb.everything(ROOT).items()});json.dump(T,open(KEEP,"w"))
+PICS={**PICS,**T["pics"]}
+# and so do the cards of the fortune tent
+key=hashlib.md5(b"".join(open(HERE+p,"rb").read() for p in["/art/tarot.py","/art/tombkit.py","/art/tomb.py"]+sorted("/art/tarot/"+f for f in os.listdir(HERE+"/art/tarot")))).hexdigest();KEEP=HERE+"/.cache/tarot.json"
 try: T=json.load(open(KEEP));assert T["key"]==key
 except Exception: T=dict(key=key,pics={k:uri(v.convert("RGBA")) for k,v in tarot.everything(ROOT).items()});json.dump(T,open(KEEP,"w"))
 PICS={**PICS,**T["pics"]}
@@ -42,7 +47,7 @@ AUDIO["intro"]={"sking":"Boss-Onslaught-Strings","gking":"Boss-Frenzy-Clean"}
 for name in AUDIO["intro"].values():
     with open(HERE+"/../music/entrance/"+name+".mp3","rb") as clip:
         AUDIO["mp3"][name]=base64.b64encode(clip.read()).decode()
-ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/whirl.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/arsenal.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/court.js","systems/mine.js","systems/oldMine.js","systems/pit.js","systems/courtShift.js","systems/cryptArt.js","systems/crypt.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/tarot.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
+ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/whirl.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/arsenal.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/court.js","systems/mine.js","systems/oldMine.js","systems/pit.js","systems/courtShift.js","systems/cryptArt.js","systems/crypt.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/tarot.js","systems/tomb.js","systems/centipede.js","systems/giant.js","systems/climb.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
 h=rd("page.html").replace("/*GAME*/",js)
 txt="".join(map(chr,range(33,127)))+"".join(c for c in rd("page.html")+js+json.dumps(data,ensure_ascii=False) if ord(c)>127 and ord(c)<0xffff)

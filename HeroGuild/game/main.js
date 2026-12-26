@@ -12,8 +12,8 @@ function paint(){if(Game.mode==='title'){Title.draw();drawWipe();UI.hud();return
   const x=cam.x,y=cam.y,X=clamp(x+cam.sx,0,Math.max(0,W.w-VW)),Y=clamp(y+cam.sy,0,Math.max(0,W.h-VH));cam.x=Math.floor(X);cam.y=Math.floor(Y);cam.fx=X-cam.x;cam.fy=Y-cam.y;if(CourtShift.falling){
     CourtShift.fallFrame();cam.x=x;cam.y=y;cam.fx=cam.fy=0;UI.hud();return;
   }
-  if(Crypt.active)Crypt.draw();else if(View.active)View.room();else drawRoom();
-  Feel.back();Fall.behind();if(!View.active)drawZones(true);for(const t of W.things)t.draw();if(View.active){View.people();View.fx()}else{for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx()}Feel.front();Feel.lens();Studio.draw();View.active?View.nums():drawNums();g.restore();cam.x=x;cam.y=y;cam.fx=cam.fy=0;Tarot.draw();drawWipe();UI.hud()}
+  if(Crypt.active)Crypt.draw();else if(Tomb.active)Tomb.draw();else if(View.active)View.room();else drawRoom();
+  Feel.back();Fall.behind();if(!View.active)drawZones(true);if(!Tomb.active||!View.active)for(const t of W.things)t.draw();if(View.active){View.people();View.fx()}else{for(const e of W.foes)drawFoe(e);drawHero();for(const s of W.shots)drawShot(s);drawZones();drawFx()}if(Tomb.active&&Tomb.part==='climb')Climb.front();Feel.front();Feel.lens();Studio.draw();View.active?View.nums():drawNums();g.restore();cam.x=x;cam.y=y;cam.fx=cam.fy=0;Tarot.draw();drawWipe();UI.hud()}
 const draw=()=>{g.begin();g.setTransform(2,0,0,2,0,0);paint();g.end()};
 // Sixty steps a second, but a screen may show 144 pictures. So before a step everybody's place is noted, and a picture that falls between two steps shows them on the way from the one to the other.
 const movers=()=>[P,cam,...W.foes,...W.shots,...W.zones.filter(z=>z.at).map(z=>z.at),...parts,...nums,...(Hall.on()?[...Hall.folk,...Hall.birds]:[])];
@@ -31,4 +31,4 @@ Save.load();UI.fit();Touch.setup();addEventListener('resize',()=>{UI.fit();Openi
 // browsers keep a page silent until it is touched
 for(const n of['pointerdown','keydown'])addEventListener(n,()=>Sound.start(),{once:true,capture:true});
 Promise.all([loadAll(),document.fonts.load('12px HG','勇'),document.fonts.load('16px HGB','勇')]).then(()=>{UI.setup();P.spirits=Save.data.team.map(id=>({id}));ST=statsOf();new Phaser.Game(CONFIG)}).catch(e=>{Loading.fail('素材没有载入成功，请刷新页面');console.error(e)});
-window.guildGame={View,Touch,Full,Opening,Studio,Title,Hall,Town,P,W,Game,Save,UI,Input,step,draw,cam,spawn,refresh};
+window.guildGame={Tomb,Centipede,Giant,Climb,View,Touch,Full,Opening,Studio,Title,Hall,Town,P,W,Game,Save,UI,Input,step,draw,cam,spawn,refresh};
