@@ -3,7 +3,7 @@ name: 发布游戏和开场动画到 GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["HeroGuild/index.html", "HeroGuild/game.html", "HeroGuild/opening.html", ".github/workflows/pages.yml"]
+    paths: ["HeroGuild/index.html", "HeroGuild/game.html", "HeroGuild/opening.html", "HeroGuild/favicon.ico", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,7 @@ jobs:
           # 首页直接进入游戏主菜单，独立开场动画保留在 opening.html
           cp HeroGuild/game.html _site/index.html
           cp HeroGuild/opening.html _site/opening.html
+          cp HeroGuild/favicon.ico _site/favicon.ico
           echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./"><title>勇者协会</title>' > _site/game.html
           grep -q 'guildGame' _site/index.html
       - uses: actions/configure-pages@v6

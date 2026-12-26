@@ -24,7 +24,7 @@ const room=(p,far)=>Math.min(far,...W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(
 const dazed=e=>e.hp>0&&e.daze>W.t;
 function daze(e,t){if(e.hp<=0||e.d.boss)return;const on=dazed(e);e.daze=W.t+t;e.stun=Math.max(e.stun,t);e.act=null;e.warn=0;if(on)return;Sound.fx('parry');
   W.zones.push({t:0,life:9,step(z){if(!dazed(e))z.t=99},draw(z){const x=e.x,y=e.y+e.d.body[1]-13;for(let i=0;i<3;i++){const a=z.t*6+i*2.094,X=Math.round(x+Math.cos(a)*8),Y=Math.round(y+Math.sin(a)*2.5);g.fillStyle='#14101c';g.fillRect(X-2,Y-1,5,3);g.fillRect(X-1,Y-2,3,5);g.fillStyle='#ffd860';g.fillRect(X-1,Y,3,1);g.fillRect(X,Y-1,1,3);g.fillStyle='#ffffff';g.fillRect(X,Y,1,1)}}})}
-// The arrows in the scene are the archer's resource. A recall consumes them once.
+// Only real arrows that miss can be gathered again.
 const QUIVER={
   keep:6,limit:15,foe:5,
   all(){return W.zones.filter(z=>z.planted&&z.t<z.life)},
@@ -72,6 +72,10 @@ const QUIVER={
     // Too few lie about: the rest come out of the air around him
     for(let i=arrows.length;i<(e.min||0);i++)arrows.push({x:clamp(p.x+(i%2?-1:1)*(8+(i>>1)*9),6,W.w-6),y:p.y-4,dz:p.dz});
     const cast=p.act,assigned=new Map(),span=(arrows.length-1)*7;
+    // Remember the cast direction and the last victim even after it leaves W.foes.
+    const dir=p.dir,front={x:clamp(p.x+dir*78,10,W.w-10),y:p.y,dz:p.dz};
+    let last=nearest(W.foes.filter(f=>f.hp>0&&!f.gone&&Math.abs(f.x-p.x)<r),p.x);
+    const spread=Math.min(58,front.x-6,W.w-6-front.x);
     const center=clamp(arrows.reduce((sum,a)=>sum+a.x,0)/Math.max(1,arrows.length),span+8,W.w-span-8);
     arrows.sort((a,b)=>a.x-b.x);
     if(arrows.length){
@@ -84,9 +88,11 @@ const QUIVER={
     arrows.forEach((z,i)=>{
       z.life=0;
       const x0=z.x,y0=z.y-4;
-      const offset=i*14-span,peakX=center+offset,peakY=p.y-89+offset*offset*.004;
+      const offset=i*14-span,fan=offset/(span||1);
+      const liftX=last?offset:fan*spread*.36;
+      const peakX=center+liftX,peakY=p.y-89+liftX*liftX*.004;
       const launch=.58+i*.032;
-      let x=x0,y=y0,angle=-Math.PI/2,target;
+      let x=x0,y=y0,angle=-Math.PI/2,target,land;
       W.zones.push({t:0,life:1.8,dz:z.dz,ox:x,step(q,dt){
         if(q.t<launch){
           const u=Math.min(1,q.t/.38),f=1-(1-u)**2;
@@ -94,13 +100,39 @@ const QUIVER={
           angle=-Math.PI/2+(Math.PI+offset*.006)*clamp((q.t-.28)/.18,0,1);
           return;
         }
-        if(!target||target.hp<=0||target.gone){
+        if(!land&&(!target||target.hp<=0||target.gone)){
+          const lost=target;
           const score=f=>Math.hypot(f.x-x,f.y-y)+(assigned.get(f)||0)*22;
           target=W.foes.filter(f=>f.hp>0&&!f.gone&&Math.abs(f.x-x)<r&&(assigned.get(f)||0)<e.cap)
             .sort((a,b)=>score(a)-score(b))[0];
-          if(!target){q.life=0;spark(x,y,3,['#7cbbff','#efffff'],46,.18);return}
-          assigned.set(target,(assigned.get(target)||0)+1);
+          if(target){
+            assigned.set(target,(assigned.get(target)||0)+1);
+            last=target;
+          }else{
+            const mark=lost||last||front;
+            const tx=mark===front?front.x+spread*fan:clamp(mark.x,4,W.w-4);
+            land={x:tx,y:under(tx,mark.y-4),dz:mark.dz,start:q.t,x0:x,y0:y,z0:q.dz??32};
+            angle=Math.atan2(land.y-y,land.x-x);
+            q.life=q.t+.48;
+          }
           if(i%3===0)Sound.fx('bow');
+        }
+        if(land){
+          if(land.hit)return;
+          const u=Math.min(1,(q.t-land.start)/.24);
+          x=lerp(land.x0,land.x,u);y=lerp(land.y0,land.y,u);q.ox=x;
+          if(View.on)q.dz=lerp(land.z0,land.dz??32,u);
+          if(u===1){
+            land.hit=true;
+            // Missed real arrows outlast the ten-second cooldown. Spirit arrows only fade.
+            if(z.planted){
+              q.life=0;
+              QUIVER.add({x:land.x,y:land.y,dir:sign(land.x-land.x0),dz:land.dz,keep:12});
+            }
+            spark(land.x,land.y-2,4,['#7cbbff','#efffff'],46,.18);
+            View.tag(land.dz,land.x);
+          }
+          return;
         }
         const [tx,ty]=heart(target),d=Math.hypot(tx-x,ty-y),step=405*dt;
         angle=Math.atan2(ty-y,tx-x);
@@ -116,21 +148,23 @@ const QUIVER={
           g.fillStyle='#ccffff';g.fillRect(Math.round(x)-2,Math.round(y)+4,5,1);
           g.fillRect(Math.round(x),Math.round(y)+2,1,5);
         }
-        QUIVER.drawArrow(x,y,angle,true,fast?36:17);
+        if(land?.hit)g.globalAlpha=(q.life-q.t)/.24;
+        QUIVER.drawArrow(x,y,angle,true,land?.hit?0:fast?36:17);
+        if(land?.hit)g.globalAlpha=1;
       }});
     });
     if(arrows.length)Sound.fx('bow');
-    if(e.great)this.great(p,r,e.great,(e.great.dmg+e.great.per*called)*k,.95+arrows.length*.032,assigned,cast);
+    if(e.great)this.great(p,r,e.great,(e.great.dmg+e.great.per*called)*k,.95+arrows.length*.032,assigned,cast,()=>last||front);
   },
   /** the last one: a great arrow straight down on whoever the others went for most */
-  great(p,r,e,dmg,wait,assigned,cast){
+  great(p,r,e,dmg,wait,assigned,cast,fallback){
     let f,x,y0,y1,dz;const fall=.13;
     W.zones.push({t:0,life:wait+fall+.02,ox:p.x,dz:p.dz,step(q){
       if(q.t<wait)return;
       if(x===undefined){
         const L=W.foes.filter(f=>f.hp>0&&!f.gone&&Math.abs(f.x-p.x)<r);
         f=L.sort((a,b)=>(assigned.get(b)||0)-(assigned.get(a)||0)||Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-        if(!f){q.life=0;return}
+        if(!f)f=fallback();
         x=f.x;dz=f.dz;q.ox=x;q.dz=dz;y1=under(x,f.y-4);y0=y1-150;Sound.fx('whoosh');
       }
       if(q.t<wait+fall)return;
@@ -139,6 +173,7 @@ const QUIVER={
         hurtFoe(h,dmg,{ranged:true,kb:e.kb,dir:sign(h.x-x)||p.dir,by:MARK,brk:e.brk,cast});
       View.src=src;Sound.fx('big');shake(4);Game.stop=Math.max(Game.stop,.06);
       spark(x,y1-4,26,['#ffffff','#8efffc','#ffe48c'],190,.4,60,2);puff(x-8,y1,5,-1);puff(x+8,y1,5,1);
+      spark(x,y1-3,9,['#75647a','#b59c86','#dfcaa5'],84,.32,340,2);View.tag(dz,x);
       W.zones.push({t:0,life:.45,ox:x,dz,draw(z){
         const u=z.t/.45;g.globalAlpha=1-u;
         dotRing(x,y1-1,8+(e.r+6)*(1-(1-u)**2),'#8efffc',34,.26);
@@ -365,23 +400,16 @@ Object.assign(FXS,{
   quake(p,e,k){const dir=p.dir,x0=p.x,hit=new Set,y0=p.y;if(e.r)QUIVER.rise(p,e.r,e,k);shake(e.n>3?5:3);const strike=f=>{if(hit.has(f))return;hit.add(f);hurtFoe(f,e.dmg*k,{kb:170,dir,by:'skill',brk:e.brk});if(f.air&&f.hp>0){f.vy=e.n>3?-290:-150;f.air.vx=dir*24}Game.stop=Math.max(Game.stop,e.n>3?.09:.05)};caught(reach(p,[-6,-34,24,6])).forEach(strike);Sound.fx('door');W.zones.push({t:0,life:e.n*.06+.4,i:0,step(z){while(z.i<e.n&&z.t>=z.i*.06){const i=z.i++,x=x0+dir*(20+i*21);if(x<4||x>W.w-4){z.i=e.n;break}const y=under(x,y0-26),big=e.n>3&&i>=e.n-2;W.zones.push({t:0,life:.3,draw(q){sprite('fx_pillar',(big?0:3)+Math.min(2,q.t/.1|0),x,y+1,{flip:dir<0})}});puff(x,y,3);spark(x,y-4,5,['#ffffff','#d5cac5','#9a8b85'],120,.4,320,2);shake(big?6:3);if(i%2===0)Sound.fx('land');
       const B=[x-13,y-(big?54:36),x+13,y+4];Studio.mark(B,'#7cf0a0');caught(B).forEach(strike)}}})},
   gather(p,e,k){QUIVER.rise(p,e.r,e,k)},
-  /** he kicks off from whoever is close and comes down where the fewest are, facing them */
+  /** Appear directly above the outgoing hero. Only the aim follows the enemy. */
   vault(p,e,k){
-    const all=W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(f,p,18)),want=(Input.held('right')?1:0)-(Input.held('left')?1:0)||-p.dir;
-    let best=-1e9,to=p.x;
-    for(const d of[want,-want])for(let s=e.near;s<=e.far;s+=8){
-      const x=p.x+d*s;if(x<14||x>W.w-14)break;
-      const y=under(x,p.y-30),gap=Math.min(120,...all.filter(f=>Math.abs(f.y-y)<46).map(f=>Math.abs(f.x-x)-f.d.body[2]));
-      const score=gap-Math.abs(s-84)*.12-(y>p.y+60?30:0)+(d===want?6:0);
-      if(score>best){best=score;to=x}
-    }
-    for(const f of all)if(Math.abs(f.x-p.x)<e.r+f.d.body[2]&&Math.abs(heart(f)[1]-p.y+9)<34)hurtFoe(f,e.dmg*k,{kb:e.kb,dir:-sign(to-p.x)||p.dir,brk:e.brk,...how(p,e)});
-    const near=all.reduce((a,f)=>!a||Math.abs(f.x-to)<Math.abs(a.x-to)?f:a,null);
-    p.dir=near?sign(near.x-to)||p.dir:-sign(to-p.x)||p.dir;
-    // he is simply there, up in the air, and hangs until the arrows are off (def.float); they go where the nearest foe stands
-    puff(p.x,p.y,6,-sign(to-p.x));const y=under(to,p.y-30);
-    p.x=to;p.y=Math.max(30,y-e.drop);p.push=null;p.vx=p.vy=0;p.on=null;p.calm=p.inv=Math.max(p.inv,e.safe);
-    p.act.down=near?clamp(Math.atan2(heart(near)[1]-p.y+9,Math.max(1,Math.abs(near.x-to)-14))*180/Math.PI,20,60):45;
+    const all=W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(f,p,18));
+    for(const f of all)if(Math.abs(f.x-p.x)<e.r+f.d.body[2]&&Math.abs(heart(f)[1]-p.y+9)<34)
+      hurtFoe(f,e.dmg*k,{kb:e.kb,dir:f.x===p.x?p.dir:sign(f.x-p.x),...how(p,e)});
+    const near=nearest(all.filter(f=>f.hp>0&&!f.gone),p.x);
+    if(near&&near.x!==p.x)p.dir=sign(near.x-p.x);
+    puff(p.x,p.y,6);
+    p.y=Math.min(p.y,Math.max(30,p.y-e.drop));p.blink=p.push=null;p.vx=p.vy=0;p.on=null;p.calm=p.inv=Math.max(p.inv,e.safe);
+    p.act.down=near?clamp(Math.atan2(heart(near)[1]-p.y+9,Math.abs(near.x-p.x)-14)*180/Math.PI,20,90):45;
     Sound.fx('dash')
   },
   moonbow(p,e,k){
