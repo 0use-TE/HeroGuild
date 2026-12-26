@@ -8,7 +8,7 @@ const BENCH={
     const value=(s,k)=>k==='hp'?s.maxHp:k==='swap'?(s.base.swapTime-s.swap)+' 秒':Math.round(s[k]*100)+'%';
     return Object.keys(ITEM(id).stat||{}).map(k=>labels[k]+' '+value(a,k)+' → '+value(b,k)).join('　');
   },
-  groups:[['冲刺',['phoenix','knifeboot','snowboot','dragonfang','twinmirror']],['跳起来',['feather','sling','hammer','icespike']],['普攻',['whetstone','candle','icicle','catpaw','ember','galeblade','thunder','frostcore','axe','icebook','chisel','storm','shadow']],['放技能',['tinder','saintpin','watch','meteor','winter']],['换人',['frostring','jack','whistle','snowcloud']],['打倒敌人',['lava','soul','fang','soulbadge','furnace']],['受伤',['frostmail','thorn','guard','mask','stoneboot','bandage','angel']],['跟着你走',['lantern','egg']]],
+  groups:[['冲刺',['phoenix','knifeboot','snowboot','dragonfang','twinmirror']],['跳起来',['feather','sling','hammer','icespike']],['普攻',['whetstone','candle','icicle','catpaw','ember','galeblade','thunder','frostcore','axe','icebook','chisel','storm','shadow']],['放技能',['tinder','saintpin','watch','meteor','winter']],['换人',['frostring','jack','snowcloud']],['打倒敌人',['lava','soul','fang','soulbadge','furnace']],['受伤',['frostmail','thorn','guard','mask','stoneboot','bandage','angel']],['跟着你走',['lantern','egg']]],
   phoenix:{how:'在地上冲刺穿过敌人，看身后的火烧他们。空中冲刺没有火',foes:[[26],[44],[62]],do:[[.5,'dash']]},
   knifeboot:{how:'冲刺，三把刀各找一个敌人扎上去',foes:[[90],[125],[160]],do:[[.5,'dash']]},
   snowboot:{how:'连按三次冲刺，不戴只能连冲两次',foes:[[150]],do:[[.5,'dash'],[.8,'dash'],[1.1,'dash']]},
@@ -24,7 +24,6 @@ const BENCH={
   watch:{how:'放三次技能，看第 3 次的图标马上又亮了',foes:[[40]],do:[[.5,'skill1'],[3.2,'skill2'],[5,'skill3']]},
   frostring:{how:'换人，看身边的敌人被冻住',foes:[[-34],[28],[52]],do:[[.5,'swap']]},
   jack:{how:'换人，看蹦出来的三颗小炸弹',foes:[[-50],[28],[70]],do:[[.5,'swap']]},
-  whistle:{how:'见习剑士下场，留下的剑炸两回，不戴只炸一回',foes:[[24],[36]],team:['sw','soldier'],do:[[.5,'swap']]},
   lava:{how:'着火的敌人倒下就爆炸，炸伤旁边的人',foes:[[24,24],[40,60],[56,60],[90]],burn:true,do:[[.5,'attack',1.2]]},
   soul:{how:'打倒三个，看头上的加成，再看后面那个受的伤害变高',foes:[[20,1],[26,1],[32,1],[38]],do:[[.5,'attack',2.4]]},
   fang:{how:'普通小怪累积 2%，重甲和盾兵累积 5%。每件狼牙额外加 5%，攒满 100% 掉一颗爱心。演示从 85% 开始。',luck:.85,foes:[[18,1],[22,1],[26,1],[30,1],[34,1],[38,1],[90]],life:.4,do:[[.5,'attack',.6]]},
@@ -140,7 +139,7 @@ const BENCH={
     dash:'先看紫线，冲过后还会沿原路折返。',
     arcs:'低斧气跳过，高斧气留在地面。演示从狂暴开始。'
   },
-  /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives, what he leaves. What can be drawn back is shown right back, until a moment after the blade has lit up */
+  /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives. What can be drawn back is shown right back, until a moment after the blade has lit up */
   // Free practice: who stands there, how many, and how much they can take. Real numbers unless told otherwise.
   DRILL:{foe:[['goblin','哥布林'],['sksh','盾兵'],['heavy','重甲'],['slinger','投石'],['bat','蝙蝠']],n:[[1,'一只'],[3,'三只']],life:[[1,'正常'],[3,'三倍'],[0,'打不死']]},
   drill:{foe:'goblin',n:3,life:1},
@@ -149,27 +148,23 @@ const BENCH={
     return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],
       foes:[73,102,131].slice(0,D.n).map(dx=>[dx,hp,D.foe])}
   },
-  archerSlots:[0,1,2],
   archer(part){
     const team=['archer','sw'],foes=[[73],[102],[131]];
-    // The spare skill borrows the first slot, so its arrows can still be recalled.
-    const loadout=part===3?[3,1,2]:this.archerSlots;
-    if(part==='swap'||part==='leave')return {team:part==='swap'?[...team].reverse():team,
-      foes:[[49],[79],[107]],loadout,do:[[.4,'swap']]};
+    if(part==='swap')return {team:[...team].reverse(),
+      foes:[[49],[79],[107]],do:[[.4,'swap']]};
     const actions={
       combo:[[.4,'attack',.9]],
       0:[[.5,'skill1']],
       1:[[.4,'skill2',1.08]],
-      2:[[.35,'attack',.9],[1.6,'skill1'],[2.6,'skill3']],
-      3:[[.35,'skill1'],[3.2,'skill3']]
+      2:[[.35,'attack',.9],[1.6,'skill1'],[2.6,'skill3']]
     };
     // Straw targets stay put. These two need foes that can be thrown and come close.
     const hp=FOE('goblin').hp;
-    if(part==='combo')return {team,foes:[[60,hp],[102,hp]],hurts:true,loadout,do:actions.combo};
-    if(part===0)return {team,foes:[[30,hp],[84,hp]],hurts:true,loadout,do:actions[0]};
-    return {team,foes,loadout,do:actions[part]};
+    if(part==='combo')return {team,foes:[[60,hp],[102,hp]],hurts:true,do:actions.combo};
+    if(part===0)return {team,foes:[[30,hp],[84,hp]],hurts:true,do:actions[0]};
+    return {team,foes,do:actions[part]};
   },
-  part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};if(part==='leave')return{team:[id,other],foes:near,do:[[.5,'swap']]};
+  part(id,part){const other=OPEN().find(i=>i!==id),near=[[-32],[28],[52]];if(part==='combo')return{team:[id,other],foes:[[24],[34]],do:[[.5,'attack',1.6]]};if(part==='swap')return{team:[other,id],foes:near,do:[[.5,'swap']]};
     const s=SP(id).skills[part],a='skill'+(part+1),drawn=s.hold!==undefined;return{team:[id,other],foes:s.icon==='whirl'?[[-43],[24],[61]]:drawn?s.recall?[[38],[66],[128]]:[[34],[52],[76]]:[[s.reach||30]],do:drawn||s.loop?[[.5,a,(s.full??s.most)+.45],...(s.recall?[[3.1,a]]:[])]:[[.5,a],...(s.chain||[]).map((_,i)=>[1.05+i*.5,a])]}},
   /** puts him on level ground with these people round him */
   set(foes,o={}){const flat=x=>{const y=W.groundAt(x-45);for(let i=-45;i<=130;i+=5)if(W.groundAt(x+i)!==y)return false;return true},open=x=>!W.plats.some(p=>p.x<x+70&&p.x+p.w>x-30),L=[...Array(80)].map((_,i)=>55+i*5).filter(x=>x<W.w-140&&flat(x)),x=o.startX||L.find(open)||L[0]||130;endAct();

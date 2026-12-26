@@ -19,7 +19,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   /** straight back to the first room, with the starting hero and the same tool */
   again(){const s=this.run.stage;this.mode='camp';this.phase='idle';this.fresh();this.run.stage=s;this.next('gear');Town.arrive()},
   /** a new outing: empty pockets, full life, the starting hero */
-  fresh(){this.run={stage:BOUND(),idx:-1,gold:0,shards:0,recruitRoomCleared:false,toolHp:0,toolGrade:-1,offeredTools:[],merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'bomb',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.shield=0;P.charges=2;P.recharge=0},
+  fresh(){this.run={stage:BOUND(),idx:-1,gold:0,shards:0,toolHp:0,toolGrade:-1,offeredTools:[],merit:0,kills:0,time:0,gear:[],tool:{id:Tools.own().some(t=>t.id===Save.data.tool)?Save.data.tool:'bomb',cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.shield=0;P.charges=2;P.recharge=0},
   enter(x=24){Object.assign(P,{veil:0,blink:null,home:null,blade:null,chain:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.look=18;cam.floor=P.y;cam.y=clamp(P.y-112,0,W.h-VH);cam.shake=0;Input.clear()},
   // ---- an outing outlives the page: it is written down at every door, and struck out when it ends (bank). What comes back is the moment he walked in
   keep(){if(this.silent||Studio.on)return;Save.data.run=JSON.parse(JSON.stringify({len:STAGE().path.length,run:this.run,stat:this.stat,hp:P.hp,spirits:P.spirits,cur:P.cur,cds:P.cds,swapCd:P.swapCd}));Save.write()},
@@ -68,31 +68,30 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     return Math.random()<.5?pair:pair.reverse()
   },
   /** what was won lies between the two gates, or before the only one; a lord leaves it where he fell */
-  spot(){const D=W.things.filter(t=>t.door).map(t=>t.x).sort((a,b)=>a-b),end=D[0]??W.w;if(this.node.type==='boss'&&this.fell!==undefined)return Math.round(clamp(this.fell,74,end-122));return D.length>1?(D[0]+D[1])/2:end-84},
+  spot(){const D=W.things.filter(t=>t.door).map(t=>t.x).sort((a,b)=>a-b),end=D[0]??W.w;if(this.node.type==='boss'&&this.fell!==undefined)return Math.round(clamp(this.fell,74,end-82));return D.length>1?(D[0]+D[1])/2:end-84},
   /** every gate has its two fires, and at its feet a heap of what lies behind it */
   gate(x,k,go,t){const y=W.groundAt(x);W.things.unshift({x,y,r:0,door:true,top:60,reward:k,from:W.t-t,draw(){const u=W.t-this.from;if(u>1)this.r=14;Gate.draw(k,x,y,u)},label:()=>[],use(){Chest.collect();go()}})},
   // ---- rewards
   pay(x){
     const R=this.run,gold=x=>Chest.put(x,(c,y)=>Chest.spill(c,y,Math.round(rnd(55,75)*(1+ST.gold))));
     if(this.node.type==='boss'){
-      this.gearSet(x,3,0,true);Tools.put(Tools.any(true),x-48);
-      if(R.recruitRoomCleared&&!this.stone(x+52))gold(x+52);
+      // a lord leaves trinkets, and now and then a tool; never a spirit
+      this.gearSet(x,3,0,true);if(Math.random()<DATA.stages.bossTool)Tools.put(Tools.any(true),x-48);
       return
     }
     if(R.reward==='stone'&&this.node.type==='fight'&&R.idx>0){
-      R.recruitRoomCleared=true;
       if(!this.stone(x))gold(x);
       return
     }
     if(R.reward==='gear')this.gearSet(x,3,0);else gold(x);
   },
   take(t){W.things=W.things.filter(x=>x!==t)},
-  stone(x,price=0){
-    // Shops never sell a duplicate. Free drops can always be dismantled.
-    const pool=recruits().filter(id=>!price||!P.spirits.some(s=>s.id===id));
+  stone(x){
+    // One he already has can always be dismantled.
+    const pool=recruits();
     if(!pool.length)return false;
     let r=Math.random()*pool.reduce((sum,id)=>sum+Q(id).odds,0);
-    this.put({id:pool.find(id=>(r-=Q(id).odds)<0)||pool[0]},x,price);
+    this.put({id:pool.find(id=>(r-=Q(id).odds)<0)||pool[0]},x);
     return true
   },
   statue(id,x,y){
@@ -119,16 +118,15 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     sprite(k,0,0,-10-lift(k),{flip:true,over:.42,overColor:'#8999ae'});
     g.restore()
   },
-  put(s,x,price=0){
+  put(s,x){
     const y=W.groundAt(x),R=this.run,q=Q(s.id),c=q.color;
     const t={x,y,r:16,spirit:s,
       get duplicate(){return P.spirits.some(k=>k.id===s.id)},
       draw(){Game.statue(s.id,x,y)},
-      label(){return UI.spiritCard(s,price,this.duplicate)},
+      label(){return UI.spiritCard(s,0,this.duplicate)},
       use(){
         if(!W.things.includes(this))return;
         if(this.duplicate)return this.alt?.();
-        if(price){if(R.gold<price)return UI.no('金币不够');R.gold-=price}
         Game.take(this);endAct();
         if(!Save.data.seen.includes(s.id)){Save.data.seen.push(s.id);Save.write()}
         const slot=P.spirits.length<2?P.spirits.length:P.cur,old=P.spirits[slot];
@@ -137,7 +135,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
         Sound.fx('swap');spark(x,y-12,22,[c,'#ffffff'],110,.5);
         UI.toast('获得英灵：'+SP(s.id).name)
       },
-      alt:price?null:function(){
+      alt(){
         if(!W.things.includes(this))return;
         Game.take(this);R.shards+=q.shards;Sound.fx('glass');
         spark(x,y-14,24,['#ffffff','#9cd4ff'],130,.5,200);
@@ -151,8 +149,8 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     // whoever begins a later chapter straight from the hall has nothing on him yet: here he may choose, three times
     if(gift){for(const x of[112,196,280])this.gearSet(x,3,0);return}
     const C=DATA.stages.prices,second=STAGE().path.findIndex(n=>n.type==='shop')<R.idx?1:0,k=C.rise**R.stage;this.gearSet(135,3,C.gear[second]*k);
-    // no hearts here, neither given nor sold
-    Tools.put(Tools.any(),222,Math.round(C.tool[second]*k));if(R.recruitRoomCleared)this.stone(255,Math.round(C.stone*k))},
+    // no hearts here, neither given nor sold, and no spirits: those only wait behind the blue gate
+    Tools.put(Tools.any(),222,Math.round(C.tool[second]*k));},
   bank(){if(this.run.banked)return;this.run.banked=true;Save.data.run=null;Save.data.merit+=this.run.merit;Save.data.best=Math.max(Save.data.best,this.run.idx+1);Save.write()},
   died(){this.stop=.12;spark(P.x,P.y-9,16,['#ffffff','#ff9080','#e04048'],130,.4,160);if(Studio.end(false))return;this.phase='dead';this.bank();W.zones.push({t:0,life:1.7,step:z=>{if(z.t>1.6&&!z.d){z.d=1;UI.summary(false)}}});Sound.play(null)},
   won(){if(Studio.on&&Passage.eligible){

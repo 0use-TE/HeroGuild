@@ -29,23 +29,16 @@ const QUIVER={
   keep:6,limit:15,foe:5,
   all(){return W.zones.filter(z=>z.planted&&z.t<z.life)},
   near(p,r){return this.all().filter(z=>Math.abs(z.x-p.x)<r)},
-  // Keep the shaft, point and fletching aligned even as an arrow turns in flight.
+  /** the pack's own arrow, turned; its point is at (x,y). A thread of light trails behind it */
   drawArrow(x,y,angle,glow,tail){
-    const c=Math.cos(angle),s=Math.sin(angle);
-    const dot=(j,h,color,w=1)=>{
-      g.fillStyle=color;g.fillRect(Math.round(x-j*c-h*s),Math.round(y-j*s+h*c),w,w);
-    };
-    for(let j=tail;j>=14;j--)dot(j,0,j>tail-6?'#5e52a6':glow?'#40d9eb':'#85cab9');
-    for(let j=0;j<=14;j++)dot(j,0,'#201531',2);
-    for(let j=0;j<=14;j++){
-      const tip=j<5,wing=j>10;
-      if(tip||wing){
-        const h=tip?Math.floor(j*.55):1+(j-11>>1);
-        for(let i=-h;i<=h;i++)dot(j,i,tip?'#26436c':'#192742',2);
-        for(let i=1-h;i<h;i++)dot(j,i,tip?'#8be8fa':glow?'#69fffe':'#f5a145');
-      }
-      dot(j,0,tip?'#ffffff':glow?'#afffff':'#ffc265');
+    const c=Math.cos(angle),s=Math.sin(angle),a=g.globalAlpha;
+    for(let j=tail;j>=15;j--){
+      g.globalAlpha=a*(1-(j-15)/(tail-13));g.fillStyle=glow?'#c4f4ff':'#e8eef4';
+      g.fillRect(Math.round(x-j*c),Math.round(y-j*s),1,1);
     }
+    g.globalAlpha=a;
+    const n=(Math.round(angle/6.2832*32)%32+32)%32;
+    g.drawImage(IMG.fx_bolt,n*25,0,25,25,Math.round(x-c*9)-12,Math.round(y-s*9)-12,25,25);
   },
   add(o){
     const all=this.all(),stuck=o.host&&all.filter(z=>z.host===o.host);
@@ -75,7 +68,9 @@ const QUIVER={
     this.add({host:e,offset:offset*e.dir,oy,x,y,dir,flat,keep,dz:e.dz});
   },
   rise(p,r,e,k){
-    const arrows=this.near(p,r).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,e.max);
+    const arrows=this.near(p,r).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)).slice(0,e.max),called=arrows.length;
+    // Too few lie about: the rest come out of the air around him
+    for(let i=arrows.length;i<(e.min||0);i++)arrows.push({x:clamp(p.x+(i%2?-1:1)*(8+(i>>1)*9),6,W.w-6),y:p.y-4,dz:p.dz});
     const cast=p.act,assigned=new Map(),span=(arrows.length-1)*7;
     const center=clamp(arrows.reduce((sum,a)=>sum+a.x,0)/Math.max(1,arrows.length),span+8,W.w-span-8);
     arrows.sort((a,b)=>a.x-b.x);
@@ -125,7 +120,38 @@ const QUIVER={
       }});
     });
     if(arrows.length)Sound.fx('bow');
-  }
+    if(e.great)this.great(p,r,e.great,(e.great.dmg+e.great.per*called)*k,.95+arrows.length*.032,assigned,cast);
+  },
+  /** the last one: a great arrow straight down on whoever the others went for most */
+  great(p,r,e,dmg,wait,assigned,cast){
+    let f,x,y0,y1,dz;const fall=.13;
+    W.zones.push({t:0,life:wait+fall+.02,ox:p.x,dz:p.dz,step(q){
+      if(q.t<wait)return;
+      if(x===undefined){
+        const L=W.foes.filter(f=>f.hp>0&&!f.gone&&Math.abs(f.x-p.x)<r);
+        f=L.sort((a,b)=>(assigned.get(b)||0)-(assigned.get(a)||0)||Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+        if(!f){q.life=0;return}
+        x=f.x;dz=f.dz;q.ox=x;q.dz=dz;y1=under(x,f.y-4);y0=y1-150;Sound.fx('whoosh');
+      }
+      if(q.t<wait+fall)return;
+      q.life=0;const src=View.src;if(View.on)View.src=dz;
+      for(const h of W.foes)if(h.hp>0&&!h.gone&&Math.abs(h.x-x)<e.r+h.d.body[2]&&Math.abs(heart(h)[1]-y1)<62&&(!View.on||Math.abs(h.dz-dz)<16))
+        hurtFoe(h,dmg,{ranged:true,kb:e.kb,dir:sign(h.x-x)||p.dir,by:MARK,brk:e.brk,cast});
+      View.src=src;Sound.fx('big');shake(4);Game.stop=Math.max(Game.stop,.06);
+      spark(x,y1-4,26,['#ffffff','#8efffc','#ffe48c'],190,.4,60,2);puff(x-8,y1,5,-1);puff(x+8,y1,5,1);
+      W.zones.push({t:0,life:.45,ox:x,dz,draw(z){
+        const u=z.t/.45;g.globalAlpha=1-u;
+        dotRing(x,y1-1,8+(e.r+6)*(1-(1-u)**2),'#8efffc',34,.26);
+        if(u<.7)QUIVER.drawGreat(x,y1+5);g.globalAlpha=1}});
+    },draw(q){
+      if(x===undefined)return;
+      const u=clamp((q.t-wait)/fall,0,1),y=lerp(y0,y1+5,u*u);
+      for(let j=0;j<60;j++){g.globalAlpha=.7*(1-j/60);g.fillStyle=j<24?'#ffffff':'#c4f4ff';g.fillRect(Math.round(x)-(j<18?1:0),Math.round(y)-50-j,j<18?3:1,1)}g.globalAlpha=1;
+      QUIVER.drawGreat(x,y);
+    }});
+  },
+  /** head down, its point at (x,y) */
+  drawGreat(x,y){g.drawImage(IMG.fx_greatbolt,Math.round(x)-8,Math.round(y)-49)}
 };
 /** one quick cut across somebody, at any angle */
 function gash(x,y,L,a,h=2){const c=Math.cos(a),n=Math.sin(a);W.zones.push({t:0,life:.15,draw(z){const u=z.t/.15,l=L*(.55+u*.6),w=h*(1-u);for(const[k,q]of[['#54a5f4',1],['#ffffff',.5]]){g.fillStyle=k;for(let i=-l;i<=l;i++){const e=Math.max(0,Math.round(w*q*(1-Math.abs(i)/l)*2));g.fillRect(Math.round(x+c*i),Math.round(y+n*i-e/2),1,e+1)}}}})}
@@ -339,6 +365,25 @@ Object.assign(FXS,{
   quake(p,e,k){const dir=p.dir,x0=p.x,hit=new Set,y0=p.y;if(e.r)QUIVER.rise(p,e.r,e,k);shake(e.n>3?5:3);const strike=f=>{if(hit.has(f))return;hit.add(f);hurtFoe(f,e.dmg*k,{kb:170,dir,by:'skill',brk:e.brk});if(f.air&&f.hp>0){f.vy=e.n>3?-290:-150;f.air.vx=dir*24}Game.stop=Math.max(Game.stop,e.n>3?.09:.05)};caught(reach(p,[-6,-34,24,6])).forEach(strike);Sound.fx('door');W.zones.push({t:0,life:e.n*.06+.4,i:0,step(z){while(z.i<e.n&&z.t>=z.i*.06){const i=z.i++,x=x0+dir*(20+i*21);if(x<4||x>W.w-4){z.i=e.n;break}const y=under(x,y0-26),big=e.n>3&&i>=e.n-2;W.zones.push({t:0,life:.3,draw(q){sprite('fx_pillar',(big?0:3)+Math.min(2,q.t/.1|0),x,y+1,{flip:dir<0})}});puff(x,y,3);spark(x,y-4,5,['#ffffff','#d5cac5','#9a8b85'],120,.4,320,2);shake(big?6:3);if(i%2===0)Sound.fx('land');
       const B=[x-13,y-(big?54:36),x+13,y+4];Studio.mark(B,'#7cf0a0');caught(B).forEach(strike)}}})},
   gather(p,e,k){QUIVER.rise(p,e.r,e,k)},
+  /** he kicks off from whoever is close and comes down where the fewest are, facing them */
+  vault(p,e,k){
+    const all=W.foes.filter(f=>f.hp>0&&!f.gone&&!View.off(f,p,18)),want=(Input.held('right')?1:0)-(Input.held('left')?1:0)||-p.dir;
+    let best=-1e9,to=p.x;
+    for(const d of[want,-want])for(let s=e.near;s<=e.far;s+=8){
+      const x=p.x+d*s;if(x<14||x>W.w-14)break;
+      const y=under(x,p.y-30),gap=Math.min(120,...all.filter(f=>Math.abs(f.y-y)<46).map(f=>Math.abs(f.x-x)-f.d.body[2]));
+      const score=gap-Math.abs(s-84)*.12-(y>p.y+60?30:0)+(d===want?6:0);
+      if(score>best){best=score;to=x}
+    }
+    for(const f of all)if(Math.abs(f.x-p.x)<e.r+f.d.body[2]&&Math.abs(heart(f)[1]-p.y+9)<34)hurtFoe(f,e.dmg*k,{kb:e.kb,dir:-sign(to-p.x)||p.dir,brk:e.brk,...how(p,e)});
+    const near=all.reduce((a,f)=>!a||Math.abs(f.x-to)<Math.abs(a.x-to)?f:a,null);
+    p.dir=near?sign(near.x-to)||p.dir:-sign(to-p.x)||p.dir;
+    // he is simply there, up in the air, and hangs until the arrows are off (def.float); they go where the nearest foe stands
+    puff(p.x,p.y,6,-sign(to-p.x));const y=under(to,p.y-30);
+    p.x=to;p.y=Math.max(30,y-e.drop);p.push=null;p.vx=p.vy=0;p.on=null;p.calm=p.inv=Math.max(p.inv,e.safe);
+    p.act.down=near?clamp(Math.atan2(heart(near)[1]-p.y+9,Math.max(1,Math.abs(near.x-to)-14))*180/Math.PI,20,60):45;
+    Sound.fx('dash')
+  },
   moonbow(p,e,k){
     const f=pulled(p),full=f===1,m=slope(p),c=m?SLANT[0]:1,s=m*SLANT[1],v=300+155*f;
     p.act.sent=m;
@@ -346,47 +391,4 @@ Object.assign(FXS,{
       dmg:lerp(e.dmg,e.top,f)*k,vx:p.dir*v*c,vy:v*s,life:.85,pierce:full?6:3,kb:full?115:55,charge:f});
     Sound.fx('bow');spark(p.x+p.dir*15*c,p.y-10+15*s,full?16:5,['#ffffff','#69d1ff'],80,.25);
     if(full){shake(3);p.push={vx:-p.dir*90,t:.09}}
-  },
-  volley(p,e){
-    Sound.fx('bow');
-    for(let i=0;i<e.n;i++){
-      const x=p.x+12*p.dir,y=p.y-12,v=p.dir*(60+i*44);
-      W.zones.push({t:0,life:.34,draw(z){
-        for(let j=0;j<19;j++){
-          g.fillStyle=j<4?'#ffffff':j<12?'#9df8ff':'#4482de';
-          g.fillRect(Math.round(x+v*(z.t-j/620)),Math.round(y-z.t*620+j),2,1);
-        }
-      }});
-    }
-  },
-  rain(p,e,k){
-    const dir=p.dir,im=IMG.fx_rain,cast=p.act,counts=new Map();
-    const aim=W.foes.filter(f=>f.hp>0&&!f.gone&&(f.x-p.x)*dir>-12&&Math.abs(f.x-p.x)<220)
-      .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-    const center=clamp((aim?aim.x:p.x+dir*100)+dir*18,e.r+2,W.w-e.r-2);
-    let n=0;
-    const fall=X=>{
-      const floor=W.groundAt(X),speed=520;
-      let x=X-dir*52,y=floor-156;
-      W.zones.push({t:0,life:.6,ox:X,step(z,dt){
-        y+=speed*dt;x=X-dir*(floor-y)/3;
-        const f=caught([x-3,y-8,x+3,y+3]).find(f=>(counts.get(f)||0)<e.cap);
-        if(f){
-          z.life=0;counts.set(f,(counts.get(f)||0)+1);
-          if(hurtFoe(f,e.dmg*k,{ranged:true,kb:0,dir,by:MARK,brk:e.brk,cast})!==false)QUIVER.into(f,x,y,dir,false);
-        }else if(y>=floor){z.life=0;QUIVER.add({x:X,y:floor,dir,dz:z.dz});puff(X,floor-1,1)}
-      },draw(){
-        g.save();g.translate(Math.round(x),Math.round(y));if(dir<0)g.scale(-1,1);
-        for(let j=0;j<30;j++){
-          g.globalAlpha=.85*(1-j/30);g.fillStyle=j<14?'#ffffff':'#66cfff';
-          g.fillRect(Math.round(-(im.height+j)/3),-im.height-j,2,1);
-        }
-        g.globalAlpha=1;g.drawImage(im,-im.width+3,-im.height);g.restore();
-      }});
-    };
-    W.zones.push({t:0,life:e.t+.05,step(z){
-      while(n<e.n&&z.t>=.16+n*e.t/e.n){
-        fall(center+e.r*((n*7%e.n+.5)/e.n*2-1));n++;
-      }
-    }});
   }});

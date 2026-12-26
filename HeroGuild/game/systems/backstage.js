@@ -119,7 +119,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   heroKey(d){return SP(d.id).skills[d.part]?.icon||d.part},
   demos(page){
     if(page==='items')return this.groups().flatMap(([,L])=>L).map(id=>{const it=ITEM(id);return{k:'charm',id,page,title:it.name,q:it.q,sub:gem(it)+' '+devQuality(it),desc:it.desc,how:BENCH[id]?.how,pic:art('it_'+id)}});
-    if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};return[{...o,part:'practice',title:'自由练习',pic:face,desc:id==='archer'?'普攻和散射留下箭矢，第三招召回。':K.style,how:'敌人会靠近并还手，可以换敌人、数量和生命'},{...o,part:'combo',title:'普通攻击',desc:`一套 ${K.combo.length} 下`,pic:face},...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 5 伤害','　每箭 4 伤害'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face},...(K.leave?[{...o,part:'leave',title:K.leave.name,desc:K.leave.desc,how:'他下场时留下',pic:face}]:[])]});
+    if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};return[{...o,part:'practice',title:'自由练习',pic:face,desc:id==='archer'?'普攻和散射留下箭矢，第三招召回。':K.style,how:'敌人会靠近并还手，可以换敌人、数量和生命'},{...o,part:'combo',title:'普通攻击',desc:`一套 ${K.combo.length} 下`,pic:face},...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 5 伤害，巨箭 10 伤害起'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face}]});
     if(page==='fortune')return Tarot.demos();
     if(page==='tools')return DATA.tools.tools.map(t=>({k:'tool',id:t.id,page,title:t.name,q:t.q,sub:`${devQuality(t)}　冷却 ${t.cd} 秒`,desc:devToolDetails(t),how:BENCH.tools[t.id].how,pic:art('tb_'+t.id)}));
     if(page==='foes')return Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&Studio.met(id).length).flatMap(id=>{
@@ -156,7 +156,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     this.selectHero(ids[(ids.indexOf(this.heroId)+delta+ids.length)%ids.length]);
   },
   heroSkills(id){
-    return SP(id).skills.filter((s,i)=>id!=='archer'||BENCH.archerSlots.includes(i));
+    return SP(id).skills;
   },
   heroes(){
     const ids=this.heroesForDemo(),id=this.heroId,i=ids.indexOf(id);
@@ -175,7 +175,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const moves=this.demos('heroes').filter(d=>d.id===id);
     const active=this.heroSkills(id),skills=moves.filter(d=>typeof d.part==='number'&&active.includes(SP(id).skills[d.part]));
     const practice=moves.find(d=>d.part==='practice');
-    const extra=moves.filter(d=>d!==practice&&!skills.includes(d)).map(d=>this.b(({swap:'上场 · ',leave:'下场 · ',2:'备选 · '}[d.part]||'')+d.title,false,this.show(d),'',d.desc)).join('');
+    const extra=moves.filter(d=>d!==practice&&!skills.includes(d)).map(d=>this.b((d.part==='swap'?'上场 · ':'')+d.title,false,this.show(d),'',d.desc)).join('');
     return strip+`<div class="heroHead">${face(id)}<div>${title(id)}<br>${SP(id).style}</div>${practice?this.b('自由练习',false,this.show(practice),'go'):''}</div>
       <div class="cards heroSkills">${skills.map((d,i)=>this.card({...d,sub:Bind.of('skill'+(i+1))},d.how)).join('')}</div>
       <h3>其他演示</h3><div class="chips">${extra}</div>`;
@@ -224,7 +224,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
     const odds=b=>Tools.odds(b,0).map((v,i)=>`<span style="color:${DATA.spirits.qualities[i].color}">${DATA.spirits.qualities[i].name} ${v}%</span>`).join('　');
     const all=this.demos('tools'),qualities=DATA.spirits.qualities;
     const filters=this.tabs('toolQuality',[['','全部 '+all.length],...qualities.map((q,i)=>[i,q.name+' '+all.filter(d=>d.q===i).length])]);
-    return`<h3>第一章 · 主动道具</h3><p>商店　${odds(false)}<br>首领　${odds(true)}</p><h3>分解后，本局只能再分解更高品质的道具</h3>${filters}<div class="cards">${all.filter(d=>this.toolQuality===''||d.q===this.toolQuality).map(d=>{const t=TOOL(d.id);return this.gearCard(d,t.cost?`杂货店买下要 ${t.cost} 功勋`:'一开始就有')}).join('')}</div>`},
+    return`<h3>第一章 · 主动道具</h3><p>商店　${odds(false)}<br>首领　${Math.round(DATA.stages.bossTool*100)}% 几率掉一件：${odds(true)}</p><h3>分解后，本局只能再分解更高品质的道具</h3>${filters}<div class="cards">${all.filter(d=>this.toolQuality===''||d.q===this.toolQuality).map(d=>{const t=TOOL(d.id);return this.gearCard(d,t.cost?`杂货店买下要 ${t.cost} 功勋`:'一开始就有')}).join('')}</div>`},
   // ---- the gates between rooms, drawn by the game's own hand (Gate in run.js), each on a little stage of its own
   GATES:[['stone','英灵门','清场后招募英灵','蓝火，头盔、剑和旗'],['gear','饰品门','清场后三件饰品选一件','紫火，水晶和首饰'],['gold','金币门','清场后得一箱金币','橙火，钱袋和金币'],['boss','首领门','门后就是首领','红火，带角骷髅、尖木桩和头骨'],['shop','商店门','门后是行商的摊子','绿火，红白棚子、药水和招牌']],
   GROUNDS:{field:['黄昏田野','room_slime',20,160],rampart:['夜里城墙','room_rest',250,150],grove:['迷雾森林','room_glade',170,160],plain:['纯色']},

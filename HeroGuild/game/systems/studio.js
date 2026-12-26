@@ -129,13 +129,11 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     }
     else if(S.k==='skill'&&S.part==='practice'){
       this.bench({...BENCH.practice(S.id),room:'rest',startX:132});
-      if(S.id==='archer')P.spirits.find(s=>s.id==='archer').loadout=BENCH.archerSlots;
     }
     else if(S.k==='skill'&&S.id==='archer'){
       const test=BENCH.archer(S.part);
       this.bench({...test,room:'rest',startX:132});
       Game.run.tool=null;refresh();
-      P.spirits.find(s=>s.id==='archer').loadout=test.loadout;
     }
     else if(this.manual&&['charm','tool'].includes(S.k)){
       const hp=FOE('goblin').hp;
@@ -277,9 +275,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     const practice=free?b(foes?'自由对战':free.title,Back.same(free,S),Back.show(free)):'';
     const shield=S.k==='beast'&&FOE(S.id).shield?'<div id="st_shield"></div>':'';
     const skills=hero?list.filter(d=>d!==free).map(d=>{
-      const slots=P.spirits.find(s=>s.id===S.id)?.loadout;
-      const slot=slots?slots.indexOf(d.part):d.part;
-      const prefix=typeof d.part==='number'?(slot<0?'备选':Bind.of('skill'+(slot+1))):({swap:'上场',leave:'下场'}[d.part]||'');
+      const prefix=typeof d.part==='number'?Bind.of('skill'+(d.part+1)):d.part==='swap'?'上场':'';
       return b((prefix?prefix+' · ':'')+d.title,Back.same(d,S),Back.show(d))
     }).join(''):'';
     return `<section class="labNav">${b('返回图鉴 Esc',false,()=>Back.open(),'go')}${b('收起 Tab',false,()=>this.fold())}${nav}</section>
