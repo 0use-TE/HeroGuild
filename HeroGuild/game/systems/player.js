@@ -82,7 +82,7 @@ const canReturn=i=>!!nextOf(i);
 /** what a second press would do: go back to where he came from, or strike the next blow of a chain. A chain waits `window` seconds after each blow */
 const nextOf=i=>{const s=equippedSkills(P.spirit())[i],c=P.chain;return !s?null:s.recall?P.blade&&P.blade.st!=='back'?s:null:s.again&&P.home&&P.home.slot===P.cur?s.again:s.chain&&c&&c.slot===P.cur&&c.skill===i?s.chain[c.n]:null};
 /** from now on this skill has to be waited for */
-function cooling(i,s){const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);c[i]=skillTime(i,s)*(1-ST.cd);Tarot.cast();if(ST.has('watch')&&(P.beats=(P.beats||0)+ST.count('watch'))>=3){P.beats%=3;c[i]=.45;Sound.fx('shine');spark(P.x,P.y-12,14,['#fff2b8','#f0c860'],90,.4,-40)}}
+function cooling(i,s){const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);c[i]=skillTime(i,s)*(1-ST.cd);if(ST.has('watch')&&(P.beats=(P.beats||0)+ST.count('watch'))>=3){P.beats%=3;c[i]=.45;Sound.fx('shine');spark(P.x,P.y-12,14,['#fff2b8','#f0c860'],90,.4,-40)}}
 /** a blow that can be drawn back: the light on its blade (n frames climbing, then a loop of six), its colours, where the blade begins and ends seen from his feet, and where the bar hangs */
 const EDGE={soldier_throw:{k:'soldier_charge0',c:['#ffffff','#c4e8ff','#6cb4f4','#3070c0'],grip:[8,-11],tip:[8,-23],bar:[-5,25]},soldier_slash:{k:'soldier_charge1',c:['#ffffff','#ffe48c','#f49038','#c04c28'],grip:[-3,-3],tip:[-15,-3],bar:[0,24]},soldier_whirl:{k:'soldier_whirl',c:['#ffffff','#d0fff0','#70d8c0','#2c8c88'],bar:[0,33]}};
 const BOWBAR={k:'bow',c:['#ffffff','#c8f6ff','#5cc8e8'],bar:[0,25]};
