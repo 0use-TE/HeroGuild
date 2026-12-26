@@ -6,8 +6,8 @@
 #second.ready{animation:glow .4s steps(4)}@keyframes glow{0%{filter:brightness(2.6)}}
 #hpbar{background:#0e0a14}#hpfill,#hptrail{position:absolute;left:1u;top:1u;bottom:1u;background:linear-gradient(#ffa890 0 1u,#e85854 1u 40%,#c43444 40% 80%,#8c2038 80%)}#hptrail{background:linear-gradient(#fff 0 1u,#f8d890 1u 70%,#e0b060 70%)}#hpnum{position:absolute;inset:0;text-align:center;font:400 12u/12u HG}#hpbar.low #hpfill{animation:low .7s steps(3) infinite alternate}@keyframes low{to{filter:brightness(1.7)}}
 #dash{display:flex;gap:2u}#dash i{width:12u;height:4u;background:#3a3450;box-shadow:0 0 0 1u #0e0a14}#dash i.on{background:linear-gradient(#c8f0ff 0 1u,#54a5f4 1u)}
-#skills{display:flex}.sk,#pot{position:relative;width:28u;height:28u;background:#0e0a14}.sk canvas{position:absolute;left:1u;top:1u;width:26u;height:26u}#pot .px{position:absolute;left:2u;top:2u}.sk b,#pot b{position:absolute;inset:0;text-align:center;font:400 16u/28u HGB}
-.sk.ready,#pot.ready{animation:rdy .35s steps(5)}@keyframes rdy{0%{filter:brightness(3);transform:translateY(-4u)}}.sk.used{animation:usd .16s steps(3)}@keyframes usd{0%{transform:translateY(3u);filter:brightness(1.8)}}#pot.wait .px{filter:brightness(.35)}
+#skills{display:flex}.sk,#pot{position:relative;width:28u;height:28u;background:#0e0a14}:is(.sk,#pot) canvas{position:absolute;left:1u;top:1u;width:26u;height:26u}#pot .px{position:absolute;left:2u;top:2u}:is(.sk,#pot,#second) b{position:absolute;inset:0;text-align:center;font:400 16u/28u HGB}
+.sk.ready,#pot.ready{animation:rdy .35s steps(5)}@keyframes rdy{0%{filter:brightness(3);transform:translateY(-4u)}}.sk.used{animation:usd .16s steps(3)}@keyframes usd{0%{transform:translateY(3u);filter:brightness(1.8)}}#pot.wait .px{filter:brightness(.55)}
 #purse{display:flex;gap:10u}#purse span{display:flex;gap:3u;align-items:center}#map{display:block;margin:0 auto}#plate{isolation:isolate}#gear{position:absolute;display:flex;gap:2u}
 #path{position:absolute;left:50%;transform:translateX(-50%);top:6u;display:flex;align-items:center;height:16u}
 .cryptTask{white-space:nowrap;color:#ffdf95;background:#130f20d9;padding:2u 8u;font:400 12u/16u HGB;box-shadow:0 1u #9b7040}
@@ -36,7 +36,7 @@
 
 #menu.pause :is(.side,.main){border:8u solid;border-image:var(--ui_plate) 8 fill/8u;padding:3u 0}.pause h2{padding-left:10u;color:var(--hi)}
 .pause .side nav button.in{background:#3a3052;color:#fff2c4;box-shadow:inset 3u 0 var(--hi)}.pause .side nav button:focus{background:#8c3038;color:#fff}.pause .opt:focus{background:#3a3052}
-.touch #second kbd{display:none}
+.touch #second :is(kbd,b){display:none}
 .touch .pause .side nav button{line-height:33u!important}.touch .pause .side .quit{margin-top:6u}.touch .pause .seg u{line-height:26u;padding:0 15u}.touch .pause .bar u{height:24u}
 body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
 
