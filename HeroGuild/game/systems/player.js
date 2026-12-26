@@ -12,18 +12,18 @@ const skillTime=(i,s)=>ST.base.heroes?.[P.spirit().id]?.['cd'+i]??s.cd;
 /** everything that adds to the hero, in one place: what he has drunk at the alchemist's for good, and for this outing his card, his meal and what he wears.
  *  atk, crit, def, speed, cd, gold and heal are shares; hp, swap (seconds), clear (life after a room) and brk are amounts */
 function statsOf(gear){const R=Game.run,G=gear??R?.gear??[],base=R?.tuning||HERO_BASE,
-  S={atk:base.attack/100,hp:0,crit:base.crit/100,def:base.def/100,speed:0,cd:base.cd/100,swap:0,gold:0,heal:0,clear:0,brk:base.breakPower/100,revive:0},copies={},count=id=>copies[id]||0,add=(o,k=1)=>{for(const i in o||{})S[i]+=o[i]*k};
+  S={atk:base.attack/100,hp:0,crit:base.crit/100,def:base.def/100,speed:0,cd:base.cd/100,swap:0,gold:0,heal:0,clear:0,brk:base.breakPower/100,revive:0,tool:0},copies={},count=id=>copies[id]||0,add=(o,k=1)=>{for(const i in o||{})S[i]+=o[i]*k};
   for(const b of DATA.town.brews){const l=Save.data.brew[b.id]||0;add(b.each,l);if(l>=DATA.town.brewCost.length)add(b.top)}
-  if(R){S.hp+=R.toolHp||0;add(R.card&&R.card.stat);if(R.meal)S.hp+=DATA.town.meal.hp;const T=R.tool&&TOOL(R.tool.id);if(T)add(T.stat)}
+  if(R){S.hp+=R.toolHp||0;if(!Tarot.mute){add(R.card&&R.card.stat);if(Tarot.is('wheel'))add(R.turn&&R.turn.stat)}if(R.meal)S.hp+=DATA.town.meal.hp;const T=R.tool&&TOOL(R.tool.id);if(T)add(T.stat)}
   for(const id of G){copies[id]=count(id)+1;add(ITEM(id).stat)}
   return{...S,base,def:Math.min(Balance.hero.defenceLimit,S.def),cd:Math.min(.5,S.cd),count,has:id=>count(id)>0,maxHp:Math.max(20,base.health+Save.data.rank*Balance.hero.hpPerRank+S.hp),dashes:base.charges+count('snowboot')}}
 /** what one blow is multiplied by, and whether it was a lucky one */
-function hitPower(e,by,dir){let k=1+ST.atk+Relic.power(e,by,dir),c=Math.random()<ST.crit;if(e.d.boss&&e.hp<e.max*.3&&ST.has('axe'))k+=.2*ST.count('axe');if(P.hp<ST.maxHp*.5&&ST.has('mask'))k+=.25*ST.count('mask');if(by==='skill'||by===MARK)k*=ST.base.skillPower/100;return[c?k*(ST.base.critDamage/100):k,c]}
+function hitPower(e,by,dir){let k=1+ST.atk+Relic.power(e,by,dir)+Tarot.power(e,by),c=Tarot.crit(by,Math.random()<ST.crit);if(e.d.boss&&e.hp<e.max*.3&&ST.has('axe'))k+=.2*ST.count('axe');if(P.hp<ST.maxHp*.5&&ST.has('mask'))k+=.25*ST.count('mask');if(by==='skill'||by===MARK)k*=ST.base.skillPower/100;return[c?k*(ST.base.critDamage/100):k,c]}
 /** what the things he wears do to somebody he has just hit */
 function onHit(e,by){if(e.hp<=0||e.d.dummy)return;Relic.hit(e,by===MARK?'skill':by);const sk=by==='skill'||by===MARK;if(sk&&ST.has('tinder'))e.burn=3*ST.count('tinder');if(ST.has('thunder')&&by&&by!=='left')Charm.thunder(e,by);if(ST.has('frostcore')&&!(P.core>W.t)&&by){P.core=W.t+5/ST.count('frostcore');chill(e,1.4)}}
 const ITEM=id=>DATA.items.items.find(i=>i.id===id);let ST=null;
 const refresh=()=>{const was=ST?ST.maxHp:0;ST=statsOf();if(was&&ST.maxHp>was)P.hp+=ST.maxHp-was;P.hp=Math.min(P.hp,ST.maxHp)};
-function healHero(n){const b=P.hp;n*=1+ST.heal;P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
+function healHero(n){const b=P.hp;n*=1+ST.heal;Tarot.healed(n);P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
 /** returns true if the blow landed */
 function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
   if(Tools.block())return false;
@@ -31,9 +31,11 @@ function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.
   n=Balance.incoming(n,Balance.current(),src,ST.def,ST.has('stoneboot')&&P.on&&!P.dash&&Math.abs(P.vx)<5?.8**ST.count('stoneboot'):1);if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=ST.base.hitInv+.5*ST.count('bandage');P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
   if(P.hp<=0&&Relic.saved())return true;
   if(P.hp<=0&&ST.revive&&!Game.run.risen){Game.run.risen=true;P.hp=Math.round(ST.maxHp*.4);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('星尘盐让你又站了起来');return true}
+  if(P.hp<=0&&Tarot.rise())return true;
   if(P.hp<=0){P.hp=0;endAct(true);P.dead=true;P.anim=0;P.vx=0;Sound.fx('die');Game.died();return true}
   // Read the direct hit before retaliation can interrupt the attacker.
   const launch=src?.act?.m?.launch;
+  Tarot.hurt();
   if(ST.has('thorn')){blast(P.x,P.y-9,42,16*ST.count('thorn'),{kb:130});Relic.show('fx_thorns',7,P.x,P.y-9,50,{ay:50});spark(P.x,P.y-9,12,['#b8e070','#6cb04c'],150,.3)}if(ST.has('frostmail')){Relic.rime(P.x,under(P.x,P.y),true);Sound.fx('glass')}if(ST.has('frostmail'))for(const f of W.foes)if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<52+f.d.body[2])chill(f,1.5*ST.count('frostmail'));
   if(!P.act||P.act.kind==='combo'||drawing()){
     endAct(true);
@@ -74,13 +76,13 @@ function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
 /** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour. His skills have gone on cooling down while he rested */
 function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();P.chain=null;Blade.call();const V=(SP(P.spirit().id).leave||{}).veil||0;leave(P.spirit());P.cur^=1;P.swapCd=Math.max(0,ST.base.swapTime-ST.swap);P.home=null;P.step=0;P.stun=0;P.push=null;P.inv=Math.max(P.inv,ST.base.swapInv+V);if(V){P.veil=V;P.y=under(P.x,P.y);P.vx=P.vy=0;P.dash=null}else begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
   const c=Q(P.spirit().id).color,x=P.x,y=P.y-9,ice=ST.has('frostring'),r1=ice?64:34;spark(x,y,26,[c,'#ffffff','#9cd4ff'],140,.45);if(ice)Relic.rime(P.x,under(P.x,P.y),true);else W.zones.push({t:0,life:.28,draw(z){const r=z.t/.28*r1;g.globalAlpha=1-z.t/.28;g.fillStyle=ice?'#7cc4f0':c;for(let i=0;i<28;i++){const a=i/28*6.283;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),2,2)}g.globalAlpha=1}});
-  if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=(e.d.boss?1.2:1.8)*ST.count('frostring');spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}for(let i=0;i<ST.count('jack');i++)Charm.jack(i);Relic.swap();Sound.fx('swap');return true}
+  if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=(e.d.boss?1.2:1.8)*ST.count('frostring');spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}for(let i=0;i<ST.count('jack');i++)Charm.jack(i);Relic.swap();Tarot.swapped();Sound.fx('swap');return true}
 /** may this skill be pressed a second time, although it is cooling down? */
 const canReturn=i=>!!nextOf(i);
 /** what a second press would do: go back to where he came from, or strike the next blow of a chain. A chain waits `window` seconds after each blow */
 const nextOf=i=>{const s=equippedSkills(P.spirit())[i],c=P.chain;return !s?null:s.recall?P.blade&&P.blade.st!=='back'?s:null:s.again&&P.home&&P.home.slot===P.cur?s.again:s.chain&&c&&c.slot===P.cur&&c.skill===i?s.chain[c.n]:null};
 /** from now on this skill has to be waited for */
-function cooling(i,s){const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);c[i]=skillTime(i,s)*(1-ST.cd);if(ST.has('watch')&&(P.beats=(P.beats||0)+ST.count('watch'))>=3){P.beats%=3;c[i]=.45;Sound.fx('shine');spark(P.x,P.y-12,14,['#fff2b8','#f0c860'],90,.4,-40)}}
+function cooling(i,s){const c=P.cds[P.cur]||(P.cds[P.cur]=[0,0,0]);c[i]=skillTime(i,s)*(1-ST.cd);Tarot.cast();if(ST.has('watch')&&(P.beats=(P.beats||0)+ST.count('watch'))>=3){P.beats%=3;c[i]=.45;Sound.fx('shine');spark(P.x,P.y-12,14,['#fff2b8','#f0c860'],90,.4,-40)}}
 /** a blow that can be drawn back: the light on its blade (n frames climbing, then a loop of six), its colours, where the blade begins and ends seen from his feet, and where the bar hangs */
 const EDGE={soldier_throw:{k:'soldier_charge0',c:['#ffffff','#c4e8ff','#6cb4f4','#3070c0'],grip:[8,-11],tip:[8,-23],bar:[-5,25]},soldier_slash:{k:'soldier_charge1',c:['#ffffff','#ffe48c','#f49038','#c04c28'],grip:[-3,-3],tip:[-15,-3],bar:[0,24]},soldier_whirl:{k:'soldier_whirl',c:['#ffffff','#d0fff0','#70d8c0','#2c8c88'],bar:[0,33]}};
 const BOWBAR={k:'bow',c:['#ffffff','#c8f6ff','#5cc8e8'],bar:[0,25]};
@@ -116,7 +118,7 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(P.veil>0){P.vx=P.vy=0;P.act=P.push=null;if((P.veil-=dt)>0)return;P.veil=0;const d=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(d)P.dir=d;begin(SP(P.spirit().id).swap,'swap')}
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
   if(free&&!locked){
-    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;P.inv=Math.max(P.inv,ST.base.inv);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail();for(let i=0;i<ST.count('knifeboot');i++)Charm.knives(i);Relic.dash()}
+    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;P.inv=Math.max(P.inv,ST.base.inv);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail();for(let i=0;i<ST.count('knifeboot');i++)Charm.knives(i);Relic.dash();Tarot.dashed()}
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
     // pressed while the last blow is still falling: remembered, and struck right after it
     if(P.chain&&P.act?.link===P.chain.skill&&Input.hit('skill'+(P.chain.skill+1),.3))P.chain.queued=true;if(P.chain&&P.chain.queued&&!P.act&&!P.dash){if(mv)P.dir=mv;useSkill(P.chain.skill)}

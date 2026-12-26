@@ -39,7 +39,7 @@ function devToolDetails(t,plain=false){
   return `${use}<span style="color:#ffd878">${stats||''}</span><br>携带效果　${t.keep}<br><span style="color:#ff9ca7">${salvage}</span>`
 }
 const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
-  PAGES:{fight:'打一场',tune:'角色调参',items:'饰品',heroes:'英灵',foes:'敌人',tools:'道具',gates:'门',films:'过场'},
+  PAGES:{fight:'打一场',tune:'角色调参',items:'饰品',heroes:'英灵',foes:'敌人',tools:'道具',fortune:'占卜',gates:'门',films:'过场'},
   /** the page the address asks for: #dev/foes. The older addresses still lead somewhere: #items to the trinkets, #studio and #test to the fight */
   asked(){const k=location.hash==='#items'?'items':location.hash.split('/')[1];return this.PAGES[k]?k:'fight'},
   route(){
@@ -51,7 +51,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       if(id!=='plains')return Opening.play(({guild:54,gate:71})[id]||0);
       return Passage.preview(from==='view')
     }
-    if(['tools','items'].includes(page)&&id){
+    if(['tools','items','fortune'].includes(page)&&id){
       const d=this.demos(page).find(d=>d.id===id);
       if(d)return Studio.play(d,move==='play');
     }
@@ -120,6 +120,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   demos(page){
     if(page==='items')return this.groups().flatMap(([,L])=>L).map(id=>{const it=ITEM(id);return{k:'charm',id,page,title:it.name,q:it.q,sub:gem(it)+' '+devQuality(it),desc:it.desc,how:BENCH[id]?.how,pic:art('it_'+id)}});
     if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};return[{...o,part:'practice',title:'自由练习',pic:face,desc:id==='archer'?'普攻和散射留下箭矢，第三招召回。':K.style,how:'敌人会靠近并还手，可以换敌人、数量和生命'},{...o,part:'combo',title:'普通攻击',desc:`一套 ${K.combo.length} 下`,pic:face},...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 5 伤害','　每箭 4 伤害'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face},...(K.leave?[{...o,part:'leave',title:K.leave.name,desc:K.leave.desc,how:'他下场时留下',pic:face}]:[])]});
+    if(page==='fortune')return Tarot.demos();
     if(page==='tools')return DATA.tools.tools.map(t=>({k:'tool',id:t.id,page,title:t.name,q:t.q,sub:`${devQuality(t)}　冷却 ${t.cd} 秒`,desc:devToolDetails(t),how:BENCH.tools[t.id].how,pic:art('tb_'+t.id)}));
     if(page==='foes')return Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&Studio.met(id).length).flatMap(id=>{
       const D=FOE(id),o={id,page,pic:this.pic(id)},L=BENCH.moves[id];
@@ -245,6 +246,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       if(t<0)continue;
       try{g=x;Gate.draw(k,V.W/2,y,t,V.now,(a,b)=>D.push({x:a,y:b-rnd(0,4),vx:rnd(-14,14),vy:rnd(-30,-8),l:.4}))}finally{g=keep}
       x.globalAlpha=1;for(const p of D){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;x.fillStyle='#c8b0a0';x.fillRect(Math.round(p.x),Math.round(p.y),2,2)}V.dust[k]=D.filter(p=>p.l>0)}},
+  fortune(){return Tarot.page()},
   films(){const film=(n,desc,fn)=>this.b(`<div><b>${n}</b><p>${desc}</p><small><u>点击播放</u></small></div>`,false,()=>{this.close();UI.fit();fn()},'card');
     const chapters=Studio.chapters;
     const endings=chapters.map(({id,name},k)=>FILM.ends[id]?film(

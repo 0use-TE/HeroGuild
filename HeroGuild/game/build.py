@@ -2,7 +2,7 @@
 import sys,os,io,base64,json,glob,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));sys.path.insert(0,HERE+"/art");sys.dont_write_bytecode=True
 from PIL import Image
-import sprites,leftsword,falls,chest,trinkets,flames,winds,goo,beasts,woods,ui,gates,relics,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,wolfking,film as filmset
+import sprites,leftsword,falls,chest,trinkets,flames,winds,goo,beasts,woods,ui,gates,relics,inside,patrons,hires,hud,pixelfont,places,keep,field,plains,ruins,slinger,slimeking,wolfking,tarot,film as filmset
 def paint():
     """every picture in the game, as data URIs"""
     O=sprites.sheets(ROOT);O.update(keep.everything(ROOT));O.update(field.everything());O.update(plains.everything());O.update(ruins.everything());O.update(slinger.everything(ROOT));O.update(slimeking.everything(ROOT));O.update(beasts.everything(ROOT));O.update(wolfking.everything());O.update(woods.everything());O.update(flames.everything());O.update(winds.everything());O.update(goo.everything());O['fx_royalaxe']=goo.royalaxe();O.update(leftsword.everything());O.update(falls.everything());O.update(chest.everything());O.update(inside.pots());O.update(inside.dummy());O.update(patrons.everything(ROOT));O.update(patrons.townsfolk(ROOT));O.update(patrons.sheets(O))
@@ -18,10 +18,15 @@ def paint():
     return {k:uri(v.convert("RGBA")) for k,v in O.items()},sh,places.everything.lamp
 def uri(im): b=io.BytesIO();im.save(b,"PNG",optimize=True);return "data:image/png;base64,"+base64.b64encode(b.getvalue()).decode()
 # painting takes half a minute, so the result is kept until something under art/ (or the room shapes) changes
-key=hashlib.md5(b"".join(open(p,"rb").read() for p in sorted(glob.glob(HERE+"/art/*"))+[HERE+"/data/rooms.json"] if os.path.isfile(p))).hexdigest();KEEP=HERE+"/.cache/art.json"
+key=hashlib.md5(b"".join(open(p,"rb").read() for p in sorted(glob.glob(HERE+"/art/*"))+[HERE+"/data/rooms.json"] if os.path.isfile(p) and not os.path.basename(p).startswith(("tomb","tarot")))).hexdigest();KEEP=HERE+"/.cache/art.json"
 try: C=json.load(open(KEEP));assert C["key"]==key
 except Exception: PICS,sh,lamp=paint();C=dict(key=key,pics=PICS,sh=sh,lamp=lamp);os.makedirs(HERE+"/.cache",exist_ok=True);json.dump(C,open(KEEP,"w"))
 PICS,sh=C["pics"],C["sh"]
+# the cards of the fortune tent have a keep of their own: touching one does not repaint the other
+key=hashlib.md5(b"".join(open(HERE+p,"rb").read() for p in["/art/tarot.py","/art/tombkit.py"]+sorted("/art/tarot/"+f for f in os.listdir(HERE+"/art/tarot")))).hexdigest();KEEP=HERE+"/.cache/tarot.json"
+try: T=json.load(open(KEEP));assert T["key"]==key
+except Exception: T=dict(key=key,pics={k:uri(v.convert("RGBA")) for k,v in tarot.everything(ROOT).items()});json.dump(T,open(KEEP,"w"))
+PICS={**PICS,**T["pics"]}
 rd=lambda p:open(HERE+"/"+p,encoding="utf8").read()
 data={os.path.basename(p)[:-5]:json.load(open(p,encoding="utf8")) for p in sorted(glob.glob(HERE+"/data/*.json"))};data["shift"]={"sw_flash":sh};data["lamp"]=C["lamp"]
 synth=open(HERE+"/../src/sound.js",encoding="utf8").read().split("// [start, eighth")[0]
@@ -32,7 +37,7 @@ film="const IM=new Proxy({},{get:(_,k)=>IMG['fm_'+k]});\n"+rd("film/scenes.js").
 # the film keeps its cues for effects, but its beeping score and drums give way to the recorded one (music/build.py -> audio/)
 for a,b in(("TR.forEach(","[].forEach("),("const DRUM=(a,b,q,pat)=>{","const DRUM=(a,b,q,pat)=>{return;")): assert film.count(a)==1,a;film=film.replace(a,b)
 AUDIO=dict(at=json.load(open(HERE+"/audio/audio.json")),mp3={os.path.basename(p)[:-4]:base64.b64encode(open(p,"rb").read()).decode() for p in sorted(glob.glob(HERE+"/audio/*.mp3"))})
-ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/whirl.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/arsenal.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/court.js","systems/mine.js","systems/oldMine.js","systems/pit.js","systems/courtShift.js","systems/cryptArt.js","systems/crypt.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
+ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/whirl.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/arsenal.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/court.js","systems/mine.js","systems/oldMine.js","systems/pit.js","systems/courtShift.js","systems/cryptArt.js","systems/crypt.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/tarot.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
 h=rd("page.html").replace("/*GAME*/",js)
 txt="".join(map(chr,range(33,127)))+"".join(c for c in rd("page.html")+js+json.dumps(data,ensure_ascii=False) if ord(c)>127 and ord(c)<0xffff)

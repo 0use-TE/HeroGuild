@@ -43,6 +43,20 @@
   {"id": "chariot", "name": "战车", "good": "移动速度 +15%，换人快 1 秒", "bad": "", "stat": {"speed": 0.15, "swap": 1}},
   {"id": "fool", "name": "愚者", "good": "捡到的金币多六成", "bad": "生命上限 -15", "stat": {"gold": 0.6, "hp": -15}},
   {"id": "devil", "name": "恶魔", "good": "攻击 +22%", "bad": "生命上限 -30", "stat": {"atk": 0.22, "hp": -30}},
-  {"id": "death", "name": "死神", "good": "暴击率 +14%", "bad": "爱心恢复的生命少一半", "stat": {"crit": 0.14, "heal": -0.5}}
+  {"id": "death", "name": "死神", "good": "暴击率 +14%", "bad": "爱心恢复的生命少一半", "stat": {"crit": 0.14, "heal": -0.5}},
+  {"id": "moon", "name": "月亮", "good": "闪避后的下一击必定暴击", "bad": "", "stat": {}},
+  {"id": "magician", "name": "魔术师", "good": "道具冷却 -25%", "bad": "", "stat": {"tool": 0.25}},
+  {"id": "priestess", "name": "女祭司", "good": "技能伤害 +18%", "bad": "普攻伤害 -8%", "stat": {}},
+  {"id": "empress", "name": "女皇", "good": "爱心多回 40%", "bad": "", "stat": {"heal": 0.4}},
+  {"id": "emperor", "name": "皇帝", "good": "受到的伤害 -12%", "bad": "移动速度 -6%", "stat": {"def": 0.12, "speed": -0.06}},
+  {"id": "hierophant", "name": "教皇", "good": "每清完一间房，掉一颗回 2 血的爱心", "bad": "", "stat": {"clear": 2}},
+  {"id": "lovers", "name": "恋人", "good": "换人后 3 秒内攻击 +20%", "bad": "", "stat": {}},
+  {"id": "wheel", "name": "命运之轮", "good": "每进一间房，随机得到一种加成", "bad": "", "stat": {}},
+  {"id": "justice", "name": "正义", "good": "打血比自己多的敌人，伤害 +15%", "bad": "", "stat": {}},
+  {"id": "hanged", "name": "倒吊人", "good": "生命低于一半时，攻击 +25%", "bad": "生命上限 -10", "stat": {"hp": -10}},
+  {"id": "temperance", "name": "节制", "good": "攻击 +5%，受伤 -5%，技能冷却 -5%", "bad": "", "stat": {"atk": 0.05, "def": 0.05, "cd": 0.05}},
+  {"id": "tower", "name": "高塔", "good": "受伤时震开身边的敌人，10 秒一次", "bad": "", "stat": {}},
+  {"id": "judgement", "name": "审判", "good": "倒下时站起来一次，带三成生命", "bad": "攻击 -10%", "stat": {"atk": -0.1}},
+  {"id": "world", "name": "世界", "good": "每打倒一个首领，攻击 +6%", "bad": "", "stat": {}}
  ]
 }

@@ -9,7 +9,7 @@ const Tools={
     if(T.drain>0)T.drain-=dt;
     if(T.cd>0&&(T.cd=Math.max(0,T.cd-dt))===0)Sound.fx('shine')
   },
-  use(){const T=Game.run.tool;if(!T||T.cd>0)return;const D=TOOL(T.id);if(this[T.id](D)===false)return;T.cd=D.cd;Game.stat.tools=(Game.stat.tools||0)+1},
+  use(){const T=Game.run.tool;if(!T||T.cd>0)return;const D=TOOL(T.id);if(this[T.id](D)===false)return;T.cd=D.cd*(1-ST.tool);Tarot.tool();Game.stat.tools=(Game.stat.tools||0)+1},
   // Roll quality first, so the number of items in a tier never changes its odds.
   odds(boss=false,stage=Game.run.stage){
     const rows=DATA.stages.gear[boss?'boss':'door'];

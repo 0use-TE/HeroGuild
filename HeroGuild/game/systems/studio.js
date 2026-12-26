@@ -52,7 +52,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     const S=this.scene,hero=S.k==='skill'&&S.page==='heroes';
     const foe=S.page==='foes'&&S.move;
     const court=S.court&&S.from&&S.from!=='raged';
-    if(this.manual||(!hero&&!foe&&!court&&S.k!=='tool'&&S.k!=='charm')||S.part==='practice')return;
+    if(this.manual||Tarot.on||(!hero&&!foe&&!court&&!['tool','charm','card'].includes(S.k))||S.part==='practice')return;
     // Discard scripted presses before queuing the first real action. Keep the live fight.
     this.plan=null;
     for(const a in edge)delete edge[a];
@@ -92,6 +92,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
         }
         if(f.freeze>90)f.freeze=0
       }
+      if(S.k==='card')Tarot.fair();
       history.replaceState(null,'','#dev/'+S.page+'/'+S.id+'/play')
     }
     this.panel()
@@ -108,11 +109,13 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(S.page==='foes')this.foeRoute(S);
     if(S.k==='skill'&&S.page==='heroes')history.replaceState(null,'','#dev/heroes/'+S.id+'/'+Back.heroKey(S));
     else if(S.page==='heroes')history.replaceState(null,'','#dev/heroes');
-    if(this.demo)Object.assign(this.quick,{free:false,god:false,still:this.manual?false:S.k==='charm'?!BENCH[S.id]?.hurts:S.k==='tool'?!BENCH.tools[S.id].hurts:S.k==='skill'&&S.part!=='practice'});Back.close();$('studio').hidden=!!this.folded;$('rail').hidden=!this.folded;UI.fit();this.start();this.panel()},
+    if(this.demo)Object.assign(this.quick,{free:false,god:false,still:this.manual?false:S.k==='charm'?!BENCH[S.id]?.hurts:S.k==='tool'?!BENCH.tools[S.id].hurts:S.k==='card'?!Tarot.STAGE[S.id]?.hurts:S.k==='skill'&&S.part!=='practice'});Back.close();$('studio').hidden=!!this.folded;$('rail').hidden=!this.folded;UI.fit();this.start();this.panel()},
   /** he puts on what was chosen */
   dress(C,stage){Object.assign(Save.data,{team:[...C.team],brew:{...C.brew},rank:C.rank<0?stage:C.rank,tool:C.tool});this.stage=stage;Game.mode='run';Game.boss=null;Game.fresh();Game.god=this.sw.god;const R=Game.run;R.gear=[...C.gear];R.meal=C.meal;R.card=DATA.town.cards.find(c=>c.id===C.card);R.gold=C.gold;Tools.give(C.tool);refresh();P.hp=Math.max(1,Math.round(ST.maxHp*C.hp/100))},
   start(){const S=this.scene,C=this.cfg;if(Entry.on)Entry.off();UI.close();this.over=0;this.plan=null;this.marks=[];Game.stop=0;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});View.reset();
+    Tarot.on=Tarot.mute=false;Tarot.say('');
     if(S.crypt)Crypt.start(C,S.crypt);
+    else if(S.k==='card')Tarot.start(S);
     else if(S.court)Court.start(C,S.from);
     else if(S.k==='tune')Tuning.enter();
     else if(S.k==='level')this.enter(C,C.stage,C.i,S.from,{room:C.room||undefined,waves:this.path()[C.i].waves?.[C.set]});
@@ -233,12 +236,13 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   late(from){const b=Game.boss;if(b.court&&!this.scene.court&&from==='raged'){b.raged=true;b.max=b.hp=Math.round(b.max*b.d.revive);Court.open(b);View.k=1;return}if(from==='half'||b.id==='sking'||b.id==='wking')b.hp=Math.round(b.max*.5);if(b.id==='wking'&&from==='raged'){b.raged=true;P.dz=40;b.dz=24;View.open();View.k=1;return}if(b.id==='sking'&&from==='raged'){b.hp--;b.phase=1;P.dz=40;b.dz=24;View.open();View.k=1}else if(from==='half');else Object.assign(b,{raged:true,max:Math.round(b.max*b.d.revive),hp:Math.round(b.max*b.d.revive),st:{n:'rest',t:.9,last:'crown'}})},
   // ---- the end of it
   /** true: the studio has taken note, the game need not go on to doors, rewards or the summary */
-  end(win){if(!this.on)return false;if(this.scene.k==='whole'&&win&&Game.run.idx<STAGE().path.length-1)return false;if(this.over)return true;Game.phase=win?'done':'dead';this.over=this.scene.move==='spore'?3.25:this.demo?1.4:1.8;if(this.demo)return true;
+  end(win){if(!this.on)return false;if(this.scene.k==='card'){if(win)return true;Tarot.fell=true}if(this.scene.k==='whole'&&win&&Game.run.idx<STAGE().path.length-1)return false;if(this.over)return true;Game.phase=win?'done':'dead';this.over=this.scene.move==='spore'?3.25:this.demo?1.4:1.8;if(this.demo)return true;
     const s=Game.stat;this.log.unshift({win,name:this.name(),t:Game.run.time.toFixed(1),hurt:s.hurt||0,swaps:s.swaps||0,breaks:s.breaks||0,hp:Math.max(0,Math.ceil(P.hp))});this.log.length=Math.min(5,this.log.length);if(win)Sound.fx('win');else UI.toast('倒下了');this.panel();return true},
   /** walking out of a market ends the test of it: true if that is what happened */
   leave(){return this.on&&this.scene.k==='level'&&this.end(true)},
   step(dt){if(!this.on)return;
     if(this.scene.crypt&&!this.over)Crypt.step(dt);
+    if(this.scene.k==='card'&&!this.over)Tarot.tick(dt);
     if(this.scene.court&&this.scene.from==='turn')Court.preview(dt);
     if(!this.over&&this.scene.k==='beast'&&this.scene.move)this.nextTake(dt);
     if(!this.over&&this.scene.k==='move')this.moveStep();
@@ -325,6 +329,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
         top+=row(name,...BENCH.DRILL[k].map(([v,l])=>b(l,D[k]===v,set(k,v))))
     }
     if(S.crypt)top+=Crypt.panel(b);
+    if(S.k==='card')top+=Tarot.panel(b);
     if(S.court){
       const tip=S.from==='turn'?'循环播放砸塌庭院、坠入矿井和落地。按 T 从头重看。':
         S.from==='ram'?'大王连续冲两次。红色箭头出现时方向已锁定，向侧面躲开。':
