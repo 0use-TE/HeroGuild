@@ -35,4 +35,4 @@ const ENDS={
    [0,2.45,'','','第一章　绿叶平原　完'],
    [2.6,4.8,'','','下一章　敬请期待！']
  ],TEASE:2.6,LAST:4.8,card:-1,quiet:[0,0],cues:[[.02,'big']]},
- woods:{paint:t=>paintLast(t,FOGS),lines:FOG_LINES,TEASE:FOG_TEASE,LAST:FOG_LAST,card:21,quiet:[14.4,21],cues:[[.1,'shine'],[1.4,'glass'],[2.2,'rise'],[3.4,'soul'],[7.4,'whoosh'],[9.6,'win'],[15,'rumble'],[21.2,'big'],[27.7,'door']]}};
+ woods:{paint:t=>paintLast(t,FOGS),lines:FOG_LINES,TEASE:FOG_TEASE,LAST:FOG_LAST,card:21,quiet:[14.4,21],cues:[[.1,'shine'],[1.4,'glass'],[2.2,'portal'],[3.4,'soul'],[7.4,'whoosh'],[9.6,'win'],[15,'rumble'],[21.2,'big'],[27.7,'door']]}};

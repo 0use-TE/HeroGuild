@@ -298,7 +298,7 @@ const Royal={
       const wind=S.back?.44:.64;
       if(!S.length){
         e.dir=S.back?sign(S.home-e.x):dir;S.start=e.x;S.length=S.back?Math.max(24,Math.abs(S.home-e.x)):clamp(gap+56,85,240);S.speed=380*speed;
-        Sound.fx('rise');
+        Sound.fx('windup');
       }
       if(u<wind){pose('attack02',0);return}
       if(!S.rush){Sound.fx('dash');S.rush=true;S.snap=[]}
@@ -315,7 +315,7 @@ const Royal={
     }
     if(S.n==='lock'){
       pose('attack01',2);
-      if(!S.ring){S.ring=true;this.walls(e);Sound.fx('rise')}
+      if(!S.ring){S.ring=true;this.walls(e);Sound.fx('drawSteel')}
       if(u>.65){
         walk(106);
         if(gap<=54||u>2.2){e.warn=.4;begin('sweep',{last:'lock'})}
@@ -324,7 +324,7 @@ const Royal={
     }
     if(S.n==='crown'){
       pose('attack01',2);
-      if(!S.sent){S.sent=true;Sound.fx('rise');shake(2);Crown.pillars(hot?2:1,e.d.dmg)}
+      if(!S.sent){S.sent=true;Sound.fx('charge');shake(2);Crown.pillars(hot?2:1,e.d.dmg)}
       if(u>(hot?1.9:1.2))rest(1.3);
       return;
     }

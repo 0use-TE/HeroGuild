@@ -23,17 +23,15 @@ button:hover,button[aria-pressed=true]{border-color:#e2ad62;color:#ffda93;backgr
 button:disabled{opacity:.55;cursor:wait}
 #play{background:#ffcb78;color:#291612;border-color:#ffdf95;min-width:130px}
 #play:hover{background:#ffdf95}
-label{margin-left:auto;color:#d9c7b6;white-space:nowrap}
-input{accent-color:#e7ad61}
 progress{width:100%;height:4px;display:block;accent-color:#f2ad58;border:0}
 progress::-webkit-progress-bar{background:#33242c}
 progress::-webkit-progress-value{background:#f2ad58}
 @media(max-width:760px),(max-height:480px){
 main{width:min(96vw,calc((100dvh - 112px)*16/9))}
-footer{flex-wrap:wrap;gap:6px;padding:6px 0}nav{gap:4px}button{font-size:14px;padding:8px 6px}#play{min-width:90px}label{font-size:13px}
+footer{flex-wrap:wrap;gap:6px;padding:6px 0}nav{gap:4px}button{font-size:14px;padding:8px 6px}#play{min-width:90px}
 }
 @media(max-height:480px){header{display:none}}
-@media(max-width:520px) and (orientation:portrait){main{width:96vw}nav{width:100%;margin:8px 0}nav button{flex:1}label{margin:0}small{font-size:12px}}
+@media(max-width:520px) and (orientation:portrait){main{width:96vw}nav{width:100%;margin:8px 0}nav button{flex:1}small{font-size:12px}}
 </style>
 <main>
  <header><h1>首领出场试听</h1><small id="duration">4.0 秒</small></header>
@@ -51,7 +49,6 @@ footer{flex-wrap:wrap;gap:6px;padding:6px 0}nav{gap:4px}button{font-size:14px;pa
    <button data-id="gking" aria-pressed="false">哥布林大王</button>
    <button data-id="sking" aria-pressed="true">史莱姆王</button>
   </nav>
-  <label><input type="checkbox" checked> 出场音效</label>
   <button id="play" disabled>▶ 播放出场</button>
  </footer>
 </main>
@@ -61,41 +58,30 @@ function installPreview(){
   Studio.folded=true;
   Sound.song=null;
   Sound.play=()=>{};
-  const fx=Sound.fx.bind(Sound);
-  let effects=false;
-  Sound.fx=name=>{if(effects)fx(name)};
+  Sound.fx=()=>{};
   Entry.end=()=>{Studio.speed=0};
   window.preview={
     intro:AUDIO.intro,
     available:id=>Entry.WAYS[id]&&Studio.met(id).length>0,
-    async unlock(){
-      Sound.start();
-      await ac.resume();
-      await Sound.load('sfx');
-      Sound.sv=.22;
-    },
-    show(id,poster,sfx,duration){
+    show(id,cue){
       if(Entry.on)Entry.off();
-      if(!poster)freshBus();
-      effects=!poster&&sfx;
-      Studio.speed=poster?0:1;
+      Sound.entrance=()=>cue;
+      Studio.speed=cue?1:0;
       Studio.play({k:'entry',id,page:'films',title:FOE(id).name+'出场'});
       $('rail').hidden=true;
       if(!Entry.on)throw Error('entry');
-      if(!poster)Entry.duration=duration-.08;
-      if(poster){
+      if(!cue){
         for(let i=0;i<100;i++)step();
         cam.shake=0;
         draw();
       }
     },
-    finish(){Studio.speed=0;Entry.off()},
-    set effects(value){effects=value;if(!value)freshBus()}
+    finish(){Studio.speed=0;Entry.off()}
   };
 }
 const frame=document.querySelector('iframe'),statusText=document.querySelector('[role=status]'),
       play=document.querySelector('#play'),bar=document.querySelector('progress'),
-      bosses=[...document.querySelectorAll('nav button')],fx=document.querySelector('input');
+      bosses=[...document.querySelectorAll('nav button')];
 let preview,track,source,raf,id='sking',busy=false,started;
 const songs=[...document.querySelectorAll('[data-song]')];
 const buffers=new Map();
@@ -129,7 +115,7 @@ const ready=new Promise((resolve,reject)=>{
     };
     check();
   };
-  frame.src='index.html#dev/films';
+  frame.src='index.html'+location.search+'#dev/films';
 });
 for(const b of [...songs,...bosses])b.disabled=true;
 Promise.all([ready,...songs.map(async b=>{
@@ -140,7 +126,7 @@ Promise.all([ready,...songs.map(async b=>{
 .then(([api])=>{
   preview=api;
   selectBossSong();
-  preview.show(id,true,false);
+  preview.show(id);
   frame.style.visibility='visible';
   statusText.textContent='';
   play.disabled=false;
@@ -155,13 +141,14 @@ async function run(){
   if(!track||busy)return;
   busy=true;
   try{
-    await Promise.all([ctx.resume(),preview.unlock()]);
+    await ctx.resume();
     cancelAnimationFrame(raf);
     if(source){source.onended=null;source.stop()}
-    preview.show(id,false,fx.checked,track.duration);
+    started=null;
+    preview.show(id,{duration:track.duration,time:()=>started===null?-1:ctx.currentTime-started});
     source=ctx.createBufferSource();
     source.buffer=track;
-    // Match the four takes for comparison while leaving headroom for impacts.
+    // Match the four takes for comparison.
     const level=ctx.createGain();
     const gainDb={Onslaught:0,Hunt:9,Charge:2,Frenzy:2};
     level.gain.value=10**(gainDb[songs.find(b=>buffers.get(b)===track).dataset.song]/20);
@@ -181,7 +168,6 @@ for(const b of bosses)b.onclick=()=>{
   for(const other of bosses)other.setAttribute('aria-pressed',String(b===other));
   run();
 };
-fx.onchange=()=>{if(preview)preview.effects=fx.checked};
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&source)ctx.suspend();
   else if(source)ctx.resume();

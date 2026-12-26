@@ -99,7 +99,7 @@ const Crypt={
       }
       this.bones=this.bones.filter(b=>{
         if((b.t-=dt)>0)return true;
-        const e=this.enemy(b.id,b.x,b.z);e.cryptRevenant=true;e.hp=Math.ceil(e.max*.5);Sound.fx('rise');return false
+        const e=this.enemy(b.id,b.x,b.z);e.cryptRevenant=true;e.hp=Math.ceil(e.max*.5);Sound.fx('bones');return false
       })
     }
     const unlocked=this.i===1||!W.foes.some(f=>f.hp>0)&&(this.i===0?this.opened>0:!this.lit());

@@ -3,7 +3,7 @@ const Centipede={
   G:140,L:14,R:330,GAP:15,
   start(){Tomb.stage(400);W.ground=[[0,this.R,140],[this.R,400,-60]];Game.enter(60);Game.phase='boss';
     Object.assign(this,{n:12,wall:0,angry:false,trail:[],route:null,at:0,sink:0,tail:null,rocks:[],last:'',old:'',since:0,done:false,left:0,gear:false});
-    const e=this.e=Game.boss=spawn('centi',250,140);e.cracks=STAGGER.most;e.gone=true;this.under(250);this.go('wait',{for:1.6});Sound.play('boss');UI.banner('骨蜈蚣','矿坑最深处，土在自己动',true)},
+    const e=this.e=Game.boss=spawn('centi',250,140);e.cracks=STAGGER.most;e.gone=true;this.under(250);this.go('wait',{for:1.6});Sound.play('boss')},
   go(n,o={}){this.st={n,t:0,...o}},
   /** out of sight below the floor (or above the ceiling) */
   under(x,up){this.sink=0;this.route=null;this.tail=null;this.trail=[];for(let i=0;i<140;i++)this.trail.push(up?[x,-40-i*2]:[x,200+i*2])},

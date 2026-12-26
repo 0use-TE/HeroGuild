@@ -46,7 +46,7 @@ const Opening={mode:'',t:0,line:null,shown:-1,heard:false,shards:[],u:0,
   /** up from below the edge, a wide arc over the right of the picture, faster and faster into the place of the logo */
   arc(b){const s=clamp(b/(DASH+HIT),0,1),k=.6*s+.4*s*s*s,q=1-k,f=(a,b,c,d)=>q*q*q*a+3*q*q*k*b+3*q*k*k*c+k*k*k*d;return[f(290,470,560,UI.lx),f(392,250,-20,UI.ly)]},
   soar(){if(this.mode!=='dash')return;const b=Title.m+DASH,x=$('reel').getContext('2d'),k=this.k*240/640;if(b>=DASH+HIT)return this.strike();
-    const ring=[[0,'shine'],[.45,'whoosh'],[1.15,'soul'],[DASH,'rise']];while(this.rung<ring.length&&b>=ring[this.rung][0])Sound.fx(ring[this.rung++][1]);
+    const ring=[[0,'shine'],[.45,'whoosh'],[1.15,'soul'],[DASH,'portal']];while(this.rung<ring.length&&b>=ring[this.rung][0])Sound.fx(ring[this.rung++][1]);
     x.setTransform(k,0,0,k,0,0);x.imageSmoothingEnabled=false;x.globalAlpha=1;x.clearRect(0,0,640,360);const f=1-clamp((b-.3)/1.1,0,1);if(f>0){x.globalAlpha=f;x.drawImage(this.still,0,0,640,360);x.fillStyle=`rgba(14,14,58,${.5*clamp(b/.7,0,1)})`;x.fillRect(0,0,640,360);x.globalAlpha=1}this.star(x,b,0,q=>this.arc(q),()=>0)},
   climb(){if(this.mode!=='bridge')return;const b=Title.m+BRIDGE,x=$('reel').getContext('2d'),k=this.k*240/640,S=Math.round(this.height(b)/2)*2;if(b>=STRIKE)return this.strike();
     Sound.film(FILM_CUT+b);const ring=[[.3,'shine'],[1,'whoosh'],[2.2,'whoosh'],[3.4,'soul']];while(this.rung<ring.length&&b>=ring[this.rung][0])Sound.fx(ring[this.rung++][1]);

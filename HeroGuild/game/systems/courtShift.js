@@ -99,7 +99,7 @@ const CourtShift={
       if(Game.node?.turn&&!P.dead&&Game.tells('turn '+e.id))UI.tale(Game.node.turn,()=>{},'……');
     }
     if(t>=this.wake&&!z.awake){z.awake=true;Sound.fx('shine')}
-    if(t>=this.bind&&!z.bound){z.bound=true;shake(3);Sound.fx('rise')}
+    if(t>=this.bind&&!z.bound){z.bound=true;shake(3);Sound.fx('revive')}
     if(t>=this.stand&&!z.roar){z.roar=true;shake(5);Sound.fx('roar')}
     e.hp=Math.max(1,Math.round(e.max*e.d.revive*this.ease(this.bind,this.stand,t)));
     if(!e.court){if(t>=this.ready)this.finish(e);return}

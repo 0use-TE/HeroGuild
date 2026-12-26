@@ -76,7 +76,7 @@ const Tarot={
   /** the drawing: the fight waits underneath */
   step(dt){this.C+=dt;if(this.real&&this.asks(dt))return;const A=this.AT,was=this.T,c=this.now,past=t=>was<t&&this.T>=t;this.T+=dt;
     for(let i=0;i<3;i++)if(past(A.deal+i*.22))Sound.fx('blip');
-    if(past(A.turn))Sound.fx('rise');if(past(A.rise)){Sound.fx('shine');this.say(`<b>${c.name}</b><i>${this.DECK[c.id][0]}</i><span>${c.good}</span>${c.bad?`<em>${c.bad}</em>`:''}${this.real?`<u>${Touch.on?'点一下收下':'按任意动作键收下'}</u>`:''}`,'tent')}
+    if(past(A.turn))Sound.fx('cardFlip');if(past(A.rise)){Sound.fx('cardBell');this.say(`<b>${c.name}</b><i>${this.DECK[c.id][0]}</i><span>${c.good}</span>${c.bad?`<em>${c.bad}</em>`:''}${this.real?`<u>${Touch.on?'点一下收下':'按任意动作键收下'}</u>`:''}`,'tent')}
     if(this.real){if(past(A.open))this.say('')}else if(past(A.open)||!this.taken&&this.T>=A.open){this.taken=true;this.say('');Game.run.card=c;this.room();refresh();P.hp=ST.maxHp}
     if(this.T>=A.end){if(this.real){this.away();this.stow();return}this.on=false;this.taken=false;this.stow();if(c.stat.hp)number(P.x,P.y-30,'生命上限 '+(c.stat.hp>0?'+':'')+c.stat.hp,c.stat.hp<0?'#ff7070':'#80e890')}},
   /** the demonstration itself, once the card is in its place */
@@ -108,7 +108,7 @@ const Tarot={
   hurt(){if(!this.is('tower')||this.runs(P.quake,10))return;P.quake=W.t+10;Sound.fx('big');shake(5);blast(P.x,P.y-9,64,6,{kb:320});spark(P.x,P.y-6,26,['#f0e4ff','#b090f0','#ffd070'],190,.5,60,2);
     const x=P.x,y=P.y;W.zones.push({t:0,life:.32,get ox(){return P.x},get dz(){return P.dz},draw:z=>{const r=z.t/.32*64;g.globalAlpha=1-z.t/.32;for(let i=0;i<40;i++){const a=i/40*6.283;g.fillStyle=i%2?'#ffd070':'#f0e4ff';g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y-7+Math.sin(a)*r*.45),3,2)}g.globalAlpha=1}})},
   /** the last trumpet: he gets up again, once in an outing */
-  rise(){const R=Game.run;if(!this.is('judgement')||R.judged)return false;R.judged=true;P.hp=Math.round(ST.maxHp*.3);endAct(true);Object.assign(P,{inv:2.6,push:null,stun:0});Game.stop=.2;shake(5);Sound.fx('rise');spark(P.x,P.y-10,44,['#f0e4ff','#ffffff','#ffd070'],160,.8,0,2);return true},
+  rise(){const R=Game.run;if(!this.is('judgement')||R.judged)return false;R.judged=true;P.hp=Math.round(ST.maxHp*.3);endAct(true);Object.assign(P,{inv:2.6,push:null,stun:0});Game.stop=.2;shake(5);Sound.fx('revive');spark(P.x,P.y-10,44,['#f0e4ff','#ffffff','#ffd070'],160,.8,0,2);return true},
   swapped(){if(!this.is('lovers'))return;const fresh=!this.runs(P.love,3);P.love=W.t+3;if(fresh)W.zones.push({t:0,life:1e9,get ox(){return P.x},get dz(){return P.dz},step:z=>{if(!this.runs(P.love,3)||P.dead)z.t=2e9},draw:()=>{const left=P.love-W.t;if(left<.8&&(W.t*10|0)%2)return;stamp('rw_heart',Math.round(P.x)-6,Math.round(P.y)-40+Math.round(Math.sin(W.t*6)))}})},
   dashed(){if(!this.is('moon')||P.moon===1)return;P.moon=1;Sound.fx('soul');
     W.zones.push({t:0,life:1e9,get ox(){return P.x},get dz(){return P.dz},step:z=>{if(P.moon!==1||P.dead||!this.is('moon'))z.t=2e9},draw:z=>{const x=Math.round(P.x)-3,y=Math.round(P.y)-37+Math.round(Math.sin(W.t*4)),R=['.xxx..','xxx...','xx....','xx....','xxx..x','.xxxx.'];

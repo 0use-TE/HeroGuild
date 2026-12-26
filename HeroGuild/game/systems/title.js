@@ -3,7 +3,7 @@ const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)}
 const TUTTI=48*60/84;   // the menu opens on the full orchestra, 48 beats into the piece, and only later comes down to the cello
 const Title={t:0,m:99,px:0,py:0,tx:0,ty:0,
   /** intro: arrive through the cut, with the logo landing at SLAM seconds */
-  enter(intro,wait=0){this.m=intro?-wait:99;parts=[];nums=[];cam.shake=0;if(ac)Sound.load('title');if(!intro)Sound.play('title');else if(!wait){Sound.play(null,.25);Sound.fx('rise')}},
+  enter(intro,wait=0){this.m=intro?-wait:99;parts=[];nums=[];cam.shake=0;if(ac)Sound.load('title');if(!intro)Sound.play('title');else if(!wait){Sound.play(null,.25);Sound.fx('portal')}},
   get busy(){return this.m<2},
   hurry(){if(Opening.travels)return;   // the way to the menu always plays out: an extra tap used to cut it off
     if(this.m<.6)return;if(this.m<SLAM)this.land();this.m=Math.max(this.m,2);$('menu').classList.add('now');this.focus()},

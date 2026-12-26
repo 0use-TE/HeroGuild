@@ -34,7 +34,7 @@ const Tomb={
   again(){Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});P.hp=ST.maxHp;P.cds=[];P.swapCd=0;Studio.over=0;
     if(this.room){const S=this.S;if(!S.cleared)S.wave=0;S.ambush=false;for(const f of S.fires)if(!f.saved)f.out=false,f.hp=2;this.enter(this.id,this.from)}else this.go(this.part)},
   /** an empty stage of this size, everything of the last one put away */
-  stage(w,h=180,ground=140,plats=[]){DATA.rooms.tomb={w,h,theme:'set',ground:[[0,w,ground]],platforms:plats};W.load('tomb',false);View.reset();Game.phase='tomb';Game.boss=null;Game.stop=0;UI.target=null;UI.fade();this.bones=[];this.solids=[];this.axes=[]},
+  stage(w,h=180,ground=140,plats=[]){DATA.rooms.tomb={w,h,theme:'set',ground:[[0,w,ground]],platforms:plats};W.load('tomb',false);View.reset();Game.phase='tomb';Game.boss=null;Game.stop=0;UI.target=null;$('banner').className='';UI.fade();this.bones=[];this.solids=[];this.axes=[]},
   /** keys that are down stay down when he walks through a door */
   keeping(fn){const h={...held},d=[...down];fn();Object.assign(held,h);for(const k of d)down.add(k)},
   floor(min,max){View.flat=true;View.min=min;View.max=max;View.open();View.k=1},
@@ -81,9 +81,9 @@ const Tomb={
   lights(){const L=this.S.fires.filter(f=>!f.out),b=W.foes.find(e=>e.id==='lamper'&&e.hp>0);if(b)L.push({x:b.x,z:b.dz,big:true,carrier:b});return L},
   spot(far=88){for(let i=0;i<80;i++){const x=rnd(42,this.room.w-42),z=rnd(-4,76);if(Math.hypot(x-P.x,(z-P.dz)*1.6)<far||this.blocked(x,z,10)||W.foes.some(f=>f.hp>0&&Math.abs(f.x-x)<16&&Math.abs(f.dz-z)<9))continue;return[x,z]}return[P.x<this.room.w/2?this.room.w-46:46,40]},
   foe(id,x,z,o={}){const e=spawn(id,x,id==='bat'?100:140,{dz:z,cd:rnd(.6,1.3),...o});View.tag(z,x);return e},
-  wave(L){for(const id of L)this.foe(id,...this.spot());Sound.fx('rise')},
+  wave(L){for(const id of L)this.foe(id,...this.spot());Sound.fx('spawn')},
   bury(){for(const f of W.foes)if(f.hp<=0&&!f.buried){f.buried=true;if(f.id==='lamper'){this.douse({x:f.x,z:f.dz,big:true});continue}if(['skel','sksh','skar'].includes(f.id)&&this.shines(f.x,f.dz))this.bones.push({x:f.x,z:f.dz,id:f.id,t:this.REVIVE})}},
-  raise(dt){this.bones=this.bones.filter(b=>{if(!this.shines(b.x,b.z)){Feel.bones(b.x,140,8,0);View.tag(b.z,b.x);return false}if((b.t-=dt)>0)return true;const e=this.foe(b.id,b.x,b.z,{rise:.62});e.cryptRevenant=true;e.hp=Math.ceil(e.max*.5);Sound.fx('rise');return false})},
+  raise(dt){this.bones=this.bones.filter(b=>{if(!this.shines(b.x,b.z)){Feel.bones(b.x,140,8,0);View.tag(b.z,b.x);return false}if((b.t-=dt)>0)return true;const e=this.foe(b.id,b.x,b.z,{rise:.62});e.cryptRevenant=true;e.hp=Math.ceil(e.max*.5);Sound.fx('bones');return false})},
   /** a blade went through here */
   cut(B,z,cast){if(!this.deep)return;for(const f of this.S.fires)if(!f.out&&f.cast!==cast&&Math.abs(f.z-z)<22&&overlap(B,[f.x-10,140-34,f.x+10,142])){f.cast=cast;f.hp--;f.hit=.15;spark(f.x,118,12,['#fbeeff','#c48cff','#8a3ce0'],120,.4);View.tag(f.z,f.x);Sound.fx('hit');if(f.hp<=0){f.out=true;if(f.big||this.S.cleared)f.saved=true;this.douse(f)}}},
   douse(f){Sound.fx('glass');Sound.fx('soul');shake(4);spark(f.x,116,34,['#fbeeff','#c48cff','#8a3ce0','#4a1c86'],170,.8,-60,2);View.tag(f.z,f.x);
@@ -176,7 +176,7 @@ const Tomb={
     if(R.doors.s){const D=R.doors.s,u=clamp((t-this.gateAt)*3,0,1),k=this.open('s')?1-u:1;if(k>0)L.push([90,D.at,()=>g.drawImage(IMG.tb_gs,0,0,45,Math.max(1,Math.round(13*k)),D.at-22,124,45,Math.max(1,Math.round(13*k)))]);else L.push([90,D.at,()=>{for(let i=-1;i<=1;i++){g.fillStyle='#ffe8a0';g.globalAlpha=.4+.3*Math.sin(t*5);g.fillRect(D.at+i*8-1,128+(i?0:2),3,2);g.globalAlpha=1}}])}},
   /** what can be picked up or used, only from close by */
   goods(L){for(const o of W.things){const z=o.z??56;L.push([z,o.x,()=>{o.R??=o.r;o.r=o.R;if(o.coffin){if((W.t*2|0)%2){g.fillStyle='#ffe48c';g.fillRect(o.x-1,96,2,2)}}else o.draw();if(Math.abs(z-P.dz)>16)o.r=0}])}},
-  status(){if(this.part==='climb')return Climb.status();const n=this.PARTS.find(p=>p[0]===this.part)?.[1]||'',R=this.room;return`<strong class="cryptTask">${n}${R?'　·　'+R.name:''}${this.part==='palace'?`　·　魂火 ${this.fires}/3`:''}</strong>`},
+  status(){if(this.part==='climb')return Climb.status();if(this.lord)return '';const n=this.PARTS.find(p=>p[0]===this.part)?.[1]||'',R=this.room;return`<strong class="cryptTask">${n}${R?'　·　'+R.name:''}${this.part==='palace'?`　·　魂火 ${this.fires}/3`:''}</strong>`},
   /** the rooms he has walked through, the doors he has only seen, and himself */
   map(e){const on=!!this.room;if(e.hidden===on)e.hidden=!on;if(!on)return;const all=DATA.tomb.rooms,L=Object.keys(all).filter(k=>all[k].map===this.room.map),K=12,H=9,X0=Math.min(...L.map(k=>all[k].at[0])),Y0=Math.min(...L.map(k=>all[k].at[1])),cols=Math.max(...L.map(k=>all[k].at[0]))-X0+1,rows=Math.max(...L.map(k=>all[k].at[1]))-Y0+1,w=cols*(K+4)+5,h=rows*(H+4)+5,lit=(W.t*2|0)%2;
     const key=[this.id,this.fight,lit,this.fires,L.map(k=>this.state[k]?(this.state[k].cleared?2:1):0)].join();if(this.mapKey===key&&e.width===w)return;this.mapKey=key;if(e.width!==w||e.height!==h){e.width=w;e.height=h;e.style.width=`calc(var(--p)*${w})`;e.style.height=`calc(var(--p)*${h})`}

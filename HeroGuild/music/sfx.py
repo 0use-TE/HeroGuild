@@ -40,18 +40,17 @@ def bank():
      die=(6.,.75,.85,mixd(6,(D(36,5,1,rg,1.8,.5),0,1.),(stab('D2 A2 Eb3',2.4),.05,.75),(SEC('aahm','D3',3,.8,swell=.4),.3,.9),(SEC('ooh','A4',3,.6,swell=.4),.9,.8),(B('D3',5.5,.8),.05,.8),(sweep(3,300,80,1.2),.2,.5))),
      win=(5.,.65,.75,mixd(5,(D(48,2.4,.9,rg,1.2,.5),0,.7),(stab('D3 A3 D4 F#4',2.,'horn',.95),0,1.4),(SEC('aah','A4',2.4,.85,swell=.3),.05,1.),(SEC('aah','D5',2.4,.85,swell=.3),.35,.8),(B('D4',4.5,.6),0,.6),*[(P(n,3,.6),.12+i*.09,.9) for i,n in enumerate('D4 F#4 A4 D5 F#5 A5'.split())])),
      clear=(2.8,.60,.55,mixd(2.8,(D(50,1.6,.6,rg,1.,.3),0,.6),(stab('D3 A3',.35,'horn',.7),0,1.1),(stab('F3 D4',1.2,'horn',.8),.38,1.2),(P('D4',2.2,.6),.38,.8),(P('A4',2.2,.6),.46,.8),(P('D5',2.2,.5),.54,.8))),
-     rise=(1.45,.45,.75,mixd(1.45,(metal(.3,.9,1.12,rg,dec=.2),0,.8),(SEC('aah','A4',1.15,.9,att=.7,swell=.6),0,.8),(SEC('violin','D4',1.15,.9,att=.6,swell=.6,slide=midi('A4')),0,.8),(SEC('bone','A2',1.15,.9,att=.7,swell=.6),0,.8),(sweep(1.2,150,2600,1.,lambda q:q**2),0,.7),*[(drum(50,.5,.3+i*.1,rg,.4,.5),.35+i*.115,.5) for i in range(7)])),
      big=(3.4,.60,.95,mixd(3.4,(D(38,3,1,rg,1.5,.9),0,1.3),(D(60,1.4,.9,rg,.8,1.),.01,.6),(metal(2.4,.7,0,rg,dec=.6),0,.8),(ns(1.2,60,900)*X(-T(1.2)/.25),0,.8))),
      boom=(1.8,.40,.85,mixd(1.8,(D(46,1.6,1,rg,1.1,.9),0,1.2),(ns(.7,120,1600)*X(-T(.7)/.12),0,.9))),
-     door=(1.7,.45,.70,mixd(1.7,(D(58,1.2,.9,rg,.7,.8),0,1.),(ns(.3,200,1400)*X(-T(.3)/.05),0,.9),(ring(.7,310,((1,1,1),(1.7,.6,.7),(2.8,.4,.4)),.10),.02,.25),(scream(.5,95,.25,300,1400),.12,.09))),
+     door=(1.7,.45,.70,mixd(1.7,(D(58,1.2,.9,rg,.7,.8),0,1.),(ns(.3,200,1400)*X(-T(.3)/.05),0,.9),(ring(.7,310,((1,1,1),(1.7,.6,.7),(2.8,.4,.4)),.10),.02,.25))),
      roar=(1.9,.40,.80,mixd(1.9,(scream(1.6,74),0,.9),(scream(1.5,98,.2),.02,.55),(scream(1.6,41,.1,60,500),0,.9))),
      goblin=(.55,.15,.38,mixd(.55,(scream(.2,270,.2,600,3400),0,.8),(scream(.26,340,.25,700,3800),.2,.8))),
-     leap=(.42,.14,.42,mixd(.42,(scream(.22,190,.2,400,2600),0,.45),(sweep(.36,300,1500),.02,1.))),
+     leap=(.42,.14,.42,mixd(.42,(cloth(.16),0,.42),(sweep(.36,300,1500),.02,1.))),
      splat=(.60,.15,.62,mixd(.6,(thud(.3,66,1,.07),0,.8),(gore(.5),0,1.),(ns(.45,300,1400)*(.5+.5*np.sin(6.283*17*T(.45)))**3*X(-T(.45)/.12),.03,1.3))),
      bow=(.50,.12,.48,mixd(.5,(P('D3',.4,.9,.2),0,.7),(sweep(.24,2500,900),.02,.9),(ns(.03,800,5000)*X(-T(.03)/.006),0,.8))),
-     swap=(1.6,.55,.50,mixd(1.6,(sweep(.5,400,2400,.8),0,.8),(SEC('ooh','A4',.5,.7,att=.12),.02,1.),(SEC('ooh','D5',.5,.7,att=.12),.05,.8),(P('D5',1.5,.6),.03,.8),(P('A5',1.5,.6),.08,.6))),
-     shine=(2.4,.70,.48,mixd(2.4,*[(P(n,2.2,.7,.35),i*.06,.8) for i,n in enumerate('D5 A5 D6 F6'.split())],(B('D6',2.2,.35),.1,.5),(SEC('ooh','D5',.7,.5,att=.2),.05,.6))),
-     soul=(1.9,.80,.42,mixd(1.9,(SEC('ooh','A4',.8,.6,att=.25,slide=midi('F4')),0,1.2),(sweep(1.2,600,2400,.4),0,.35),(P('D6',1.4,.4),.1,.6))),
+     swap=(1.6,.55,.50,mixd(1.6,(sweep(.5,400,2400,.8),0,.8),(P('D5',1.5,.6),.03,.8),(P('A5',1.5,.6),.08,.6))),
+     shine=(2.4,.70,.48,mixd(2.4,*[(P(n,2.2,.7,.35),i*.06,.8) for i,n in enumerate('D5 A5 D6 F6'.split())],(B('D6',2.2,.35),.1,.5))),
+     soul=(1.9,.80,.42,mixd(1.9,(sweep(1.2,600,2400,.4),0,.35),(P('D6',1.4,.4),.1,.6))),
      charge=(1.9,.45,.62,mixd(1.9,(metal(.6,.7,1.1,rg,dec=.2),0,.9),(SEC('violin','A4',1.1,.8,att=.9,swell=.5),0,.7),(SEC('violin','Bb4',1.1,.8,att=.9,swell=.5),0,.7),(sweep(1.15,120,1800,1.,lambda q:q**2),0,.7))),
      whoosh=(1.2,.35,.52,mixd(1.2,(sweep(1.,220,1700,.9),0,1),)), fly=(6.6,.35,.30,mixd(6.6,(sweep(6.4,350,1500,.9,lambda q:np.sin(np.pi*q)**.7),0,1),)),
      rumble=(3.4,.35,.70,mixd(3.4,(ns(3.2,25,130,2)*np.sin(np.pi*T(3.2)/3.2),0,1.6),(ns(3,90,500)*np.sin(np.pi*T(3)/3)**2*(rg.random(int(3*SR))>.5),.1,.12))),
@@ -67,9 +66,44 @@ def bank():
      move=(.12,.05,.16,mixd(.12,(ns(.08,1400,5200)*X(-T(.08)/.012),0,1.),(ring(.1,2600,STEEL,.012),0,.1))),
      no=(.50,.25,.45,mixd(.5,(D(74,.45,.8,rg,.35,.3),0,1.),(P('D2',.45,.8,.8),0,.7),(P('Eb2',.45,.8,.8),0,.7))),
      title=(6.,.70,.95,mixd(6,(D(36,5,1,rg,1.7,.8),0,1.2),(metal(4.5,.7,0,rg,dec=1.3),0,.9),(stab('D2 A2 D3 A3 D4',1.8),0,.8),(SEC('aah','D5',2.2,.95,att=.05,swell=.2),0,.9),(SEC('aah','A4',2.2,.95,att=.05,swell=.2),0,.9),(B('D3',5.6,.8),0,.9))))
+def foley(base):
+    """Edited stereo one-shots. Layer the transient and the tail before normalizing the final cue."""
+    from pathlib import Path
+    from scipy.io.wavfile import read
+    samples={}
+    for name in ('bow','swing','hit'):
+        x=base[name][3]
+        samples[name]=x/np.max(np.abs(x))
+    for path in sorted(Path(__file__).with_name("foley").glob("*.wav")):
+        sr,x=read(path)
+        assert sr==SR and x.ndim==2 and x.shape[1]==2,path
+        samples[path.stem]=x.T.astype(np.float32)/32768
+    def sound(d,peak,*layers,room=.12):
+        return d,room,peak,mixd(d,*[(samples[k],delay,gain) for k,delay,gain in layers])
+    return dict(
+        cardFlip=sound(.45,.48,('card',0,1),room=.04),
+        cardBell=sound(1.45,.34,('crystal',0,1),('glitter',.12,.22),room=.25),
+        spawn=sound(.44,.34,('dust',0,1)),
+        bones=sound(.80,.48,('bones',0,1),('dust',.04,.18)),
+        windup=sound(.84,.53,('surge',0,1),room=.18),
+        drawSteel=sound(.68,.50,('plate',0,.75),('surge',.03,.46),('clink',.09,.18)),
+        portal=sound(1.65,.45,('dust',0,.55),('glitter',.02,1),room=.28),
+        revive=sound(1.60,.53,('crystal',0,.65),('glitter',.06,1),('dust',.02,.45),room=.32),
+        bow2=sound(.37,.48,('string',0,.53),('bow',.01,.80)),
+        bow3=sound(.36,.49,('snap',0,.57),('string',.02,.38),('bow',0,.86)),
+        swing2=sound(.37,.47,('fast',.065,.29),('swing',0,.86)),
+        swing3=sound(.41,.50,('heavy',.035,.26),('swing',0,.65),('dust',.01,.37)),
+        hit2=sound(.40,.70,('wood',0,.7),('hit',.004,.76)),
+        hit3=sound(.35,.65,('heavy',0,.32),('wood',.014,.45),('hit',0,.82)),
+        armor=sound(.48,.62,('plate',0,1),('clink',.006,.28)),
+        armor2=sound(.45,.65,('wood',0,.72),('plate',.012,.67)),
+        parry2=sound(.60,.67,('clink',0,.90),('plate',.012,.43),room=.28),
+    )
+
 def write(mp3,ir):
     out=[np.zeros((2,int(.5*SR)),np.float32)];out[0][:,int(.1*SR)]=.95;at=.5;idx={}
-    for n,(d,w,pk,x) in bank().items():
+    sounds=bank();sounds.update(foley(sounds))
+    for n,(d,w,pk,x) in sounds.items():
         k=int(d*SR);x=x.astype(np.float32);y=(x*(1-w*.35)+wet(x,ir)[:,:x.shape[1]]*w*.9)[:,:k];f=np.clip((k-np.arange(k))/(min(.25,d*.3)*SR),0,1);y=filt(y,'high',30,2)*f;y=np.tanh(y/abs(y).max()*1.25)/np.tanh(1.25)*pk
         idx[n]=[round(at,4),d];out.append(y.astype(np.float32));out.append(np.zeros((2,int(.06*SR)),np.float32));at+=(k+int(.06*SR))/SR
     mp3(np.concatenate(out,1),'sfx','112k');return{'sfx':idx}

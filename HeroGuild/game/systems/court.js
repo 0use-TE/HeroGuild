@@ -140,15 +140,15 @@ const Court={
       if(move==='ram'){
         go('ram',{leg:1,count:e.fury?3:2});
         this.aimRam(e,e.st);
-        Sound.fx('rise');
+        Sound.fx('windup');
       }else if(move==='axe'){
         go('hurl',{wind:e.fury?.64:.78});
-        this.aimAxe(e,e.st);Sound.fx('rise');
+        this.aimAxe(e,e.st);Sound.fx('drawSteel');
       }else if(move==='quake'){
-        go('quake',{wind:e.fury?.78:.93});Sound.fx('rise');
+        go('quake',{wind:e.fury?.78:.93});Sound.fx('windup');
       }else if(move==='beams'){
         go('beams',{...Pit.lead(e,.42),wind:e.fury?.72:.88});
-        Sound.fx('rise');
+        Sound.fx('drawSteel');
       }else if(e.lastCombo)go('cleave',{index:0});
       else go('jump',{...Pit.lead(e,.52),from:e.dz});
       return;

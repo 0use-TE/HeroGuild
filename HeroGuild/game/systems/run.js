@@ -41,7 +41,7 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   tells(k){if(Studio.on||this.silent||Save.data.told.includes(k))return false;Save.data.told.push(k);Save.write();return true},
   step(dt){const R=this.run;this.t+=dt;if(this.mode==='run'&&!P.dead&&this.phase!=='won')R.time+=dt;if(this.phase==='fight'&&!P.dead){if(this.pause>0){if((this.pause-=dt)<=0)this.spawnWave()}else if(!W.foes.some(e=>e.hp>0)){if(this.wave<this.waves.length)this.pause=.6;else this.cleared()}}},
   /** nobody turns up behind his back: the first group waits along the way, the next one between him and the door. Only when he is already standing at the door do they come from the open side */
-  spawnWave(){const L=this.waves[this.wave++],first=this.wave===1,near=P.x>W.w-140,[a,b]=!W.tiles?[20,W.w-20]:first?[140,W.w*.62]:near?[P.x-190,P.x-75]:[Math.max(P.x+75,W.w*.55),W.w-18];
+  spawnWave(){Sound.fx('spawn');const L=this.waves[this.wave++],first=this.wave===1,near=P.x>W.w-140,[a,b]=!W.tiles?[20,W.w-20]:first?[140,W.w*.62]:near?[P.x-190,P.x-75]:[Math.max(P.x+75,W.w*.55),W.w-18];
     // every floor has its people: those who shoot stand high, the heavy ones stay below, and at least one of each group is on the ground
     const S=W.plats.filter(p=>p.x+p.w/2>a-20&&p.x+p.w/2<b+24&&(Math.abs(p.x+p.w/2-P.x)>70||P.y-p.y>70)).map(p=>({p,room:p.w>100?2:1})),G=W.h>220?.6:.25;let low=0;
     for(const[i,id]of L.entries()){let x,y,n=0;do{x=clamp(a+(i+rnd(.15,.85))*(b-a)/L.length,18,W.w-18);if(!W.tiles)x=rnd(a,b);n++}while(Math.abs(x-P.x)<70&&n<30);y=W.groundAt(x);const D=FOE(id),up=['slinger','archer'].includes(D.brain),free=S.filter(s=>s.room>0&&(up||!D.armor&&D.brain!=='shield'||y-s.p.y<60));

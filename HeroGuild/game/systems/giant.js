@@ -9,7 +9,7 @@ const Giant={
     const hand=s=>({s,x:160+s*108,y:122,f:4,hp:0,out:false});
     Object.assign(this,{phase2:false,shut:0,done:false,L:hand(-1),R:hand(1),hx:160,hy:112,mouth:0,lean:0,chest:false,fogs:null,last:'',n:0,part:null,sleep:0});
     const e=this.e=Game.boss=spawn('giant',160,140,{dz:60});e.cracks=STAGGER.most;e.gone=true;const u=e.max/1450;this.L.hp=this.R.hp=300*u;this.fire=400*u;this.was=e.hp;
-    Sound.play('boss');this.go('talk',{k:'before',then:()=>{UI.banner('骷髅巨人','躲开手掌，砍灭手腕上的火',true);this.go('rest',{for:1})}})},
+    Sound.play('boss');this.go('talk',{k:'before',then:()=>this.go('rest',{for:1})})},
   go(n,o={}){this.st={n,t:0,...o}},
   get live(){return[this.L,this.R].filter(h=>!h.out)},
   /** the hand on the hero's side, if its fire still burns */

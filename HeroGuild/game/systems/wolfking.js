@@ -54,7 +54,7 @@ const Wolf={FPS:20,PACE:54.5,LANES:[9,25,41,57],
     if(S.n==='stuck'){this.loop(e,'stuck',t,9);if(t>1.35)this.go(e,'pull');return}
     if(S.n==='pull'){if(t>.12&&once('a')){spark(e.x+e.dir*62,e.y-3,8,['#ffffff','#c9d5d9'],110,.3,240);Sound.fx('parry')}if(this.clip(e,'pull',t))this.go(e,'rest',{wait:.85});return}
     // ---- he gathers himself, and comes down where the hero stood when he began. The blade lands with him
-    if(S.n==='crouch'){const W0=.78;if(once('a')){const d=e.dir,far=clamp(Math.abs(P.x-e.x)-34,24,210);S.x1=clamp(e.x+d*far,34,W.w-34);S.z0=e.dz;S.z1=V?clamp(P.dz,View.min,View.max):undefined;Sound.fx('rise');if(V)King.mark({x:S.x1+d*34,dz:S.z1,life:W0+.5,draw:z=>{if(e.hp>0&&!(e.broken>0))King.warn(z,S.x1+d*34,46,15)}});else this.show(e,S.x1-d*8,S.x1+d*76,W0+.5)}
+    if(S.n==='crouch'){const W0=.78;if(once('a')){const d=e.dir,far=clamp(Math.abs(P.x-e.x)-34,24,210);S.x1=clamp(e.x+d*far,34,W.w-34);S.z0=e.dz;S.z1=V?clamp(P.dz,View.min,View.max):undefined;Sound.fx('windup');if(V)King.mark({x:S.x1+d*34,dz:S.z1,life:W0+.5,draw:z=>{if(e.hp>0&&!(e.broken>0))King.warn(z,S.x1+d*34,46,15)}});else this.show(e,S.x1-d*8,S.x1+d*76,W0+.5)}
       this.clip(e,'crouch',t);if(t>W0){Sound.fx('leap');this.dust(e,e.x,false);this.go(e,'leap',{x0:e.x,x1:S.x1,z0:S.z0,z1:S.z1})}return}
     if(S.n==='leap'){const D=.5,u=Math.min(1,t/D);this.clip(e,'leap',t);e.x=lerp(S.x0,S.x1,u);if(V)e.dz=lerp(S.z0,S.z1,u);e.y=G-Math.sin(u*Math.PI)*62;e.vy=0;if(u===1){e.y=G;this.go(e,'land')}return}
     if(S.n==='land'){if(once('a')){shake(6);Sound.fx('slash');Sound.fx('door');Game.stop=Math.max(Game.stop,.05);this.dust(e,e.x+e.dir*58,true);this.dust(e,e.x-e.dir*16,false);if(V){Studio.mark(boxOf(e,[-12,-60,80,4]),'#ff6060');if(King.under(e.x+e.dir*34,e.dz,48,17)&&P.y>G-34)hurtHero(e.d.skillDmg.leap,sign(P.x-e.x),null)}else this.hit(e,-8,73,62,e.d.skillDmg.leap)}
@@ -83,7 +83,7 @@ const Wolf={FPS:20,PACE:54.5,LANES:[9,25,41,57],
   rings(e){const x=e.x+e.dir*12,y=e.y-66;for(let j=0;j<3;j++)W.zones.push(Goo.deep(e.dz,{t:-j*.17,life:.6,ox:x,draw(z){if(z.t<0)return;const u=z.t/.6;g.globalAlpha=1-u;dotRing(x,y,6+u*64,'#e4f6ff',44,.8);g.globalAlpha=1}}))},
   // ---- half beaten, he leaps off the ledge, and there he is before the moon
   moonrise(e,S,dt){const t=S.t,G=this.G();P.inv=Math.max(P.inv,.2);W.shots=W.shots.filter(s=>s.team==='hero');
-    if(t<.5){this.clip(e,'crouch',t);if(!S.a){S.a=1;e.warn=.4;Sound.fx('rise');Sound.play(null,.6)}return}
+    if(t<.5){this.clip(e,'crouch',t);if(!S.a){S.a=1;e.warn=.4;Sound.fx('revive');Sound.play(null,.6)}return}
     if(t<.95){if(S.a===1){S.a=2;Sound.fx('leap');shake(3);this.dust(e,e.x,true)}this.clip(e,'leap',Math.min(.3,t-.5));e.y=G-(t-.5)*560;e.vy=0;return}
     if(t<4.05){e.gone=true;e.y=-240;e.vy=0;e.x=lerp(e.x,W.w/2,.1);e.dir=P.x<W.w/2?-1:1;if(S.a===2){S.a=3;this.scene(e,S)}if(t>1.75&&S.a===3){S.a=4;Sound.fx('roar')}if(t>3.5&&S.a===4){S.a=5;e.raged=true;Sound.fx('leap')}return}
     if(t<4.2){e.gone=false;e.pose=[this.K(e)+'leap',9];e.y=lerp(-70,G,clamp((t-4.05)/.14,0,1));e.vy=0;return}

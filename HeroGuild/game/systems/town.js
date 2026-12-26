@@ -10,7 +10,7 @@ const Town={offers:[],lesson:null,
     if(to==='yard')this.yard();else if(to==='street'){const d=DATA.places.town.doors.find(d=>d.to===from);this.place('town',d.x,d.y+5)}else if(to==='hall')this.place('hall',31,122);else this.place(to);UI.fade()},
   // ---- the ring of stones in the hall: he steps on it, turns to light, and is on the plain
   warp:null,
-  leave(){if(this.warp)return;this.warp={t:0};Input.clear();P.vx=P.vy=0;P.dash=null;P.trail=[];P.moving=false;Sound.fx('rise')},
+  leave(){if(this.warp)return;this.warp={t:0};Input.clear();P.vx=P.vy=0;P.dash=null;P.trail=[];P.moving=false;Sound.fx('portal')},
   warping(dt){const q=this.warp;Input.clear();P.anim+=dt;const[x,y]=DATA.places.hall.ring,k=Math.min(1,dt*9);P.x=lerp(P.x,x,k);P.y=lerp(P.y,y,k);P.z=P.sup=0;if(q.t<.55&&(q.t+=dt)>=.55){Sound.fx('soul');shake(3)}else q.t+=dt;if(q.t>=1.05){this.warp=null;Game.next('gear');this.arrive()}},
   /** the same light, setting him down */
   arrive(){const x=P.x,y=P.y;spark(x,y-10,26,['#ffffff','#a8dcff','#54a5f4'],120,.6,60);W.zones.push({t:0,life:.55,draw(z){const u=1-z.t/.55,w=Math.round(13*u);for(const[c,k,a]of[['#54a5f4',1,.35],['#a8dcff',.6,.5],['#ffffff',.25,.8]]){g.globalAlpha=a*u;g.fillStyle=c;const m=Math.max(1,Math.round(w*k));g.fillRect(Math.round(x)-m,0,m*2,Math.round(y))}g.globalAlpha=1}})},

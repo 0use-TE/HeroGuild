@@ -42,7 +42,8 @@ function devToolDetails(t,plain=false){
 const DevAudio={
   volume:.5,job:null,
   music:{title:'标题',film:'开场动画',town:'城镇',tavern:'酒馆',field:'野外 · 主旋律',field2:'野外 · 加强层',boss:'Boss 战 · 主旋律',boss2:'Boss 战 · 加强层'},
-  effects:{swing:'挥击',slash:'斩击',hit:'命中',parry:'格挡',dash:'冲刺',jump:'跳跃',land:'落地',hurt:'受伤',die:'阵亡',win:'胜利',clear:'清场',rise:'升起',big:'重击',boom:'爆炸',door:'开门',roar:'咆哮',goblin:'哥布林',leap:'飞跃',splat:'溅射',bow:'射箭',swap:'切换英灵',shine:'闪光',soul:'灵魂',charge:'蓄力',whoosh:'破空',fly:'飞行',rumble:'震动',crack:'断裂',glass:'碎裂',puff:'烟雾',anvil:'锻造',coin:'金币',pick:'拾取',badge:'勋章',stamp:'盖章',blip:'确认',move:'选择',no:'拒绝',title:'标题',warDrum:'战鼓'},
+  effects:{swing:'挥击',slash:'斩击',hit:'命中',parry:'格挡',dash:'冲刺',jump:'跳跃',land:'落地',hurt:'受伤',die:'阵亡',win:'胜利',clear:'清场',cardFlip:'塔罗翻牌',cardBell:'塔罗显现',spawn:'怪物现身',bones:'骷髅重组',windup:'蓄势',drawSteel:'拔刃',portal:'传送',revive:'复生',
+    bow2:'射箭 · 轻弦',bow3:'射箭 · 紧弦',swing2:'挥击 · 短刃',swing3:'挥击 · 重刃',hit2:'命中 · 重击',hit3:'命中 · 钝击',armor:'击中护甲',armor2:'击中重甲',parry2:'格挡 · 金属',big:'重击',boom:'爆炸',door:'开门',roar:'咆哮',goblin:'哥布林',leap:'飞跃',splat:'溅射',bow:'射箭',swap:'切换英灵',shine:'闪光',soul:'灵魂',charge:'蓄力',whoosh:'破空',fly:'飞行',rumble:'震动',crack:'断裂',glass:'碎裂',puff:'烟雾',anvil:'锻造',coin:'金币',pick:'拾取',badge:'勋章',stamp:'盖章',blip:'确认',move:'选择',no:'拒绝',title:'标题',warDrum:'战鼓'},
   enter(on){
     if(!on&&!Sound.preview)return;
     this.stop();Sound.preview=on;Sound.mute(Save.data.muted);
