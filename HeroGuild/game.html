@@ -6653,6 +6653,8 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   /** the switches of a demonstration are its own, so that looking something up never changes the next fight */
   quick:{god:false,free:false,still:false,boxes:false},
   PLAIN:{team:['soldier','sw'],gear:[],tool:'bomb',hp:100,rank:0,meal:false,card:'',gold:0,brew:{}},
+  // Unreleased tomb rooms are playable only from a local file, loopback or a private LAN.
+  tombPreview:location.protocol==='file:'||/^(?:localhost|\[::1\]|0\.0\.0\.0|(?:127|10)\.\d+\.\d+\.\d+|(?:192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+)$/.test(location.hostname),
   FIGHTS:['level','tomb','keep','whole'],
   get demo(){return!this.FIGHTS.includes(this.scene.k)},get sw(){return this.demo?this.quick:this.cfg},
   // ---- what the rest of the game asks for
@@ -6687,6 +6689,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       Object.assign(C,{stage:0,i:0,set:-1,room:'',from:''});
       if(C.what==='whole')C.what='level';
     }
+    if(!this.tombPreview&&C.what==='tomb')Object.assign(C,{what:'level',stage:0,i:0,set:-1,room:'',from:''});
     if(!Tomb.PARTS.some(([id])=>id===C.tomb))C.tomb='mine';
     if(!this.FIGHTS.includes(C.what))C.what='level';C.gear=C.gear.filter(id=>ITEM(id)).slice(0,DATA.items.slots);if(!TOOL(C.tool))C.tool='bomb';if(C.team.some(id=>!OPEN().includes(id)))C.team=['sw','soldier'];
     Object.assign(Save.data,{seen:Object.keys(DATA.spirits.spirits),runs:1,wins:0,run:null});Back.route()},
@@ -6746,6 +6749,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     history.replaceState(null,'',['#dev/foes',S.id,S.k==='entry'?'play':S.move,S.from].filter(Boolean).join('/'))
   },
   play(S,manual=false){
+    if(!this.tombPreview&&(S.tomb||S.crypt))return Back.open('fight');
     Input.clear();
     this.manual=manual;
     if(S.page==='heroes')Back.heroId=S.id;
@@ -7272,8 +7276,8 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       if(d)return Studio.play(d,move==='play');
     }
     if(section==='court')return Court.play(id);
-    if(section==='crypt')return Crypt.play(id);
-    if(section==='tomb')return Tomb.play(id);
+    if(Studio.tombPreview&&section==='crypt')return Crypt.play(id);
+    if(Studio.tombPreview&&section==='tomb')return Tomb.play(id);
     if(this.heroId&&move){
       const demos=this.demos(page).filter(d=>d.id===id);
       Studio.play(demos.find(d=>this.heroKey(d)===move)||demos[0]);
@@ -7321,10 +7325,10 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   },
   fight(){const S=Studio,C=S.cfg,N=S.path()[C.i],D=DATA.spirits.spirits,level=C.what==='level',put=o=>()=>{Object.assign(C,o);S.keep()},row=(h,...x)=>`<div class="line"><h4>${h}</h4><div>${x.join('')}</div></div>`,pick=(h,k,L)=>row(h,...L.map(([v,n])=>this.b(n,C[k]===v,put({[k]:v})))),fresh={set:-1,room:'',from:''};
     const crowd=w=>Object.entries(w.reduce((o,id)=>({...o,[id]:(o[id]||0)+1}),{})).map(([id,n])=>FOE(id).name+(n>1?'×'+n:'')).join('、');
-    const tomb=C.what==='tomb'&&Tomb.PARTS.find(([id])=>id===C.tomb);
-    const second=Tomb.PARTS.map(([id,name,kind],i)=>this.b(`<small>2-${i+1}</small>${name}`,tomb&&C.tomb===id,put({what:'tomb',tomb:id}),kind)).join('');
+    const tomb=S.tombPreview&&C.what==='tomb'&&Tomb.PARTS.find(([id])=>id===C.tomb);
+    const second=S.tombPreview&&Tomb.PARTS.map(([id,name,kind],i)=>this.b(`<small>2-${i+1}</small>${name}`,tomb&&C.tomb===id,put({what:'tomb',tomb:id}),kind)).join('');
     const what=S.chapters.map((s,k)=>`<h3>第${'一二三四五六'[k]}章　${s.name}</h3><div class="levels">${s.path.map((n,i)=>this.b(`<small>${S.code(k,i)||'小摊'}</small>${S.called(k,i)}`,level&&C.stage===k&&C.i===i,put({what:'level',stage:k,i,...fresh}),n.type)).join('')}${this.b('<small>从头连打</small>整章',C.what==='whole'&&C.stage===k,put({what:'whole',stage:k}))}${k?'':this.b('<small>三波小怪</small>残堡混战',C.what==='keep',put({what:'keep'}))}</div>`).join('')
-      +`<h3>第二章　沉眠墓宫</h3><div class="levels">${second}</div>`;
+      +(second?`<h3>第二章　沉眠墓宫</h3><div class="levels">${second}</div>`:'');
     const how=tomb?'<p class="dim">从选中关卡开始，通关后自动进入下一关。</p>':!level?'':N.type==='fight'?`<h3>${S.code(C.stage,C.i)} ${N.name}</h3>`+row('敌人',this.b('随机',C.set<0,put({set:-1})),...N.waves.map((_,i)=>this.b('甲乙丙丁'[i]+'组',C.set===i,put({set:i}))))+(N.rooms.length>1?row('地图',this.b('随机',!C.room,put({room:''})),...N.rooms.map((r,i)=>this.b('地图 '+(i+1),C.room===r,put({room:r})))):'')+`<p class="dim">${C.set<0?'每次从几组里随机抽一组。想反复测同一组，就选定它':N.waves[C.set].map((w,i)=>`第 ${i+1} 波：${crowd(w)}`).join('<br>')}</p>`
       :N.type==='boss'?`<h3>${S.code(C.stage,C.i)} ${FOE(N.boss).name}</h3>`+pick('从哪开始','from',[['','从头打'],['half','半血'],...(FOE(N.boss).rage||['sking','wking'].includes(N.boss)?[['raged','第二阶段']]:[])])+(S.met(N.boss).length?'<p class="dim">想只看某一招，去“敌人”那一页</p>':''):`<h3>${N.name}</h3><p class="dim">走出大门，测试就结束。金币在下面给</p>`;
     const gear=`<h3>饰品　${C.gear.length} / ${DATA.items.slots}</h3><div class="chips">${C.gear.map((id,i)=>this.b(ITEM(id).name+' ×',false,()=>{C.gear.splice(i,1);S.keep()})).join('')}</div><p>点击图标可重复装备，点击上方名称摘下一件</p><div class="chips">${this.b('随机四件',false,()=>{C.gear=DATA.items.items.map(i=>i.id).sort(()=>Math.random()-.5).slice(0,4);S.keep()})}${this.b('全部摘下',false,put({gear:[]}))}</div><div class="grid">${[...DATA.items.items].sort((a,b)=>a.q-b.q).map(it=>this.b(art('ic_'+it.id)+devQuality(it),C.gear.includes(it.id),()=>{if(C.gear.length>=DATA.items.slots)return void(this.note=`最多带 ${DATA.items.slots} 件，先摘下一件`);else C.gear=[...C.gear,it.id];S.keep()},'cell',`${it.name}（${DATA.spirits.qualities[it.q].name}）：${it.desc}`)).join('')}</div>`;

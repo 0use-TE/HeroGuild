@@ -5,6 +5,8 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   /** the switches of a demonstration are its own, so that looking something up never changes the next fight */
   quick:{god:false,free:false,still:false,boxes:false},
   PLAIN:{team:['soldier','sw'],gear:[],tool:'bomb',hp:100,rank:0,meal:false,card:'',gold:0,brew:{}},
+  // Unreleased tomb rooms are playable only from a local file, loopback or a private LAN.
+  tombPreview:location.protocol==='file:'||/^(?:localhost|\[::1\]|0\.0\.0\.0|(?:127|10)\.\d+\.\d+\.\d+|(?:192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+)$/.test(location.hostname),
   FIGHTS:['level','tomb','keep','whole'],
   get demo(){return!this.FIGHTS.includes(this.scene.k)},get sw(){return this.demo?this.quick:this.cfg},
   // ---- what the rest of the game asks for
@@ -39,6 +41,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       Object.assign(C,{stage:0,i:0,set:-1,room:'',from:''});
       if(C.what==='whole')C.what='level';
     }
+    if(!this.tombPreview&&C.what==='tomb')Object.assign(C,{what:'level',stage:0,i:0,set:-1,room:'',from:''});
     if(!Tomb.PARTS.some(([id])=>id===C.tomb))C.tomb='mine';
     if(!this.FIGHTS.includes(C.what))C.what='level';C.gear=C.gear.filter(id=>ITEM(id)).slice(0,DATA.items.slots);if(!TOOL(C.tool))C.tool='bomb';if(C.team.some(id=>!OPEN().includes(id)))C.team=['sw','soldier'];
     Object.assign(Save.data,{seen:Object.keys(DATA.spirits.spirits),runs:1,wins:0,run:null});Back.route()},
@@ -98,6 +101,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     history.replaceState(null,'',['#dev/foes',S.id,S.k==='entry'?'play':S.move,S.from].filter(Boolean).join('/'))
   },
   play(S,manual=false){
+    if(!this.tombPreview&&(S.tomb||S.crypt))return Back.open('fight');
     Input.clear();
     this.manual=manual;
     if(S.page==='heroes')Back.heroId=S.id;
