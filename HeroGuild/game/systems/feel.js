@@ -70,7 +70,7 @@ const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400
 // Shoot on the first frame, keeping the jump's momentum and full gravity.
 CHOPS.archer={
   name:'落星箭',anim:'archer_down1',frames:[6,7],ms:[110,120],freeFall:true,
-  fx:[{at:0,type:'shot',kind:'arrow',down:90,n:3,spread:28,speed:400,life:.6,pierce:1,dmg:5,kb:30,brk:2,stick:true}]
+  fx:[{at:0,type:'shot',kind:'arrow',slant:1,n:3,spread:14,speed:400,life:.6,pierce:1,dmg:5,kb:30,brk:2,stick:true}]
 };
 FXS.chop=p=>Feel.slam(p);
 // ---- the garrison

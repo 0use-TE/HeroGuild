@@ -22,7 +22,7 @@ FX.warDrum=(w,v=1,out=bus)=>{
   };
   body(w,.68*v);const tail=body(w+.14,.29*v);FX.hit(w,.38*v,out);if(out===bus)Sound.duck(w,.6,.45);return tail
 };
-const LAYER={field:'field2',boss:'boss2'},ALIAS={calm:'town'},SOLO={field:1.7,title:1.35};   // SOLO: how loud the first layer is while it plays alone
+const LAYER={field:'field2',boss:'boss2'},ALIAS={calm:'town'},SOLO={field:1.7,title:1.35,'Boss-Frenzy-Clean':10**(2/20)};   // SOLO: how loud the first layer is while it plays alone
 const Sound={sv:1,song:null,buf:{},late:0,now:null,level:0,muff:0,
   start(){audioOn();if(!ac)return;if(ac.state==='suspended')ac.resume();
     if(!this.mus){const c=ac.createDynamicsCompressor();c.threshold.value=-5;c.knee.value=4;c.ratio.value=14;c.attack.value=.002;c.release.value=.16;master.disconnect();master.connect(c);c.connect(ac.destination);   // only a ceiling: an orchestra needs its quiet
@@ -43,7 +43,7 @@ const Sound={sv:1,song:null,buf:{},late:0,now:null,level:0,muff:0,
   /** name, or null for silence; `fade` in seconds */
   play(n,fade=1.4,from=0){n=this.preview?null:ALIAS[n]||n;if(this.song===n)return;this.song=n;if(!ac)return;this.drop(fade);if(n&&n!=='film')this.begin(n,fade,from)},
   async begin(n,fade,from=0){const L=[n,LAYER[n]].filter(Boolean),old=this.now;try{await Promise.all(L.map(k=>this.load(k)))}catch(e){return}if(this.song!==n||this.now&&this.now!==old)return;
-    const w=ac.currentTime+.05,[a,z]=AUDIO.at[n];this.level=0;this.now={n,t0:w-from,src:L.map((k,i)=>{const s=ac.createBufferSource(),e=ac.createGain();s.buffer=this.buf[k];if(n!=='film'){s.loop=true;s.loopStart=a;s.loopEnd=z}e.gain.value=0;if(!i)e.gain.setTargetAtTime(SOLO[n]||1,w,fade/3);s.connect(e);e.connect(this.mus);s.start(w,a+from);return[s,e]})};
+    const w=ac.currentTime+.05,[a,z]=AUDIO.at[n]||[0,0];this.level=0;this.now={n,t0:w-from,src:L.map((k,i)=>{const s=ac.createBufferSource(),e=ac.createGain();s.buffer=this.buf[k];if(z&&n!=='film'){s.loop=true;s.loopStart=a;s.loopEnd=z}e.gain.value=0;if(!i)e.gain.setTargetAtTime(SOLO[n]||1,w,fade/3);s.connect(e);e.connect(this.mus);s.start(w,a+from);return[s,e]})};
     // while he strolls about the hall the fights' music is made ready, one piece after another
     if((n==='tavern'||n==='town')&&!this.ahead){this.ahead=true;(async()=>{for(const k of['town','field','field2','boss','boss2'])try{await this.load(k)}catch(e){}})()}
     for(const k of['title','film'])if(this.buf[k]&&!L.includes(k)){delete this.buf[k];delete this.wait[k]}},                 // what a chapter needs is unpacked once and kept: doing it at every door cost a hitch and, piece by piece, the memory of the whole tab. Only the opening's two are let go

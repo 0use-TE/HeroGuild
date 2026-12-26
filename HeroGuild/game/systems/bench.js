@@ -153,7 +153,7 @@ const BENCH={
     const team=['archer','sw'],foes=[[73],[102],[131]];
     if(part==='swap')return {team:[...team].reverse(),
       foes:[[49],[79],[107]],do:[[.4,'swap']]};
-    if(part==='plunge')return {team,foes:[[-21],[16],[38]],do:[
+    if(part==='plunge')return {team,foes:[[32],[60],[105]],do:[
       [.35,'jump',.31],[.68,'jump',.28],[.91,'down',.28],[.96,'attack']
     ]};
     const actions={

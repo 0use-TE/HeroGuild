@@ -38,9 +38,9 @@ footer{flex-wrap:wrap;gap:6px;padding:6px 0}nav{gap:4px}button{font-size:14px;pa
 <main>
  <header><h1>首领出场试听</h1><small id="duration">4.0 秒</small></header>
  <div class="tracks" role="group" aria-label="选择出场音乐">
-  <button data-song="Onslaught" data-take="Strings" aria-pressed="false">01 突袭</button>
+  <button data-song="Onslaught" data-take="Strings" aria-pressed="true">01 突袭</button>
   <button data-song="Hunt" aria-pressed="false">02 狼猎</button>
-  <button data-song="Charge" aria-pressed="true">03 破阵</button>
+  <button data-song="Charge" aria-pressed="false">03 破阵</button>
   <button data-song="Frenzy" aria-pressed="false">04 狂袭</button>
  </div>
  <section><iframe title="首领出场动画" tabindex="-1" inert></iframe><span role="status">正在载入战场…</span></section>
@@ -64,12 +64,10 @@ function installPreview(){
   const fx=Sound.fx.bind(Sound);
   let effects=false;
   Sound.fx=name=>{if(effects)fx(name)};
-  // Preserve the impact and name reveal, stretch only the final pose.
-  const advance=Entry.step.bind(Entry);
-  let poseRate=1;
-  Entry.step=dt=>advance(Entry.posed?dt*poseRate:dt);
   Entry.end=()=>{Studio.speed=0};
   window.preview={
+    intro:AUDIO.intro,
+    available:id=>Entry.WAYS[id]&&Studio.met(id).length>0,
     async unlock(){
       Sound.start();
       await ac.resume();
@@ -84,7 +82,7 @@ function installPreview(){
       Studio.play({k:'entry',id,page:'films',title:FOE(id).name+'出场'});
       $('rail').hidden=true;
       if(!Entry.on)throw Error('entry');
-      poseRate=poster?1:1.8/(duration-Entry.way.hit-.5-.08);
+      if(!poster)Entry.duration=duration-.08;
       if(poster){
         for(let i=0;i<100;i++)step();
         cam.shake=0;
@@ -101,6 +99,11 @@ const frame=document.querySelector('iframe'),statusText=document.querySelector('
 let preview,track,source,raf,id='sking',busy=false,started;
 const songs=[...document.querySelectorAll('[data-song]')];
 const buffers=new Map();
+const songName=b=>'Boss-'+b.dataset.song+'-'+(b.dataset.take||'Clean');
+function selectBossSong(){
+  const song=songs.find(b=>songName(b)===preview.intro[id]);
+  if(song)selectSong(song)
+}
 function selectSong(button){
   for(const b of songs)b.setAttribute('aria-pressed',String(b===button));
   track=buffers.get(button);
@@ -130,17 +133,18 @@ const ready=new Promise((resolve,reject)=>{
 });
 for(const b of [...songs,...bosses])b.disabled=true;
 Promise.all([ready,...songs.map(async b=>{
-  const response=await fetch('music/entrance/Boss-'+b.dataset.song+'-'+(b.dataset.take||'Clean')+'.mp3');
+  const response=await fetch('music/entrance/'+songName(b)+'.mp3');
   if(!response.ok)throw Error(response.status);
   buffers.set(b,await ctx.decodeAudioData(await response.arrayBuffer()));
 })])
 .then(([api])=>{
   preview=api;
-  selectSong(document.querySelector('[data-song="Charge"]'));
+  selectBossSong();
   preview.show(id,true,false);
   frame.style.visibility='visible';
   statusText.textContent='';
   play.disabled=false;
+  for(const b of bosses)if(!preview.available(b.dataset.id))b.remove();
   for(const b of [...songs,...bosses])b.disabled=false;
 }).catch(fail);
 function tick(){
@@ -172,8 +176,8 @@ async function run(){
 play.onclick=run;
 for(const b of songs)b.onclick=()=>{selectSong(b);run()};
 for(const b of bosses)b.onclick=()=>{
-  if(b.dataset.id==='sking'&&id!=='sking')selectSong(document.querySelector('[data-song="Charge"]'));
   id=b.dataset.id;
+  selectBossSong();
   for(const other of bosses)other.setAttribute('aria-pressed',String(b===other));
   run();
 };

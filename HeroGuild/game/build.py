@@ -37,6 +37,11 @@ film="const IM=new Proxy({},{get:(_,k)=>IMG['fm_'+k]});\n"+rd("film/scenes.js").
 # the film keeps its cues for effects, but its beeping score and drums give way to the recorded one (music/build.py -> audio/)
 for a,b in(("TR.forEach(","[].forEach("),("const DRUM=(a,b,q,pat)=>{","const DRUM=(a,b,q,pat)=>{return;")): assert film.count(a)==1,a;film=film.replace(a,b)
 AUDIO=dict(at=json.load(open(HERE+"/audio/audio.json")),mp3={os.path.basename(p)[:-4]:base64.b64encode(open(p,"rb").read()).decode() for p in sorted(glob.glob(HERE+"/audio/*.mp3"))})
+# Only the entrances used in combat need to travel with the standalone game.
+AUDIO["intro"]={"sking":"Boss-Onslaught-Strings","gking":"Boss-Frenzy-Clean"}
+for name in AUDIO["intro"].values():
+    with open(HERE+"/../music/entrance/"+name+".mp3","rb") as clip:
+        AUDIO["mp3"][name]=base64.b64encode(clip.read()).decode()
 ORDER=["core/engine.js","core/stage.js","core/input.js","core/save.js","core/audio.js","systems/world.js","systems/balance.js","systems/skills.js","systems/player.js","systems/arts.js","systems/whirl.js","systems/enemies.js","systems/feel.js","systems/goo.js","systems/tools.js","systems/arsenal.js","systems/trinkets.js","systems/relics.js","systems/slinger.js","systems/frontier.js","systems/view.js","systems/court.js","systems/mine.js","systems/oldMine.js","systems/pit.js","systems/courtShift.js","systems/cryptArt.js","systems/crypt.js","systems/forest.js","systems/wolfking.js","systems/town.js","systems/hall.js","systems/entry.js","systems/fall.js","systems/chest.js","systems/run.js","systems/ui.js","systems/menu.js","systems/bench.js","systems/studio.js","systems/tuning.js","systems/backstage.js","systems/tarot.js","systems/title.js","systems/opening.js","systems/finale.js","systems/touch.js","main.js"]
 js="\n".join(f"// ======== {p}\n"+(synth if p=="core/audio.js" else "")+rd(p) for p in ORDER).replace("/*FILM*/",film)
 h=rd("page.html").replace("/*GAME*/",js)
@@ -47,7 +52,7 @@ import re
 h=h.replace("/*LOOK*/",re.sub(r"(?<![\w#.-])(-?\d+(?:\.\d+)?)u\b",r"calc(var(--p)*\1)",rd("look.css")))
 # a picture and a bar first, then everything heavy in small pieces: a browser shows and runs a page as it comes in, and after every piece the bar moves on
 def pieces(size=120000):
-    yield "<script>const DATA="+json.dumps(data,ensure_ascii=False)+";const SRC={},AUDIO="+json.dumps(dict(at=AUDIO["at"],mp3={}))+";</script>"
+    yield "<script>const DATA="+json.dumps(data,ensure_ascii=False)+";const SRC={},AUDIO="+json.dumps(dict(at=AUDIO["at"],intro=AUDIO["intro"],mp3={}))+";</script>"
     yield "<style>"+font("HG",12,N+"Regular.ttc",118)+"</style>";yield "<style>"+font("HGB",16,N+"Bold.ttc",140)+"</style>"
     yield "<script>"+rd("vendor/phaser.min.js")+"</script>"
     row,n=[],0

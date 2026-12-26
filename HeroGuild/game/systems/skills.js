@@ -20,7 +20,7 @@ const FXS={
     if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else Sound.fx('swing');
     return closest
   },
-  shot(p,e,k){const n=e.n||1,m=slope(p),out=e.kind==='crescent'?16:14,s=()=>({x:p.x+p.dir*out*(m?SLANT[0]:1),y:(e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9)+out*m*SLANT[1],slant:m,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,near:e.near,nearKb:e.nearKb,hitStun:e.hitStun,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});
+  shot(p,e,k){const n=e.n||1,m=e.slant??slope(p),out=e.kind==='crescent'?16:14,s=()=>({x:p.x+p.dir*out*(m?SLANT[0]:1),y:(e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9)+out*m*SLANT[1],slant:m,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,near:e.near,nearKb:e.nearKb,hitStun:e.hitStun,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});
     if(p.act)p.act.sent=m;
     for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(p.act?.down??e.down??0))*Math.PI/180+m*TILT;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},
   push(p,e){p.push={vx:e.vx*p.dir,t:e.t};if(e.vy){p.vy=e.vy;p.on=null}}};
