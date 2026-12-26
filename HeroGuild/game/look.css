@@ -31,14 +31,14 @@
 .pause .foot{position:absolute;left:10u;right:10u;bottom:4u;color:var(--dim)}
 .pause .hero{display:grid;grid-template-columns:46u 1fr max-content;gap:8u;align-items:center;padding:3u 10u 5u;border-bottom:1u solid var(--line)}.pause .hero img{width:42u;height:42u;box-shadow:0 0 0 1u #0e0a14}.pause .hero h4{line-height:20u}
 .pause .pick{display:flex;gap:5u}.pause .pick button,.pause .pick>i{width:28u;height:28u;background:#0e0a14;box-shadow:0 0 0 1u var(--line);display:grid;place-items:center}.pause .pick button:focus{box-shadow:0 0 0 2u var(--fill)}
-.pause .pick{align-items:center}.pause .pick button.omen{width:29u;height:49u;margin-left:14u;flex:none}.pause .tells{margin-left:5u;min-width:0}.pause .tells b{color:var(--hi)}.pause .tells p{color:#a8f0a0;line-height:15u}.pause .tells p.lose{color:#ff9ca7}.pause .things{display:grid;grid-template-columns:46u 1fr;gap:6u 8u;align-items:center;padding:7u 10u 0}.pause .about{margin:8u 10u 0;padding-top:5u;border-top:1u solid var(--line);min-height:56u}.pause .about b{color:var(--hi)}
+.pause .omen{grid-area:1/3/3/4;display:block;width:36u;height:61u;background:#0e0a14;box-shadow:0 0 0 1u var(--line)}.pause button.omen:focus{box-shadow:0 0 0 2u var(--fill)}.pause .tells{color:#a8f0a0}.pause .tells em{font-style:normal;color:#ff9ca7}.pause .about :is(u,em){text-decoration:none;white-space:nowrap}.pause .things .pick{gap:4u}.pause .things{display:grid;grid-template-columns:46u 1fr 36u;gap:6u 8u;align-items:center;padding:7u 10u 0}.pause .about{margin:8u 10u 0;padding-top:5u;border-top:1u solid var(--line);min-height:56u}.pause .about b{color:var(--hi)}
 .pause .keysheet{padding:8u 10u 0;gap:0 8u;grid-template-columns:76u 92u 76u 1fr;grid-auto-rows:27u;align-items:stretch}.pause .keysheet dd{line-height:27u}.pause .keysheet dt{flex-shrink:0;white-space:nowrap}.pause .keysheet dt{color:var(--hi)}
 
 #menu.pause :is(.side,.main){border:8u solid;border-image:var(--ui_plate) 8 fill/8u;padding:3u 0}.pause h2{padding-left:10u;color:var(--hi)}
 .pause .side nav button.in{background:#3a3052;color:#fff2c4;box-shadow:inset 3u 0 var(--hi)}.pause .side nav button:focus{background:#8c3038;color:#fff}.pause .opt:focus{background:#3a3052}
 .touch #second :is(kbd,b){display:none}
 .touch .pause .side nav button{line-height:33u!important}.touch .pause .side .quit{margin-top:6u}.touch .pause .seg u{line-height:26u;padding:0 15u}.touch .pause .bar u{height:24u}
-body.touch #menu.pause :is(.opt,.pick button)::after{display:none}
+body.touch #menu.pause :is(.opt,.pick button,.omen)::after{display:none}
 
 .pause .opt .go{justify-self:start;color:var(--hi)}.pause .opt .go::after{content:' ›'}
 .binds{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(8,23u);gap:0 14u;padding:3u 10u 0}.binds>div{display:grid;grid-template-columns:52u 1fr 1fr;gap:4u;align-items:center;border-bottom:1u solid var(--line)}.binds b{color:inherit}
