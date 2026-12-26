@@ -1,11 +1,12 @@
-"""The three gates that pay: spirits, trinkets, gold. One old stone arch for all; what tells them apart is the colour of the fires, the light they throw on the stone,
+"""The gates between rooms: spirits, trinkets, gold, the lord, the merchant. One old stone arch for all; what tells them apart is the colour of the fires, the light they throw on the stone,
 and what lies heaped at the foot and hangs on the frame. gate_<kind>: 11 frames of 116x84 (shut, two as the fires catch, eight burning), floor on row 80, middle on column 58"""
 import numpy as np
 from film import Flat
 from PIL import Image
 W_,H_,c,b=116,84,58,80;top=b-42
-FIRE=dict(stone=("16305c","2c78c8","58b8f8","b4ecff","ffffff"),gear=("3c1458","8c34c0","c868f0","f0b4ff","ffffff"),gold=("6c1c10","d85018","fc9428","fcd85c","fffbe4"))
-TINT=dict(stone=(.62,1.0,1.6),gear=(1.25,.78,1.6),gold=(1.5,1.02,.62))
+FIRE=dict(stone=("16305c","2c78c8","58b8f8","b4ecff","ffffff"),gear=("3c1458","8c34c0","c868f0","f0b4ff","ffffff"),gold=("6c1c10","d85018","fc9428","fcd85c","fffbe4"),
+ boss=("38060e","980c1c","ec2834","ff8c74","fff0dc"),shop=("0a2c26","128460","34d890","b4ffcc","ffffff"))
+TINT=dict(stone=(.62,1.0,1.6),gear=(1.25,.78,1.6),gold=(1.5,1.02,.62),boss=(1.65,.66,.62),shop=(.74,1.42,.92))
 def flame(p,x,y,t,cols,h=26,w=7.2,ph=0):
     X,Y=p.X,p.Y;T=t+ph;v=(y-Y)/float(h);ok=(v>=0)&(v<=1.05);vv=np.clip(v,0,1)
     sway=np.sin(vv*4.2-T*6.283)*vv*2.6;prof=np.minimum(1,.62+vv*2.2)*(1-vv)**.85
@@ -54,6 +55,27 @@ def necklace(p,x0,x1,y,d,mat):
     for x in range(x0,x1+1):
         u=(x-x0)/float(x1-x0)*2-1;yy=int(round(y+d*(1-u*u)));p.put(p.box(x,yy,1,2),'gold',6 if x%2 else 4)
     gem(p,(x0+x1)//2,y+d+4,3.4,mat)
+def skull(p,x,y,r=4,f=0,lit=None):
+    X,Y=p.X,p.Y;j=r-2;k=p.ell(x,y-r-1,r+.4,r-.2)|p.box(x-j,y-3,2*j+1,3);p.edge(k);p.put(k,'plast',5.4);p.add(k&(X>x+r*.5),-1.2);p.add(k&(Y<y-2*r+2),.7);p.add(k&(Y==y-1),-.7)
+    for s in(-1,1):
+        m=p.box(x+f+(1 if s>0 else -2),y-r-1,2,3 if r>4 else 2);p.put(m,'dark',.1)
+        if lit: p.glow(p.box(x+f+(1 if s>0 else -1),y-r,1,1),lit)
+    for i in range(-j+1,j+1,2): p.put(p.box(x+i,y-2,1,2),'dark',.8)
+def bone(p,x,y,w):
+    k=p.box(x,y-1,w,2);e=p.box(x-1,y-2,2,2)|p.box(x-1,y,2,2)|p.box(x+w-1,y-2,2,2)|p.box(x+w-1,y,2,2);p.edge(k|e);p.put(k|e,'plast',5);p.add((k|e)&(p.Y>=y),-1.3)
+def stake(p,x,h,w=5,t=3.6):
+    X,Y=p.X,p.Y;y=b-h;k=p.box(x,y+5,w,h-5)|((abs(X-x-w//2)<=(Y-y)*.5)&(Y>=y)&(Y<y+5));p.edge(k);p.put(k,'wood',t);p.add(k&(X==x),1.1);p.add(k&(X>=x+w-2),-1);p.put(k&(Y<y+5),'wood',t+1.6);p.add(k&(Y<y+5)&(X>x+w//2),-1)
+def rag(p,x,y,w,h,t,ph):
+    X,Y=p.X,p.Y;q=X-x;wob=np.round(np.sin(q*.7-t*6.283+ph)*.7*np.clip((Y-y)/h,0,1));k=(q>=0)&(q<w)&(Y>=y)&(Y+wob<y+h-((q.astype(int)*7)%5));p.edge(k);p.put(k,'red',3.8);p.add(k&(q%4==0),-1);p.add(k&(q==1),.9);p.slab(x-1,y-1,w+2,2,'gold',4)
+def crate(p,x,y,w,h):
+    k=p.box(x,y-h,w,h);p.edge(k);p.planks(k,'wood',4,4,False);f=k&((p.X<x+2)|(p.X>=x+w-2)|(p.Y<y-h+2)|(p.Y>=y-2));p.put(f,'wood',5);p.add(f&((p.X==x+w-1)|(p.Y==y-1)),-1.5)
+def flask(p,x,y,mat,r=3):
+    X,Y=p.X,p.Y;k=p.ell(x,y-r,r+.3,r)|p.box(x-1,y-2*r-2,3,4);p.edge(k);p.put(k,mat,4.8);p.add(k&(X>x+1),-1.2);p.put(p.box(x-1,y-r-1,1,2),mat,7);p.put(p.box(x-1,y-2*r-1,3,1),'steel',6);p.r(x-1,y-2*r-3,3,2,'wood',5,True)
+def awning(p,t):
+    """the merchant's red and white cloth over the arch; its hem stirs"""
+    X,Y=p.X,p.Y;y=top-24;u=(Y-y)/12.;half=20+np.clip(u,0,1)*8;hem=12+np.round(np.sin(X*.35-t*6.283)*.6)
+    i=((X-c)/(half+.01)*4.5+20.5).astype(int);k=(abs(X-c)<=half)&(Y>=y)&(Y<y+hem);sc=(abs(X-c)<=27)&(Y>=y+hem)&(Y<y+hem+3+((X-c+60)%6<4)*1);k|=sc
+    p.edge(k);p.put(k,'plast',6);p.put(k&(i%2==0),'red',4.4);p.add(k&(Y<y+3),.8);p.add(k&(Y>=y+10),-1);p.add(sc,-.6);p.slab(c-21,y-3,43,3,'wood',4.4)
 def gate(kind,o,t=0):
     """o: 0 shut and dark, 1 ajar as the fires catch, 2 open"""
     p=Flat(W_,H_,9);X,Y=p.X,p.Y;cols=FIRE[kind];on=o>0
@@ -69,6 +91,16 @@ def gate(kind,o,t=0):
             crystal(p,c+s*37,b-8,34,4,s*7);crystal(p,c+s*30,b-8,42,3.4,s*4);crystal(p,c+s*44,b-6,22,3.4,s*7)
     if kind=='gold':
         p.post(c-46,b-24,13,24,'wood',3.8);[p.slab(c-47,y,15,2,'steel',3.8) for y in(b-22,b-13)];q=np.random.default_rng(4);k=p.ell(c-40,b-25,6.5,4)&(Y<b-24);p.edge(k);p.put(k,'gold',4.6);[p.put(p.box(c-45+q.integers(0,10),b-28+q.integers(0,4),2,1)&k,'gold',6.6) for _ in range(9)]
+    if kind=='boss':
+        for s in(-1,1):
+            for i,(d,h) in enumerate(((30,40),(36,50),(42,38),(48,45),(54,30))): stake(p,c+s*d-2-(s<0),h+(3 if s>0 and i%2 else 0),5,3.4+(i%2)*.5)
+            for y in(b-24,b-12): k=p.box(min(c+s*28,c+s*57),y,29,2);p.edge(k);p.put(k,'plast',3.4);p.add(k&(X%4==0),-1.6)
+        skull(p,c-37,b-49,5,1,cols[3] if on else None);skull(p,c+36,b-52,5,-1,cols[3] if on else None)
+    if kind=='shop':
+        crate(p,c-55,b-1,18,14);crate(p,c-51,b-16,14,11);flask(p,c-47,b-28,'red');flask(p,c-41,b-28,'blue',2)
+        p.post(c+48,b-52,3,52,'wood',3.8);p.slab(c+34,b-50,21,3,'wood',4.4)
+        for x in(c+36,c+44): p.put(p.box(x,b-47,1,4),'steel',5)
+        k=p.box(c+32,b-43,17,15);p.edge(k);p.put(k,'wood',4.6);p.add(k&((X==c+32)|(Y==b-43)),1.2);p.add(k&((X==c+48)|(Y==b-29)),-1.4);flask(p,c+40,b-30,'green',3)
     # ---- the old stone arch, as it was
     for s in(-1,1):
         x=c+s*17-4;k=p.box(x,top+3,9,b-6-top-3);p.edge(k);p.put(k,'stone',3.6)
@@ -96,6 +128,13 @@ def gate(kind,o,t=0):
     if kind=='stone': helm(p,c-19,top-1,1);sword(p,c-47,b-1,24,-3);sword(p,c+37,b-1,30,4)
     if kind=='gear': necklace(p,c-24,c-13,top+3,7,'red');necklace(p,c+13,c+24,top+3,9,'green');chest(p,c+38,b-1,17,10,False)
     if kind=='gold': sack(p,c+44,b-1,8);coins(p,c-57,c-30,7,2,-4)
+    if kind=='boss':
+        rag(p,c-23,top+5,8,24,t,0);rag(p,c+15,top+5,8,24,t,2)
+        for s in(-1,1): k=p.poly([(c+s*5,16),(c+s*13,15),(c+s*20,4),(c+s*21,12),(c+s*15,21),(c+s*6,22)]);p.edge(k);p.put(k,'plast',4.6);p.add(k&(Y>16),-1.3);p.add(k&(Y<9),1)
+        k=p.ell(c,15,8.4,7.4)|p.box(c-5,19,11,7);p.edge(k);p.put(k,'plast',5.8);p.add(k&(X>c+3),-1.2);p.add(k&(Y<11),.8);p.add(k&(Y>22),-.7)
+        for s in(-1,1): m=p.ell(c+s*3.6,16.4,2.2,2.3);p.put(m,'dark',0);[p.glow(p.box(c+s*4-1,16,2,2),cols[2]),p.glow(p.box(c+s*4-(s>0),16,1,1),cols[4])] if on else None
+        p.put(p.box(c,19,1,2),'dark',.6);[p.put(p.box(x,23,1,3),'dark',.6) for x in(c-3,c-1,c+1,c+3)]
+    if kind=='shop': awning(p,t);barrel=p.box(c+42,b-18,13,17);p.edge(barrel);p.planks(barrel,'wood',4,4);p.add(barrel&(X>c+51),-1);[p.slab(c+41,y,15,2,'steel',4) for y in(b-16,b-6)]
     for s in(-1,1): brazier(p,c+s*31,on,t,cols,0 if s<0 else .45)
     if kind=='stone':
         helm(p,c-42,b-1,1);helm(p,c-20,b-1,-1);helm(p,c+45,b-1,-1)
@@ -105,6 +144,11 @@ def gate(kind,o,t=0):
         m=p.ell(c+47,b-22,4.4,4.4)&~p.ell(c+47,b-22,2.4,2.4);p.edge(p.ell(c+47,b-22,4.4,4.4)&(Y<b-17));p.put(m,'gold',5.4);p.put(p.ell(c+47,b-22,2.4,2.4),'dark',.5);gem(p,c+47,b-28,3,'red')
     if kind=='gold':
         coins(p,c+22,c+50,6,3,2);stack(p,c-23,5);stack(p,c+18,7);stack(p,c+25,3);sack(p,c-50,b-1,6)
+    if kind=='boss':
+        skull(p,c-47,b-1,5,1);skull(p,c-55,b-1,4,1);skull(p,c-51,b-9,4,1);skull(p,c-21,b-1,4,1);bone(p,c-42,b-2,9)
+        skull(p,c+20,b-1,4,-1);skull(p,c+45,b-1,5,-1);skull(p,c+53,b-1,4,-1);bone(p,c+24,b-2,7);sword(p,c+39,b-1,20,3)
+    if kind=='shop':
+        flask(p,c-22,b-1,'red');flask(p,c-29,b-1,'green',2);sack(p,c-39,b-1,5);flask(p,c+20,b-1,'blue');flask(p,c+27,b-1,'gold',2);sack(p,c+38,b-1,5);stack(p,c+22,1)
     L=[(c+s*31,b-24,40,.62,1.25) for s in(-1,1)] if on else ()
     im=p.bake(L,-.25 if on else 0,(.86,.86,.95),TINT[kind],4);return im
 def everything():
