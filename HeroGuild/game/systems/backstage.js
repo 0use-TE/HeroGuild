@@ -152,6 +152,14 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       Sound.start();Sound.fx('blip');this.note='';acts[+x.dataset.n]();if(this.on)this.draw()};if(f!==undefined)e.querySelector(`[data-n="${f}"]`)?.focus({preventScroll:true})},
   b(label,on,fn,cls='',tip=''){return`<button type="button" data-n="${this.acts.push(fn)-1}" class="${on?'on ':''}${cls}"${tip?` title="${esc(tip)}"`:''}>${label}</button>`},
   // ---- a fight
+  prepare(id){
+    const C=Studio.cfg;
+    if(id){
+      C.team=[id,C.team[1]===id?C.team[0]:C.team[1]];
+      Studio.keep()
+    }
+    this.tops.fight=0;this.open('fight')
+  },
   balancePreview(cfg){
     const stage=Studio.chapters[cfg.stage],node=stage.path[cfg.i];
     if(node.type==='shop')return '';
@@ -193,9 +201,30 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   same:(a,b)=>['k','id','part','move','from'].every(k=>(a[k]||'')===(b[k]||'')),
   heroesForDemo:()=>OPEN(),
   heroKey(d){return SP(d.id).skills[d.part]?.icon||d.part},
+  wizardDemos(o,K,face){
+    const up=esc(Bind.of('up')),down=esc(Bind.of('down'));
+    return [
+      {...o,part:'practice',title:'自由练习',pic:face},
+      {...o,part:'combo',title:'奥术飞弹',keys:['attack'],pic:face,
+        desc:`按住普攻连续射击，第三发能穿透敌人。按 ${up} 斜向上射，站在平台上时按 ${down} 斜向下射。`},
+      {...o,part:'plunge',title:CHOPS.wizard.name,keys:['jump','down','attack'],pic:art('sk_plunge'),
+        desc:`空中按住 ${down} 再普攻，向下发射星弹并借力跃起。星核会同时震击周围敌人，仍可接陨星。`,
+        how:'落地后可再用'},
+      ...K.skills.map((s,i)=>({...o,part:i,title:s.name,keys:['skill'+(i+1)],pic:art('sk_'+s.icon),desc:s.desc,how:`冷却 ${s.cd} 秒`})),
+      {...o,part:'swap',title:K.swap.name,keys:['swap'],pic:face,desc:'法师在后备时，按换人键切到法师。'+K.swap.desc},
+      ...BENCH.wizardLinks.map(([part,title,icon,desc,keys])=>({...o,part,title,keys,pic:art('sk_'+icon),desc,link:true}))
+    ]
+  },
+  wizardKeys(d){
+    const key=a=>`<kbd data-action="${a}">${esc(Bind.of(a))}</kbd>`;
+    if(d.part==='plunge')return key('jump')+' → '+key('down')+' + '+key('attack');
+    return d.keys.map(a=>(a==='attack'?'按住 ':'')+key(a)).join(' → ')
+  },
   demos(page){
     if(page==='items')return this.groups().flatMap(([,L])=>L).map(id=>{const it=ITEM(id);return{k:'charm',id,page,title:it.name,q:it.q,sub:gem(it)+' '+devQuality(it),desc:it.desc,how:BENCH[id]?.how,pic:art('it_'+id)}});
-    if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};return[{...o,part:'practice',title:'自由练习',pic:face,desc:id==='archer'?'普攻和散射留下箭矢，第三招召回。':K.style,how:id==='templar'?`普攻只有第三击命中才加一层圣光。按 ${esc(Bind.of('skill1'))} 格挡，普通和完美格挡都加一层。头像最多亮三格。圣光越多，冲锋和裁决越强。按 ${esc(Bind.of('skill2'))} 冲锋或 ${esc(Bind.of('skill3'))} 裁决都会消耗全部圣光。`:'敌人会靠近并还手，可以换敌人、数量和生命'},{...o,part:'combo',title:'普通攻击',desc:id==='templar'?'三连击的最后一击命中获得一层圣光，击中多个敌人也只加一层。':`一套 ${K.combo.length} 下`,pic:face},...(['archer','templar'].includes(id)?[{...o,part:'plunge',title:CHOPS[id].name,pic:face,desc:id==='templar'?'举盾向下猛砸，落地时震开身边的敌人。':'向前斜下方射出三箭，每次腾空限用一次。落地后恢复，箭可用万箭归宗召回。',how:'空中按住下方向键，再按普攻'}]:[]),...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 5 伤害，巨箭 10 伤害起'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face}]});
+    if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};
+      if(id==='wizard')return this.wizardDemos(o,K,face);
+      return[{...o,part:'practice',title:'自由练习',pic:face,desc:id==='archer'?'普攻和散射留下箭矢，第三招召回。':K.style,how:id==='templar'?`普攻只有第三击命中才加一层圣光。按 ${esc(Bind.of('skill1'))} 格挡，普通和完美格挡都加一层。头像最多亮三格。圣光越多，冲锋和裁决越强。按 ${esc(Bind.of('skill2'))} 冲锋或 ${esc(Bind.of('skill3'))} 裁决都会消耗全部圣光。`:'敌人会靠近并还手，可以换敌人、数量和生命'},{...o,part:'combo',title:'普通攻击',desc:id==='templar'?'三连击的最后一击命中获得一层圣光，击中多个敌人也只加一层。':`一套 ${K.combo.length} 下`,pic:face},...(['archer','templar'].includes(id)?[{...o,part:'plunge',title:CHOPS[id].name,pic:face,desc:id==='templar'?'举盾向下猛砸，落地时震开身边的敌人。':'向前斜下方射出三箭，每次腾空限用一次。落地后恢复，箭可用万箭归宗召回。',how:'空中按住下方向键，再按普攻'}]:[]),...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 5 伤害，巨箭 10 伤害起'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face}]});
     if(page==='fortune')return Tarot.demos();
     if(page==='tools')return DATA.tools.tools.map(t=>({k:'tool',id:t.id,page,title:t.name,q:t.q,sub:`${devQuality(t)}　冷却 ${t.cd} 秒`,desc:devToolDetails(t),how:BENCH.tools[t.id].how,pic:art('tb_'+t.id)}));
     if(page==='foes')return Object.keys(DATA.enemies).filter(id=>id[0]!=='_'&&Studio.met(id).length).flatMap(id=>{
@@ -234,6 +263,37 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   heroSkills(id){
     return SP(id).skills;
   },
+  wizardGuide(moves,profile){
+    const find=part=>moves.find(d=>d.part===part);
+    const key=a=>`<kbd>${esc(Bind.of(a))}</kbd>`;
+    const combo=find('apocalypse');
+    const card=d=>this.b(`<span class="spellTitle">${d.pic}<b>${d.title}</b>
+        <span class="spellKeys">${this.wizardKeys(d)}</span></span>
+      <span class="spellTip">${d.desc}</span>
+      <span class="spellMore">${d.how||''}<u>看演示 →</u></span>`,false,this.show(d),'card');
+    return `<div class="wizardGuide">
+      <div class="heroHead">${profile}
+        <div class="wizardBasics"><span>${key('left')} ${key('right')} 移动和转身</span>
+        <span>按住 ${key('attack')} 连射飞弹</span><span>技能只需等冷却，无需法力</span></div>
+        ${this.b('设为首发',false,()=>this.prepare('wizard'))}</div>
+      <section class="wizardLesson">
+        ${combo.pic}
+        <div class="wizardSteps">
+          <div><b>新手连招 · ${combo.title}</b>
+            <span>${key('skill1')} 聚怪</span> → <span>${key('skill2')} 留下幻影</span> → <span>${key('skill3')} 召唤巨陨石</span>
+          </div>
+          面向敌人，3 秒内依次点按。星核和幻影连成光束后，看到紫金色的第三招图标就<span class="wizardFinish">按 ${key('skill3')}。</span>
+        </div>
+        <div class="wizardActions">${this.b('看完整演示',false,this.show(combo))}${this.b('自由练习',false,this.show(find('practice')),'go')}</div>
+      </section>
+      <h3>技能操作 <small>点卡片看演示，演示中按移动键就能接手。</small></h3>
+      <div class="cards wizardSpells">${moves.filter(d=>typeof d.part==='number').map(card).join('')}</div>
+      <h3>魔法联动 <small>按箭头顺序出招。星核和幻影各持续 3 秒，在图标下方的亮条消失前接招。</small></h3>
+      <div class="cards wizardLinks">${moves.filter(d=>d.link).map(card).join('')}</div>
+      <h3>普攻与换人</h3>
+      <div class="cards wizardBasicCards">${card(find('combo'))}${card(find('plunge'))}${card(find('swap'))}</div>
+    </div>`;
+  },
   heroes(){
     const ids=this.heroesForDemo(),id=this.heroId,i=ids.indexOf(id);
     history.replaceState(null,'','#dev/heroes'+(i<0?'':'/'+id));
@@ -249,10 +309,11 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       ${this.b('← '+SP(prev).name,false,()=>this.stepHero(-1),'','上一位英灵')}
       ${this.b(SP(next).name+' →',false,()=>this.stepHero(1),'','下一位英灵')}</div>`;
     const moves=this.demos('heroes').filter(d=>d.id===id);
+    if(id==='wizard')return strip+this.wizardGuide(moves,`<span class="heroProfile">${face(id)}<span>${title(id)}</span></span>`);
     const active=this.heroSkills(id),skills=moves.filter(d=>typeof d.part==='number'&&active.includes(SP(id).skills[d.part]));
     const practice=moves.find(d=>d.part==='practice');
     const extra=moves.filter(d=>d!==practice&&!skills.includes(d)).map(d=>this.b((d.part==='swap'?'上场 · ':'')+d.title,false,this.show(d),'',d.desc)).join('');
-    return strip+`<div class="heroHead">${face(id)}<div>${title(id)}<br>${SP(id).style}</div>${practice?this.b('自由练习',false,this.show(practice),'go'):''}</div>
+    return strip+`<div class="heroHead">${face(id)}<div>${title(id)}<br>${SP(id).style}</div>${practice?this.b('自由练习',false,this.show(practice),'go'):''}${this.b('设为首发',false,()=>this.prepare(id))}</div>
       <div class="cards heroSkills">${skills.map((d,i)=>this.card({...d,sub:Bind.of('skill'+(i+1))},d.how)).join('')}</div>
       <h3>其他演示</h3><div class="chips">${extra}</div>`;
   },

@@ -314,7 +314,14 @@ const Heart={
       const f=under(z.x,z.y)-4;z.vy=Math.min(z.vy+520*dt,300);z.x=clamp(z.x+z.vx*dt,8,W.w-8);z.y+=z.vy*dt;z.ox=z.x;if(z.y>=f&&z.vy>0){z.y=f;z.vy=z.vy>90?-z.vy*.35:0;z.vx*=.45}},
     draw(z){const big=z.heart>12,b=z.vy?0:Math.sin(W.t*3.2+z.ox)*1.4-2,f=under(z.x,z.y);g.fillStyle='rgba(20,16,28,.3)';g.fillRect(Math.round(z.x)-5,f,10,2);stamp('rw_heart',z.x-6,z.y-8+b);if(big&&(W.t*3|0)%3===0){g.fillStyle='#fff';g.fillRect(Math.round(z.x)+5,Math.round(z.y-9+b),1,3);g.fillRect(Math.round(z.x)+4,Math.round(z.y-8+b),3,1)}}})},
   /** a boss is a long fight: he loses one, at half his life */
-  boss(e){if(!e.heart&&e.hp>0&&e.hp<=e.max/2){e.heart=true;this.drop(e.x,e.y-26,this.HALF,e.dz,rnd(40,80)*(Math.random()<.5?-1:1))}}};
+  boss(e){
+    if(!e.heart&&e.hp>0&&e.hp<=e.max/2){
+      e.heart=true;
+      const amount=Balance.hearts.halfBossById[e.id]??this.HALF;
+      this.drop(e.x,e.y-26,amount,e.dz,rnd(40,80)*(Math.random()<.5?-1:1))
+    }
+  }
+};
 
 
 const MeteorGround={

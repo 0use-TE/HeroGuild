@@ -158,6 +158,88 @@ def skills():
         I.part(poly((1,21),(9,19),(3,13),(10,17),(12,14),(14,17),(22,13),(16,19),(24,21),(15,21),(12,25),(9,21)),HEAT)
         I.part(disc(12,19,2),('ffffff',)*5,False)
     mk('judgment','9964bc','27103a',judgment)
+    # Star magic. The same four-point star marks both the core and its echo.
+    cyan=('f3ffff','97ffff','33c6ec','3372c7','1c3065')
+    nova=('ffffff','fff4be','ffc65c','ee713a','8c3452')
+    amethyst=('fff1ff','eba5ff','bd60ff','6939bb','2c1c50')
+    def star(I,x,y,r,ramp,edge=True):
+        pts=[]
+        for j in range(8):
+            angle=j*math.pi/4
+            size=r*(.32 if j%2 else 1.)
+            pts.append((x+math.cos(angle)*size,y+math.sin(angle)*size*1.13))
+        I.part(poly(*pts),ramp,edge)
+        I.part(disc(x,y,max(1,r*.23)),('ffffff',)*5,False)
+    def orbit(I):
+        I.part(disc(12,12,7.6),VIO)
+        I.part(disc(12,12,5.5),amethyst,False)
+        # Two separated arcs let the ring pass behind the upper rim.
+        I.part(line([(5,13),(2,17),(2,19),(6,19),(14,16),(21,11),(24,7),(23,5),(20,5)],2),amethyst)
+        star(I,12,11,5,('ffffff','fff2ff','f3dbff','e8a6ff'),False)
+        star(I,21,9,3.6,nova)
+        star(I,4,5,2.5,cyan,False)
+    mk('orbit','6e429c','190e36',orbit)
+    def plunge(I):
+        for x in (5,19):
+            I.part(line([(x,2),(x,10)],2),amethyst,False)
+        I.part(poly((9,0),(15,0),(14,12),(12,21),(10,12)),amethyst)
+        I.part(line([(2,17),(6,21),(12,22),(18,21),(22,17)],2),cyan)
+        star(I,12,14,7,cyan)
+        star(I,20,5,2.8,amethyst,False)
+    mk('plunge','524696','171239',plunge)
+    def mirror(I):
+        # The silhouette echoes the bent wizard hat and trailing robe.
+        for x,y,p in ((1,7,BLUE),(10,4,cyan)):
+            for h in (6,12):
+                I.part(line([(x-4,y+h),(x+7,y+h)],1.5),p,False)
+            I.part(poly((x+1,y+2),(x+7,y),(x+10,y+4),(x+14,y+6),
+                        (x+10,y+6),(x+9,y+9),(x+11,y+14),(x+4,y+13),
+                        (x-1,y+15),(x+4,y+9),(x+3,y+7),(x,y+6),(x+4,y+4)),p)
+            I.part(line([(x+5,y+6),(x+10,y+6)],1.6),('1c2258',)*4,False)
+        star(I,21,6,4,STEEL,False)
+    mk('mirror','237b96','121839',mirror)
+    def meteor(I):
+        I.part(poly((2,16),(5,9),(14,2),(12,8),(25,0),(21,10),(24,8),
+                    (17,18),(10,23),(5,22)),FIRE)
+        I.part(poly((4,15),(12,9),(10,14),(21,5),(16,14),(10,20)),nova,False)
+        I.part(disc(9,16,6),nova)
+        I.part(poly((5,17),(7,13),(11,13),(13,16),(11,20),(7,20)),FIRE,False)
+        star(I,8,15,3.5,nova,False)
+        for x,y in ((3,6),(17,21),(21,16)):
+            I.part(line([(x,y),(x+2,y-2)],1.5),nova,False)
+    mk('meteor','ac4436','321325',meteor)
+    def collapse(I):
+        for i in range(3):
+            a=i*120
+            I.part(sweep(12.6,12.4,12,12,a-155,a+8,5,.86),amethyst)
+        I.part(disc(12.5,12.5,6.5),amethyst)
+        I.part(disc(12.5,12.5,4.6),('170d2b',)*4,False)
+        star(I,12.5,12.5,3.2,amethyst,False)
+    mk('collapse','8747b0','1c1033',collapse)
+    def twinstar(I):
+        for x,y,p in ((8,16,BLUE),(17,8,cyan)):
+            I.part(disc(x,y,6.3),p)
+            star(I,x,y,6.2,('ffffff','edffff','adffff','67dbff'),False)
+        I.part(arc(12,13,11,180,248,2.1),cyan)
+        I.part(arc(13,12,11,0,66,2.1),cyan)
+    mk('twinstar','274bac','101331',twinstar)
+    def apocalypse(I):
+        I.part(disc(12.5,12.5,10,2),GOLD)
+        for x,y in ((3,3),(3,22),(22,3),(22,22)):
+            I.part(lens(12.5,12.5,x,y,2.3),amethyst)
+        star(I,12.5,12.5,11,nova)
+        I.part(disc(12.5,12.5,4.3),VIO)
+        star(I,12.5,12.5,3.6,amethyst,False)
+    mk('apocalypse','8c4397','270e36',apocalypse)
+    def rift(I):
+        I.part(poly((20,0),(9,9),(11,11),(3,18),(7,17),(3,26),
+                    (15,18),(14,15),(23,8),(17,9)),amethyst)
+        I.part(poly((20,0),(11,9),(13,11),(6,17),(10,15),(3,26),
+                    (15,17),(14,14),(21,9),(16,10)),('1b103c',)*4,False)
+        I.part(line([(21,9),(15,15),(16,17),(7,24)],2.1),cyan,False)
+        star(I,6,7,3.5,cyan,False)
+        star(I,20,18,3.6,amethyst,False)
+    mk('rift','344c92','170e30',rift)
     return O
 def small():
     O={}

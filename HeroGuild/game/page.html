@@ -17,6 +17,10 @@ kbd{display:inline-block;font:inherit;line-height:calc(var(--p)*14);min-width:ca
 
 .pk{display:flex;gap:calc(var(--p)*9);align-items:center;width:100%;text-align:left;margin-top:calc(var(--p)*4);border:calc(var(--p)*4) solid;border-image:var(--row) 4 fill/calc(var(--p)*4);padding:calc(var(--p)*3) calc(var(--p)*7)}.pk:hover,.pk:focus{border-image-source:var(--row_on)}.pk:focus::before{display:none}.pk img{width:calc(var(--p)*36);height:calc(var(--p)*36);box-shadow:0 0 0 var(--p) #0e0a14}.pk em{display:block;color:#c8bcd4}.pk.in em{color:#ffd878}.pk.in img{box-shadow:0 0 0 var(--p) #0e0a14,0 0 0 calc(var(--p)*2) #ffd878}.pk.shut img{filter:brightness(0) opacity(.6)}.pk.wide{min-width:calc(var(--p)*360)}
 .altar>div:first-child{width:calc(var(--p)*170)}.altar>#peek{width:calc(var(--p)*350);min-height:calc(var(--p)*236)}.qs{gap:calc(var(--p)*8);margin:calc(var(--p)*4) 0}.qs .in{border-image-source:var(--btn_on)}
+.guild .box:has(.altar,.pk.wide){padding-block:calc(var(--p)*4)}
+.guild .box:has(.altar,.pk.wide) .row{margin-top:calc(var(--p)*6)}
+.guild :is(.altar .pk,.pk.wide){padding-block:0;margin-top:calc(var(--p)*2)}
+.guild :is(.altar .pk,.pk.wide)>span{line-height:calc(var(--p)*17)}
 /* cards beside things in the world */
 #tip{position:absolute;border:calc(var(--p)*5) solid;border-image:var(--tip) 8 fill/calc(var(--p)*8);padding:calc(var(--p)*7) calc(var(--p)*9);width:max-content;max-width:calc(var(--p)*262);text-shadow:none}#tip:empty{display:none}
 h4,h2{font:400 calc(var(--p)*16)/calc(var(--p)*21) HGB,"Noto Sans CJK SC",sans-serif}#tip b,.box b,h3{color:#ffd878}
@@ -88,7 +92,7 @@ button:focus:not(:disabled)::before{content:"";position:absolute;left:calc(var(-
 :is(#dev,#studio) .moveLine>div{display:flex;flex-wrap:wrap;gap:5px}
 :is(#dev,#studio) .moveLine button{padding:3px 8px}
 #studio section.moveList{gap:0}
-#studio #st_shield{color:#89dfff}
+#studio #st_shield,#studio section.kingHint{color:#89dfff}
 #studio .foeNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:0 1 350px;margin-left:auto}
 #studio .foeNav button{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 6px}
 #studio .foeNav span{color:#c5bada}
@@ -183,6 +187,57 @@ body.touch #menu .box button:not(.up):not(.tabs *):not(nav *){line-height:calc(v
 #dev .cards.heroSkills{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
 #dev .heroSkills .card{align-items:flex-start;padding:18px 14px}
 #dev .heroSkills p{margin:8px 0}
+/* Wizard instructions share the same keycaps with the live practice rail. */
+#dev .wizardGuide{container-type:inline-size}
+:is(#dev .wizardGuide,#studio .wizardCoach) kbd{display:inline-block;background:#171426;border:1px solid #9183ba;box-shadow:0 2px #625587;color:#fff4ce;font:inherit;line-height:20px;text-align:center;min-width:25px;padding:0 5px 1px}
+#dev .wizardGuide .heroHead{gap:12px 24px;flex-wrap:wrap}
+#dev .wizardGuide .heroProfile img{width:48px;height:48px}
+#dev .wizardGuide .heroProfile b{display:inline}
+#dev .wizardBasics{display:flex;gap:8px 22px;flex-wrap:wrap}
+#dev .wizardBasics span:last-child,#dev .wizardGuide small{color:#c4b8d8}
+#dev .wizardLesson{display:flex;gap:16px;align-items:center;padding:14px 16px;border:2px solid #6d4e99;border-left:5px solid #c898ff;background:#2a2041}
+#dev .wizardSteps{flex:1;line-height:26px}
+#dev .wizardSteps div{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;color:#eadbff}
+#dev .wizardSteps b{color:#ffd878;margin-right:12px}
+#dev .wizardSteps span{white-space:nowrap}
+#dev .wizardFinish{color:#ffd878}
+#dev .wizardSteps kbd{border-color:#d2adff}
+#dev .wizardActions{display:flex;gap:8px}
+#dev .wizardActions button{padding:8px 14px}
+#dev .wizardActions button:first-child{background:#554078}
+#dev .wizardActions button:first-child:hover{background:#714fa0}
+#dev .wizardGuide h3{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap}
+#dev .wizardGuide .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dev .wizardGuide .card{flex-direction:column;align-items:stretch;gap:7px;padding:12px 14px;cursor:pointer}
+#dev .spellTitle,#dev .spellMore{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+#dev .spellTitle :is(.px,img){width:36px;height:36px}
+#dev .spellKeys{margin-left:auto;color:#cbbce9}
+#dev .spellMore{color:#bfb4d3;margin-top:auto}
+#dev .spellMore u{margin-left:auto}
+@container(max-width:975px){
+ #dev .wizardGuide .heroHead{gap:8px 15px}
+ #dev .wizardGuide .wizardBasics{order:1;flex:0 0 100%}
+ #dev .wizardActions{flex-direction:column}
+ #dev .wizardSteps div{gap:6px}
+}
+@container(max-width:830px){
+ #dev .wizardGuide .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dev :is(.wizardSpells,.wizardBasicCards) .card:last-child{grid-column:1/-1}
+ #dev .wizardSteps b{width:100%}
+}
+@container(max-width:640px){
+ #dev .wizardLesson{flex-direction:column;align-items:stretch;gap:12px;padding:12px}
+ #dev .wizardLesson>.px{display:none}
+ #dev .wizardActions{flex-direction:row}
+ #dev .wizardActions button{flex:1}
+ #dev .wizardGuide .cards{grid-template-columns:minmax(0,1fr)}
+}
+#studio .wizardCoach{line-height:24px}
+#studio .wizardCoach b{color:#ffd878}
+#studio .wizardCoach kbd[data-next]{color:#171426;background:#ffd878;border-color:#fff3bc;box-shadow:0 2px #b8742c}
+#studio .wizardCoach span{color:#c3b7d6}
+#studio .wizardCoach div{margin-top:6px}
+#studio #st_wizard{color:#b2f5c6;min-height:72px}
 </style></head><body><!--LOAD--><main id="stage"><canvas id="view" width="320" height="180" role="img" aria-label="游戏画面"></canvas>
 <div id="pain"></div><div id="hud" hidden><div id="path"></div><div id="lesson"></div><div id="boss" hidden><div id="bossbg"></div><div id="bosstrail"></div><div id="bossfill"></div><div id="bossname"></div></div>
 <div id="plate"><div id="who"><img id="face1" alt=""></div><div id="second"><img id="face2" alt=""><div id="swapcd"></div><b id="swapnum"></b><kbd>Q</kbd></div><div id="hpbar"><div id="hptrail"></div><div id="hpfill"></div><div id="hpnum"></div></div><div id="dash"></div><div id="skills"></div><div id="pot"></div></div>

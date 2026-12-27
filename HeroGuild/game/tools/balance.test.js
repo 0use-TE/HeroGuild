@@ -11,7 +11,7 @@ const B=vm.runInNewContext(fs.readFileSync(__dirname+'/../systems/balance.js','u
 const valid=n=>Number.isFinite(n)&&n>0;
 // Design baselines are deliberately independent of data/balance.json.
 assert.deepEqual(B.hero,{health:100,hpPerRank:10,defenceLimit:.6,hitInv:.9});
-assert.deepEqual(B.hearts,{normal:.05,armored:.08,perFang:.05,small:8,halfBoss:15,midBoss:25,endBoss:55});
+assert.deepEqual(B.hearts,{normal:.05,armored:.08,perFang:.05,small:6,halfBoss:6,halfBossById:{anubisSun:15},midBoss:25,endBoss:55});
 assert.deepEqual(DATA.balance.mob,{
   hp:[1,1.065,1.13,1.325,1.39,1.455],
   damage:[1,1.055,1.11,1.275,1.33,1.385],
@@ -21,8 +21,10 @@ assert.deepEqual(DATA.balance.boss,{mid:{hp:1.195,damage:.99025},final:{hp:1.585
 const plains=DATA.stages.stages[0],E=DATA.enemies;
 const baseDamage={bat:5,slime:6,skel:7,skar:8,slinger:8,goblin:9,sksh:10,heavy:10};
 for(const [id,dmg] of Object.entries(baseDamage))assert.equal(E[id].dmg,dmg,id);
+const {qualities,spirits}=require('../data/spirits.json');
+for(const q of qualities)assert.equal(q.attack,1,`${q.name} quality cannot boost attacks`);
 // Flash consumes marks on the outward pass. No new marks before returning.
-const flash=require('../data/spirits.json').spirits.sw.skills[1];
+const flash=spirits.sw.skills[1];
 const pass=(fx,n)=>fx.dmg+(fx.cuts+2*n)*fx.each+fx.last+n*fx.per;
 assert.equal(flash.cd,9);
 assert.equal(pass(flash.again.fx[0],0),11);
@@ -32,7 +34,7 @@ assert.deepEqual([0,1,2,3].map(n=>pass(flash.fx[0],n)+11),[30,36,42,48]);
   const {P,tickSkillCooldowns,stepAct}=vm.runInNewContext(
     fs.readFileSync(__dirname+'/../systems/player.js','utf8')+'\n({P,tickSkillCooldowns,stepAct})',
     {Balance:B,Q:()=>({attack:1})});
-  const def=require('../data/spirits.json').spirits.soldier.skills[1];
+  const def=spirits.soldier.skills[1];
   assert.equal(def.frames.length,def.ms.length);
   const finish=def.fx.filter(e=>['windSweep','driveSweep','sweep'].includes(e.type));
   assert.deepEqual(finish.map(e=>e.type),['windSweep','driveSweep','sweep']);
@@ -148,4 +150,23 @@ assert.equal(B.heartOdds(E.slime,1),.10);
 assert.equal(B.heartOdds(E.sksh,0),.08);
 assert.equal(B.heartOdds(E.sksh,1),.13);
 assert.equal(B.heartOdds(E.heavy,0),.08);
+// Check actual drops, including the existing suppression in Anubis's first two phases.
+{
+  const W={room:'slime',w:320,zones:[]};
+  const heart=vm.runInNewContext(fs.readFileSync(__dirname+'/../systems/tools.js','utf8')+'\nHeart',{
+    Balance:B,W,Game:{run:{luck:.95}},ST:{count:()=>0},rnd:lo=>lo,clamp:x=>x
+  });
+  heart.from({d:E.slime,x:50,y:100});
+  assert.deepEqual(W.zones.map(z=>z.heart),[6]);
+  for(const [id,reward] of [['sking',6],['gking',6],['anubis',null],['anubisSun',15]]){
+    W.zones.length=0;
+    const boss={id,x:100,y:100,max:100,hp:51,heart:id==='anubis'};
+    heart.boss(boss);
+    assert.equal(W.zones.length,0);
+    boss.hp=50;
+    heart.boss(boss);
+    heart.boss(boss);
+    assert.deepEqual(W.zones.map(z=>z.heart),reward===null?[]:[reward],id);
+  }
+}
 console.log('Chapter curves, shops, bosses, summons, defence and healing OK');

@@ -2,7 +2,8 @@
   "hero": {"health": 100, "hpPerRank": 10, "defenceLimit": 0.6, "hitInv": 0.9},
   "hearts": {
     "normal": 0.05, "armored": 0.08, "perFang": 0.05,
-    "small": 8, "halfBoss": 15, "midBoss": 25, "endBoss": 55
+    "small": 6, "halfBoss": 6, "halfBossById": {"anubisSun": 15},
+    "midBoss": 25, "endBoss": 55
   },
   "mob": {
     "hp": [1, 1.065, 1.13, 1.325, 1.39, 1.455],

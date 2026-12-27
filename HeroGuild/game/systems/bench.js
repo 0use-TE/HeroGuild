@@ -26,7 +26,7 @@ const BENCH={
   jack:{how:'换人，看蹦出来的三颗小炸弹',foes:[[-50],[28],[70]],do:[[.5,'swap']]},
   lava:{how:'着火的敌人倒下就爆炸，炸伤旁边的人',foes:[[24,24],[40,60],[56,60],[90]],burn:true,do:[[.5,'attack',1.2]]},
   soul:{how:'打倒三个，看头上的加成，再看后面那个受的伤害变高',foes:[[20,1],[26,1],[32,1],[38]],do:[[.5,'attack',2.4]]},
-  fang:{how:'普通小怪累积 2%，重甲和盾兵累积 5%。每件狼牙额外加 5%，攒满 100% 掉一颗爱心。演示从 85% 开始。',luck:.85,foes:[[18,1],[22,1],[26,1],[30,1],[34,1],[38,1],[90]],life:.4,do:[[.5,'attack',.6]]},
+  fang:{how:'普通小怪累积 5%，重甲和盾兵累积 8%。每件狼牙额外加 5 个百分点。攒满后掉一颗爱心，回复 6 点生命。演示从 85% 开始。',luck:.85,foes:[[18,1],[22,1],[26,1],[30,1],[34,1],[38,1],[90]],life:.4,do:[[.5,'attack',.6]]},
   frostmail:{how:'让敌人打一下，看他们被冻住',foes:[[20],[-24]],hurts:true,do:[]},
   thorn:{how:'让敌人打一下，看他们被刺伤',foes:[[20],[-24]],hurts:true,do:[]},
   guard:{how:'第一下会被挡掉，之后 12 秒才能再挡一次',foes:[[20]],hurts:true,do:[]},
@@ -143,14 +143,39 @@ const BENCH={
   /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives. What can be drawn back is shown right back, until a moment after the blade has lit up */
   // Free practice: who stands there, how many, and how much they can take. Real numbers unless told otherwise.
   DRILL:{foe:[['goblin','哥布林'],['sksh','盾兵'],['heavy','重甲'],['slinger','投石'],['skar','骷髅弓手'],['bat','蝙蝠']],n:[[1,'一只'],[3,'三只']],life:[[1,'正常'],[3,'三倍'],[0,'打不死']]},
+  kingTargets:{sking1:'一阶段',sking2:'二阶段'},
+  kingTitle(target){return FOE('sking').name+'·'+this.kingTargets[target]},
+  kingDrill:{target:'',life:1},
   drill:{foe:'goblin',n:3,life:1},
   templarDrill:{foe:'skar',n:1,life:0},
-  drillFor(id){return id==='templar'?this.templarDrill:this.drill},
+  wizardDrill:{foe:'goblin',n:3,life:0},
+  drillFor(id){return id==='templar'?this.templarDrill:id==='wizard'?this.wizardDrill:this.drill},
   practice(id){
     const D=this.drillFor(id),hp=FOE(D.foe).hp*D.life;
     const spacing=D.foe==='skar'?[130,158,186]:[73,102,131];
-    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],endless:id==='templar'&&!D.life,
+    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],endless:(id==='templar'||id==='wizard')&&!D.life,
       foes:spacing.slice(0,D.n).map(dx=>[dx,hp,D.foe])}
+  },
+  // The same input sequences drive the catalogue and the on-stage combo guide.
+  wizardLinks:[
+    ['amplify','奥术增幅','orbit','对着星核按住普攻。飞弹穿过星核后，分裂成 3 枚追踪弹。',['skill1','attack']],
+    ['echo','双重施法','mirror','闪现后按住普攻。幻影会瞄准离它最近的敌人跟射，造成 25% 伤害。',['skill2','attack']],
+    ['rift','空间裂隙','rift','让敌人留在星核与幻影之间，光束会持续造成伤害。也能先闪现再放星核。',['skill1','skill2']],
+    ['collapse','星核坍缩','collapse','等小怪聚在一起，再用陨石砸星核。爆炸半径扩大 40%，还会再炸一次。',['skill1','skill3']],
+    ['twinstar','双星坠落','twinstar','闪现后召唤陨石。幻影会多砸一颗，伤害减半，优先瞄准另一个敌人。',['skill2','skill3']],
+    ['apocalypse','星界毁灭','apocalypse','看见光束就放陨石。巨型陨石砸向星核，再用冲击波扫清周围的敌人。',['skill1','skill2','skill3']]
+  ],
+  wizard(part){
+    const team=['wizard','sw'];
+    if(part==='swap')return {team:team.reverse(),foes:[[-31],[15],[38]],do:[[.45,'swap']]};
+    if(part==='plunge')return {team,foes:[[-8],[70],[94]],do:[
+      [.3,'skill1'],[.95,'jump',.32],[1.23,'down',.19],[1.27,'attack']
+    ]};
+    const link=this.wizardLinks.find(([key])=>key===part);
+    const keys=link?link[4]:[part==='combo'?'attack':'skill'+(part+1)];
+    const foes=part==='echo'||part==='twinstar'||part===1?[[37],[123],[146]]:
+      part==='amplify'?[[97],[120],[137]]:[[47],[84],[125]];
+    return {team,foes,do:keys.map((key,i)=>[.42+i*.68,key,key==='attack'?.88:.075])}
   },
   templar(part){
     const team=['templar','sw'];

@@ -33,7 +33,12 @@ const Input={
     this.press(a)
   },
   press(a){edge[a]=0;held[a]=true},release(a){held[a]=false},clear(){for(const k in edge)delete edge[k];for(const k in held)held[k]=false;down.clear()},
-  step(dt){for(const k in edge)if((edge[k]+=dt)>.3)delete edge[k];this.pad()},
+  // Keep skill presses long enough for a short sequence of cast animations.
+  skillBuffer:.55,
+  step(dt){
+    for(const k in edge)if((edge[k]+=dt)>(k.startsWith('skill')?this.skillBuffer:.3))delete edge[k];
+    this.pad()
+  },
   pad(){const p=navigator.getGamepads&&[...navigator.getGamepads()].find(x=>x&&x.connected);if(!p){for(const a in padWas)if(padWas[a]){padWas[a]=false;SkipHold.release('pad:'+a);this.release(a)}return}for(const a in PAD){let on=PAD[a].some(b=>p.buttons[b]&&p.buttons[b].pressed);if(a==='left')on=on||p.axes[0]<-.4;if(a==='right')on=on||p.axes[0]>.4;if(a==='down')on=on||p.axes[1]>(View.on?.35:.6);if(a==='up')on=on||p.axes[1]<(View.on?-.35:-.55);
     if(on&&!padWas[a]){if(!SkipHold.press('pad:'+a))this.playerPress(a);Game.padUsed=true}else if(!on&&padWas[a]){SkipHold.release('pad:'+a);this.release(a)}padWas[a]=on}}};
 /** on an open floor W walks away from the lens, and only the space bar jumps */

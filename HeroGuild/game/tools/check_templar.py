@@ -88,7 +88,8 @@ PRACTICE = """() => {
   }
   Studio.sw.still=true;
   tap('KeyQ');ok(P.spirit().id==='sw'&&TemplarFx.meter.hidden,'swap out');
-  until(()=>P.swapCd===0,520);
+  ok(ST.base.swapTime===12&&P.swapCd>11.9&&P.swapCd<=12,'12 second swap cooldown');
+  until(()=>P.swapCd===0,760);
   tap('KeyQ');until(()=>P.wardT>0);
   ok(P.spirit().light===3,'swap erased light');
   until(()=>P.inv<=0&&!P.act);
@@ -97,7 +98,7 @@ PRACTICE = """() => {
   tick(8);
   const before=Game.stat.dmg;
   tap('Digit3');until(()=>P.spirit().light===0);
-  ok(Game.stat.dmg-before>=117,'empowered judgment missed the archer');
+  ok(Game.stat.dmg-before>=Math.round(100*(1+ST.atk)*.94),'empowered judgment missed the archer');
   ok(lightIs(0),'light meter');
 
   // Freeze damage variance and disable crits. Each impact rounds separately.

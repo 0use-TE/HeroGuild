@@ -40,11 +40,14 @@ const Tuning={
     const team=[this.hero,...OPEN().filter(id=>id!==this.hero)].slice(0,2);
     Studio.dress({...Studio.PLAIN,team,tool:null},0);
     Game.run.tuning=this.values;refresh();
-    Game.run.idx=0;
-    Game.begin({type:'fight',rooms:['slime'],waves:[[[this.foe]]]},{mirror:false});
-    Game.enter(117);Game.pause=0;Game.wave=1;
-    const x=197;
-    spawn(this.foe,x,W.groundAt(x)-(this.foe==='bat'?58:0),{home:x,cd:.9});
+    if(BENCH.kingTargets[this.foe])Studio.practiceKing(this.foe);
+    else{
+      Game.run.idx=0;
+      Game.begin({type:'fight',rooms:['slime'],waves:[[[this.foe]]]},{mirror:false});
+      Game.enter(117);Game.pause=0;Game.wave=1;
+      const x=197;
+      spawn(this.foe,x,W.groundAt(x)-(this.foe==='bat'?58:0),{home:x,cd:.9})
+    }
     Object.assign(P,{hp:ST.maxHp,charges:ST.dashes,air:ST.base.air,step:0,comboT:0,air2:null,hunt:null});
     this.firstHit=null;
   },
@@ -86,6 +89,8 @@ const Tuning={
     const el=$('studio'),hero=this.hero;
     const button=(key,label,active=false)=>'<button type="button" data-action="'+key+'" class="'+(active?'on':'')+'">'+label+'</button>';
     const foes=['dummy','dummy2',...Object.keys(DATA.enemies).filter(k=>Studio.met(k).length&&!FOE(k).boss&&!FOE(k).dummy)];
+    const option=(id,name)=>`<option value="${id}" ${id===this.foe?'selected':''}>${name}</option>`;
+    const kings=Object.keys(BENCH.kingTargets).map(id=>option(id,BENCH.kingTitle(id))).join('');
     const rows=this.fields().map(([key,label,min,max,step,unit])=>{
       const value=this.owner(this.values,key)[key],initial=this.owner(this.original,key)[key];
       const limits='min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"';
@@ -98,7 +103,9 @@ const Tuning={
     el.innerHTML='<div id="tuner"><div class="tuneHead">'+button('back','返回后台')+
       '<strong>角色调参</strong>'+button('reset','全部还原')+button('fold','收起')+'</div>'+
       '<section>'+OPEN().map(id=>button('hero-'+id,SP(id).name,id===hero)).join('')+
-      '<select aria-label="测试目标">'+foes.map(k=>'<option value="'+k+'" '+(k===this.foe?'selected':'')+'>'+FOE(k).name+'</option>').join('')+'</select></section>'+
+      '<select aria-label="测试目标">'+foes.map(k=>option(k,FOE(k).name)).join('')+
+      '<optgroup label="首领">'+kings+'</optgroup></select></section>'+
+      (Game.boss?.drill?'<section class="kingHint">'+Studio.kingHint()+'</section>':'')+
       '<div id="tuneStats">'+['闪避','恢复','总伤害','秒伤'].map(s=>'<div>'+s+'<b>0</b></div>').join('')+'</div>'+
       '<section class="groups">'+Object.keys(this.groups).map(g=>button('group-'+g,g,g===this.group)).join('')+'</section>'+
       '<div class="tuneRows">'+rows+'</div>'+

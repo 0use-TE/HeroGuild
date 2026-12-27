@@ -4,7 +4,7 @@ const P={x:40,y:100,vx:0,vy:0,hw:5,dir:1,on:null,hp:100,act:null,push:null,buffs
 // Test values belong to a single practice run. Other runs always use these defaults.
 const HERO_BASE=Object.freeze({
   charges:2,recharge:.9,dashSpeed:285,duration:.2,inv:.18,
-  jump:268,airJump:240,air:1,swapTime:8,swapInv:.35,
+  jump:268,airJump:240,air:1,swapTime:12,swapInv:.35,
   health:Balance.hero.health,hitInv:Balance.hero.hitInv,attack:0,crit:5,critDamage:150,def:0,breakPower:0,cd:0,
   comboSpeed:100,skillPower:100
 });
@@ -130,7 +130,7 @@ function tickSkillCooldowns(dt){
   }
 }
 // Advance only on ground movement after wall collisions and depth movement.
-// The archer shares the normal walk cycle between walking and shooting.
+// Keep ranged casts in phase with the normal walking cycle.
 const WALK_FPS=11;
 function moveHero(dt){
   const x=P.x,z=P.dz;
@@ -141,7 +141,8 @@ function moveHero(dt){
   const distance=Math.hypot(dx,dz);
   if(!(distance>.001&&distance<7))return;
   const backwards=Math.abs(dx)>.001&&dx*P.dir<0;
-  const advance=P.spirit().id==='archer'?dt*WALK_FPS*2:distance;
+  const id=P.spirit().id;
+  const advance=id==='archer'||id==='wizard'?dt*WALK_FPS*2:distance;
   P.pace=((P.pace||0)+(backwards?-advance:advance)+16)%16;
   if(a)P.stride=Math.floor(P.pace/2)
 }
@@ -159,7 +160,9 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
     // pressed while the last blow is still falling: remembered, and struck right after it
     if(P.chain&&P.act?.link===P.chain.skill&&Input.hit('skill'+(P.chain.skill+1),.3))P.chain.queued=true;if(P.chain&&P.chain.queued&&!P.act&&!P.dash){if(mv)P.dir=mv;useSkill(P.chain.skill)}
-    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1),.22)){if(mv)P.dir=mv;useSkill(i)}}
+    // Fast 1-2-3 inputs can arrive before the first cast has finished.
+    const buffer=P.spirit().id==='wizard'?Input.skillBuffer:.22;
+    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1),buffer)){if(mv)P.dir=mv;useSkill(i)}}
   P.coyote=P.on?.09:P.coyote-dt;if(P.on){P.air=ST.base.air+ST.count('feather');P.plungeUsed=false}
   // a press that cannot be answered yet is left waiting, so one made just before landing still jumps
   if(free&&(!P.act||P.act.kind==='combo')&&(P.coyote>0||P.air>0)&&Input.hit('jump',.15)){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
@@ -174,6 +177,7 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*ST.base.dashSpeed;P.vy=0;if(P.dash.t>ST.base.duration){P.dash=null;P.vx=P.dir*sp}}
   else if(P.act?.rush)P.vx=P.dir*P.act.rush.def.speed;
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
+  else if(P.act&&P.spirit().id==='wizard')P.vx=mv*sp*(P.act.def.icon==='mirror'?0:P.act.kind==='combo'?.54:.7);
   else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.spirit().id==='archer'&&P.act.kind==='combo'?.3:drawing()?P.on?0:.3:P.on?.22:.75);   // to draw a blow back he plants his feet: he can turn, or dash out of it
   else{P.vx=mv*sp;if(mv)P.dir=mv}
   if(P.stun>0&&!P.push)P.vx=0;const float=P.act&&(P.act.i<P.act.def.float||P.act.i===P.act.def.float&&P.act.fresh);if(float)P.vx=P.vy=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&!P.act.def.freeFall&&P.vy>0&&!drawing();if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash||float?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4,0,P.spirit().id==='templar'?1:2);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt
@@ -192,7 +196,7 @@ function drawHero(){if(P.veil>0&&!P.dead)return;
   else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/ST.base.duration*5|0))}
   else if(P.stun>0){k=id+'_hurt';f=2}
   else if(!P.on){k=id+'_jump';f=P.vy<-60?2:P.vy<80?3:4}
-  else if(Math.abs(P.vx)>5){k=id+'_walk';f=id==='archer'?(P.pace||0)>>1:(P.anim*WALK_FPS|0)%8}
+  else if(Math.abs(P.vx)>5){k=id+'_walk';f=id==='archer'||id==='wizard'?(P.pace||0)>>1:(P.anim*WALK_FPS|0)%8}
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!(P.calm>0)&&!(Game.boss?.court&&Game.boss.fall)&&!P.act&&!P.dash&&!P.push?.showHit&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
   const stride=P.act?P.stride:-1;

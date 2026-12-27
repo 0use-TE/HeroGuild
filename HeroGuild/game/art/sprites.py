@@ -1,6 +1,6 @@
 """Character sheets for the game: dash and air poses, the two bosses. 100x100 frames, feet y=56, centre x=50 (bosses: see each)."""
 import os,math
-import bowaim,bowstride,meleestride
+import bowaim,bowstride,meleestride,wizard
 from PIL import Image
 hx=lambda s:tuple(int(s[i:i+2],16) for i in(0,2,4))+(255,)
 SHADOW=(83,69,69,255)
@@ -590,6 +590,7 @@ def sheets(ROOT):
         for a in("Idle","Walk","Hurt","Death","Attack01","Attack02"): O[f"{k}_{a.lower()}"]=b(c,a)
     O["aorc_smash"]=armored_smash(O["aorc_attack01"],O["aorc_attack02"])
     O.update(templar_sheets(b))
+    O.update(wizard.sheets(b,cut,strip))
     O["orc_pounce"]=orc_pounce(O["orc_attack01"])
     O["soldier_attack03"]=b("Soldier","Attack03");O["sw_thrusts"]=b("Swordsman","Attack3");O["bat_walk"]=b("Bat","Flying")
     for a in("Hurt","Death","Attack01"): O["bat_"+a.lower()]=b("Bat",a)

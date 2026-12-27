@@ -81,7 +81,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
         this.foeRoute(this.scene)
       }
     }else if(hero){
-      if(S.id==='templar')this.quick.still=false;
+      if(S.id==='templar'||S.id==='wizard')this.quick.still=false;
       this.scene=Back.demos('heroes').find(d=>d.id===S.id&&d.part==='practice');
       history.replaceState(null,'','#dev/heroes/'+S.id+'/practice')
     }else{
@@ -116,6 +116,8 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   /** he puts on what was chosen */
   dress(C,stage){Object.assign(Save.data,{team:[...C.team],brew:{...C.brew},rank:C.rank<0?stage:C.rank,tool:C.tool});this.stage=stage;Game.mode='run';Game.boss=null;Game.fresh();Game.god=this.sw.god;const R=Game.run;R.gear=[...C.gear];R.meal=C.meal;R.card=DATA.town.cards.find(c=>c.id===C.card);R.gold=C.gold;Tools.give(C.tool);refresh();P.hp=Math.max(1,Math.round(ST.maxHp*C.hp/100))},
   start(){const S=this.scene,C=this.cfg;if(Entry.on)Entry.off();UI.close();this.over=0;this.plan=null;this.marks=[];Game.stop=0;Object.assign(P,{dead:false,act:null,push:null,dash:null,stun:0,flash:0});View.reset();
+    if(Game.boss?.drill)$('toast').classList.remove('on');
+    this.wizardResult=null;
     Tarot.on=Tarot.mute=false;Tarot.say('');
     if(S.crypt)Crypt.start(C,S.crypt);
     else if(S.k==='card')Tarot.start(S);
@@ -131,9 +133,13 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       if(S.k==='move')this.setupMove(S);
     }
     else if(S.k==='skill'&&S.part==='practice'){
-      this.bench({...BENCH.practice(S.id),room:'rest',startX:132});
+      const drill=BENCH.practice(S.id),king=BENCH.kingDrill;
+      if(king.target){
+        this.dress({...this.PLAIN,team:drill.team},0);
+        this.practiceKing(king.target,king.life)
+      }else this.bench({...drill,room:'rest',startX:132});
     }
-    else if(S.k==='skill'&&['archer','templar'].includes(S.id)){
+    else if(S.k==='skill'&&['archer','templar','wizard'].includes(S.id)){
       const test=BENCH[S.id](S.part);
       this.bench({room:'rest',startX:132,...test});
       if(S.id==='templar'){
@@ -242,6 +248,41 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   },
   /** one thing by itself: the right people round him, and he does by himself what sets it off */
   bench(C){this.dress({...this.PLAIN,...C.team&&{team:C.team},...C.gear&&{gear:C.gear},...C.tool&&{tool:C.tool}},0);Game.run.idx=0;Game.begin({type:'fight',rooms:[C.room||'farm'],waves:[[['goblin']]]},{mirror:false});BENCH.set(C.foes,C);if(C.life)P.hp=Math.round(ST.maxHp*C.life);if(C.luck)Game.run.luck=C.luck;this.plan=C.do.map(([t,a,hold,when])=>({t,a,hold,when}))},
+  // Both Dev practice panels use the real boss room, with no entrance or phase transition.
+  practiceKing(target,life=1){
+    const [stage,i]=this.met('sking')[0];
+    Game.run.idx=i;
+    Game.begin(this.path(stage)[i],{skipEntry:true});
+    Object.assign(P,{step:0,comboT:0,air2:null,hunt:null,core:0,bolts:0,beats:0});
+    const boss=Game.boss;
+    boss.max*=life||1;
+    boss.hp=boss.max;
+    boss.born=1.1;
+    boss.heart=true;
+    if(target==='sking2')this.late('raged');
+    else View.armed=false;
+    boss.drill={title:BENCH.kingTitle(target),hp:boss.hp,life};
+    // Stop exactly at the boundary, even on a lethal hit or a multi-hit skill.
+    if(target==='sking1')boss.hpGate=Math.ceil(boss.max/2);
+    else if(!life)boss.hpGate=1;
+  },
+  kingHint(){
+    const b=Game.boss;
+    if(!b?.drill)return '';
+    const controls=View.on?`用 ${esc(Bind.of('up'))} / ${esc(Bind.of('down'))} 前后移动`:'横版战斗，练到半血';
+    return controls+(b.drill.life?'，结束后重练本阶段。':'，首领生命会自动恢复。')
+  },
+  stepKingDrill(b){
+    if(!b.hpGate||b.hp>b.hpGate)return;
+    if(!b.drill.life){
+      b.hp=b.drill.hp;
+      return
+    }
+    P.inv=2;
+    W.shots=[];
+    UI.toast('一阶段完成，准备再来');
+    this.end(true)
+  },
   /** the boss of this room, but from half his life or from his second phase */
   late(from){const b=Game.boss;if(b.court&&!this.scene.court&&from==='raged'){b.raged=true;b.max=b.hp=Math.round(b.max*b.d.revive);Court.open(b);View.k=1;return}if(from==='half'||b.id==='sking'||b.id==='wking')b.hp=Math.round(b.max*.5);if(b.id==='wking'&&from==='raged'){b.raged=true;P.dz=40;b.dz=24;View.open();View.k=1;return}if(b.id==='sking'&&from==='raged'){b.hp--;b.phase=1;P.dz=40;b.dz=24;View.open();View.k=1}else if(from==='half');else Object.assign(b,{raged:true,max:Math.round(b.max*b.d.revive),hp:Math.round(b.max*b.d.revive),st:{n:'rest',t:.9,last:'crown'}})},
   // ---- the end of it
@@ -258,7 +299,10 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(!this.over&&this.scene.k==='beast'&&this.scene.move)this.nextTake(dt);
     if(!this.over&&this.scene.k==='move')this.moveStep();
     if(this.plan){for(const q of[...this.plan])if((q.t-=dt)<=0&&(!q.when||q.when())){q.on=true;if(q.up)Input.release(q.up);else{Input.press(q.a);if(q.hold)this.plan.push({t:q.hold,up:q.a});else Input.release(q.a)}}this.plan=this.plan.filter(q=>!q.on)}
-    const endless=this.scene.k==='skill'&&this.scene.part==='practice'&&BENCH.o.endless;
+    if(this.scene.k==='skill'&&this.scene.id==='wizard'&&this.scene.part!=='practice'&&!this.over&&W.t>4.3)this.over=.5;
+    const drill=Game.boss?.drill;
+    if(drill&&!this.over&&Game.phase==='boss')this.stepKingDrill(Game.boss);
+    const endless=!drill&&this.scene.k==='skill'&&this.scene.part==='practice'&&BENCH.o.endless;
     if(!this.over&&(endless||this.scene.k==='charm'&&!this.manual))BENCH.step(dt);
     this.marks=this.marks.filter(m=>(m.t-=dt)>0);if(this.sw.free){
       P.swapCd=0;
@@ -269,8 +313,47 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   draw(){if(!this.on||!this.sw.boxes)return;const box=(b,c)=>{const[x,y,X,Y]=b.map(Math.round);g.fillStyle=c;g.fillRect(x,y,X-x,1);g.fillRect(x,Y,X-x,1);g.fillRect(x,y,1,Y-y);g.fillRect(X,y,1,Y-y+1)};box(P.box(),'#60a8ff');for(const e of W.foes)if(e.hp>0)box(boxOf(e,e.d.body),'#ffd860');for(const s of W.shots){if(SHOT[s.kind])box(shotBox(s),s.team==='hero'?'#7cf0a0':'#ff6060')}for(const m of this.marks)box(m.b,m.c)},
   // ---- the rail
   fold(){this.folded=!this.folded;$('studio').hidden=this.folded;$('rail').hidden=!this.folded;UI.fit()},
+  // Read the actual summons, including reversed casts and taking over a demo.
+  wizardHint(){
+    if(P.spirit()?.id!=='wizard')return [P.swapCd>0?'换人冷却中，稍后切回法师。':`按 ${Bind.of('swap')} 换回法师，冰冻周围的小怪。`];
+    const c=Wizard.core(),m=Wizard.mirror(),cd=P.cds[P.cur]||[];
+    const meteor=W.zones.find(z=>z.wizard==='meteor'&&z.kind!=='small');
+    if(meteor)this.wizardResult={form:meteor.form,until:W.t+1.6};
+    if(!c&&!m&&this.wizardResult?.until>W.t){
+      const {form}=this.wizardResult;
+      if(form==='apocalypse')return ['星界毁灭施放成功！巨陨石落下后还有一道冲击波。'];
+      return [`放出了${Wizard.names[form]}。下次等星核与幻影连成光束，再按 ${Bind.of('skill3')}。`]
+    }
+    const remaining=Math.min(c?c.life-c.t:Infinity,m?m.life-m.t:Infinity);
+    const wait=Math.max(0,c?0:cd[0]||0,m?0:cd[1]||0,cd[2]||0);
+    if(wait>0&&(!c&&!m||wait>=remaining)){
+      const reset=Math.ceil(Math.max(...cd));
+      return [`按住 ${Bind.of('attack')} 连射，${reset} 秒后再练整套。开启「无冷却」也能直接再练。`]
+    }
+    if(wait>0)return [`技能还在冷却，再等 ${Math.ceil(wait)} 秒。`];
+    if(!c&&!m)return [`面向敌人按 ${Bind.of('skill1')} 聚怪，再用闪现留下幻影。3 秒内完成三步。`,'skill1'];
+    const left=`还剩 ${(Math.ceil(remaining*10)/10).toFixed(1)} 秒`;
+    if(c&&m)return [`快按 ${Bind.of('skill3')}！紫金图标已亮，释放星界毁灭。${left}`,'skill3'];
+    if(c)return [`按 ${Bind.of('skill2')} 闪现，让幻影与星核连成光束。星核${left}`,'skill2'];
+    return [`按 ${Bind.of('skill1')} 投出星核，与幻影连成光束。幻影${left}`,'skill1']
+  },
+  wizardCoach(S,list){
+    if(S.part==='practice'){
+      const combo=list.find(d=>d.part==='apocalypse');
+      return `<div class="wizardCoach"><b>${combo.title}</b>　${Back.wizardKeys(combo)}
+        <div id="st_wizard"></div></div>`
+    }
+    return `<div class="wizardCoach"><b>自动演示</b>　${Back.wizardKeys(S)}
+      <div>${S.desc}</div><span>${S.how?S.how+' · ':''}按移动键接手练习</span></div>`
+  },
   say(){
     if(this.scene.k==='tune')return Tuning.readout();
+    const hint=$('st_wizard');
+    if(hint&&this.scene.id==='wizard'&&this.scene.part==='practice'){
+      const [message,next]=this.wizardHint();
+      if(hint.textContent!==message)hint.textContent=message;
+      for(const k of hint.parentElement.querySelectorAll('kbd'))k.toggleAttribute('data-next',k.dataset.action===next)
+    }
     const hp=$('st_tool_hp');
     if(hp)hp.textContent='生命 '+Math.ceil(P.hp)+'/'+ST.maxHp+'　分解累计 +'+Game.run.toolHp;
     const meter=$('st_shield'),foe=W.foes[0];
@@ -290,12 +373,13 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     const practice=free?b(foes?'自由对战':free.title,Back.same(free,S),Back.show(free)):'';
     const shield=S.k==='beast'&&FOE(S.id).shield?'<div id="st_shield"></div>':'';
     const skills=hero?list.filter(d=>d!==free).map(d=>{
-      const prefix=typeof d.part==='number'?Bind.of('skill'+(d.part+1)):d.part==='swap'?'上场':'';
+      const prefix=typeof d.part==='number'?Bind.of('skill'+(d.part+1)):d.part==='swap'?'上场':
+        S.id==='wizard'&&d.part==='plunge'?esc(Bind.of('down'))+'+'+esc(Bind.of('attack')):'';
       return b((prefix?prefix+' · ':'')+d.title,Back.same(d,S),Back.show(d))
     }).join(''):'';
     return `<section class="labNav">${b('返回图鉴 Esc',false,()=>Back.open(),'go')}${b('收起 Tab',false,()=>this.fold())}${nav}</section>
       <div class="labInfo"><div class="shown">${S.pic}<div><b>${S.title}</b><br>${S.sub||''}${shield}</div></div>
-      <div class="demoText">${S.desc||''}${S.how?`<div>${S.how}</div>`:''}</div>
+      ${hero&&S.id==='wizard'?this.wizardCoach(S,list):`<div class="demoText">${S.desc||''}${S.how?`<div>${S.how}</div>`:''}</div>`}
       <section>${practice}${b('重来 T',false,()=>this.start())}${skills}</section></div>
       ${foes?`<section class="moveList">${Back.foeButtons(list,b,S)}</section>`:''}`
   },
@@ -336,9 +420,21 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     }
     if(S.k==='skill'&&S.part==='practice'){
       if(W.room==='rest')top+=`<section>按 ${esc(Bind.of('right'))} + ${esc(Bind.of('jump'))} 跳上木台，${esc(Bind.of('down'))} + ${esc(Bind.of('jump'))} 跳下。</section>`;
-      const D=BENCH.drillFor(S.id),set=(k,v)=>()=>{D[k]=v;this.start()};
-      for(const[k,name]of[['foe','敌人'],['n','数量'],['life','生命']])
-        top+=row(name,...BENCH.DRILL[k].map(([v,l])=>b(l,D[k]===v,set(k,v))))
+      const D=BENCH.drillFor(S.id),king=BENCH.kingDrill;
+      const boss=Game.boss?.drill;
+      const targets=BENCH.DRILL.foe.map(([v,label])=>b(label,!boss&&D.foe===v,()=>{
+        king.target='';D.foe=v;this.start()
+      }));
+      top+=row('敌人',...targets);
+      top+=row(FOE('sking').name,...Object.entries(BENCH.kingTargets).map(([v,label])=>b(label,!!boss&&king.target===v,()=>{
+        king.target=v;this.start()
+      })));
+      if(boss)top+=`<section class="kingHint">${this.kingHint()}</section>`;
+      const settings=boss?king:D;
+      for(const k of boss?['life']:['n','life'])
+        top+=row(k==='n'?'数量':'生命',...BENCH.DRILL[k].map(([v,label])=>b(label,settings[k]===v,()=>{
+          settings[k]=v;this.start()
+        })))
     }
     if(S.k==='skill'&&S.id==='templar'&&(S.part===1||S.part===2)){
       top+=row('起始圣光',...[0,1,2,3].map(n=>b(n+' 层',this.previewLight===n,()=>{

@@ -11,8 +11,8 @@ const RANGED_ALERT_SECONDS=5;
 const seesHero=e=>!P.dead&&(Math.abs(P.x-e.x)<e.d.sight||e.alertUntil>W.t);
 const BASE_BURN={seconds:3,rate:2,dmg:2};
 /** by: combo | skill | swap | left. brk: how hard the blow is on armour. fire: sets alight. */
-function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=false,dot=false,pin=0,cast,shieldDamage}={}){
-  if(e.hp<=0||e.born<.3&&e.d.boss)return;
+function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,guardScale=1,fire=false,dot=false,pin=0,cast,shieldDamage}={}){
+  if(e.hp<=0||e.born<.3&&e.d.boss||e.hpGate&&e.hp<=e.hpGate)return;
   if(ranged&&!e.d.boss&&!e.d.dummy)e.alertUntil=W.t+RANGED_ALERT_SECONDS;
   // A blocked hit also stops its caller from applying a pin or stun.
   if(Feel.block(e,dir,by,cast,dot,shieldDamage))return false;
@@ -20,8 +20,9 @@ function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=fal
   const open=e.broken>0,iron=e.d.armor&&!e.d.dummy&&!open;let shard=false,crit=false;if(brk)brk*=1+ST.brk;
   if(!dot){const E=hitPower(e,by,dir);crit=E[1];dmg*=(Tarot.even?1:rnd(.94,1.06))*E[0];if(fire)e.burn=Math.max(e.burn||0,BASE_BURN.seconds*(by==='combo'?Math.max(1,ST.count('ember')):1));if(e.freeze>0&&ST.has('icebook')){e.freeze=0;dmg+=20*ST.count('icebook');shard=true;spark(e.x,e.y-10,24,['#ffffff','#e4f8ff','#7cc4f0'],150,.45,240,2);Sound.fx('glass')}
     if(open)dmg*=1.35;else if(iron&&!brk)dmg*=.4;
-    if(e.d.boss&&!open)e.guard=(e.guard||0)+(brk||(by==='skill'?4:by==='combo'?1.5:.8));}
-  const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;
+    // Scale copied hits after the fallback so the armour-breaking flag stays intact.
+    if(e.d.boss&&!open)e.guard=(e.guard||0)+guardScale*(brk||(by==='skill'?4:by==='combo'?1.5:.8));}
+  const had=e.hp;dmg=Math.max(1,Math.round(dmg));if(e.hpGate)dmg=Math.min(dmg,e.hp-e.hpGate);e.hp-=dmg;
   if(!dot&&by==='combo'){
     // Only the combo finisher grants light, once even if it hits a crowd.
     if(dmg>0&&cast?.last&&cast===P.act&&!cast.lightGranted&&P.spirit().id==='templar'){
@@ -62,7 +63,7 @@ function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=fal
 /** armour bursts, or a boss loses his footing: for a moment he does nothing and takes more */
 /** a boss: how much it takes to stagger him, the first time and the next, and how often in one fight */
 const STAGGER={most:2,need:[100,180]};
-const staggerReady=e=>(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0];
+const staggerReady=e=>e.staggerNeed?e.guard>=e.staggerNeed:(e.cracks||0)<STAGGER.most&&e.guard>=STAGGER.need[e.cracks||0];
 function crack(e){if(e.d.boss)e.cracks=(e.cracks||0)+1;e.broken=e.d.stagger??(e.d.boss?2.6:2.4);e.brokenMax=e.broken;e.guard=0;e.act=null;e.warn=0;e.vx=0;e.stun=e.d.boss?0:1.3;if(e.d.boss)e.st=null;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.13);shake(6);Sound.fx('glass');Sound.fx('parry');const y=e.y+(e.d.body[1])/2;spark(e.x,y,34,['#ffffff','#c8d4e0','#ffd860'],190,.55,320,2);W.zones.push({t:0,life:.25,draw(q){const r=q.t/.25;g.globalAlpha=1-r;dotRing(e.x,y,10+r*46,'#ffd860',40,.8);g.globalAlpha=1}});}
 const near=(e,r)=>!View.off(e,P,10)&&Math.abs(P.x-e.x)<r&&Math.abs(P.y-e.y)<30;
 /** where the slime king comes down in his three slams: at the hero, but never close to where he took off; with a wall at his nose he goes the other way */

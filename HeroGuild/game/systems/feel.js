@@ -6,8 +6,8 @@ const Feel={
   bones(x,y,n,dir,c=['#f4edea','#d5cac5','#9a8b85']){for(let i=0;i<n&&parts.length<500;i++)parts.push({x:x+rnd(-5,5),y:y-rnd(2,14),vx:dir*rnd(20,170)+rnd(-50,50),vy:rnd(-230,-60),t:rnd(.6,1.1),life:1,c:pick(c),grav:620,size:Math.random()<.4?3:2,floor:W.groundAt(clamp(x+dir*20,1,W.w-1))})},
   // ---- the hero's blows
   chop(){const C=CHOPS[P.spirit().id];if(!C||P.on||!Input.held('down'))return false;
-    if(C===CHOPS.archer){
-      if(P.plungeUsed)return false; // a held attack continues with ordinary arrows
+    if(C.oncePerJump){
+      if(P.plungeUsed)return false; // holding attack continues the regular combo
       P.plungeUsed=true
     }
     begin(C,'combo');P.step=0;
@@ -74,8 +74,12 @@ const Feel={
 const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400,90,70,50],land:2,slam:{dmg:20,r:24},fx:[{at:2,type:'chop'}]},soldier:{name:'下劈',anim:'soldier_attack02',frames:[1,2,3,4,5],ms:[90,400,90,70,60],land:2,slam:{dmg:23,r:28},fx:[{at:2,type:'chop'}]}};
 // Shoot on the first frame, keeping the jump's momentum and full gravity.
 CHOPS.archer={
-  name:'落星箭',anim:'archer_down1',frames:[6,7],ms:[110,120],freeFall:true,
+  name:'落星箭',oncePerJump:true,anim:'archer_down1',frames:[6,7],ms:[110,120],freeFall:true,
   fx:[{at:0,type:'shot',kind:'arrow',slant:1,n:3,spread:14,speed:400,life:.6,pierce:1,dmg:5,kb:30,brk:2,stick:true}]
+};
+CHOPS.wizard={
+  name:'星落回跃',oncePerJump:true,anim:'wizard_plunge',frames:[0,1,2,3,4],ms:[55,60,65,60,55],freeFall:true,
+  fx:[{at:0,type:'starDrop',speed:290,recoil:165,r:28,dmg:18,echo:7,brk:4}]
 };
 CHOPS.templar={
   name:'落盾击',anim:'templar_arrival',frames:[0,1,2,3,4,5],ms:[75,400,90,65,55,55],
