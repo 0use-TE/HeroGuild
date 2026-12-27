@@ -4,7 +4,8 @@ const art=(k,z=1)=>`<i class="px" style="--w:${IMG[k].width*z};--h:${IMG[k].heig
 const QBG=[['#8a8498','#2c2838'],['#3c78c0','#101c3c'],['#8050c0','#1c1038'],['#e0a040','#3c1c10']],faces={};
 /** a bust of the spirit on a dithered backdrop in its quality colour */
 function portrait(id){const q=SP(id).q,k=id;if(faces[k])return faces[k];const c=document.createElement('canvas');c.width=c.height=42;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const[a,b]=QBG[q];x.fillStyle=b;x.fillRect(0,0,42,42);x.fillStyle=a;for(let j=0;j<21;j++)for(let i=0;i<21;i++){const d=Math.hypot(i-10,j-11)/13;if(d<BAYER[(j%4)*4+i%4]/16*.8+.2)x.fillRect(i*2,j*2,2,2)}
-  x.drawImage(tinted(id+'_idle','#0e0a14'),40,37,21,21,2,3,42,42);x.drawImage(IMG[id+'_idle'],40,37,21,21,0,1,42,42);return faces[k]=c.toDataURL()}
+  const top=id==='lancer'?27:37;
+  x.drawImage(tinted(id+'_idle','#0e0a14'),40,top,21,21,2,3,42,42);x.drawImage(IMG[id+'_idle'],40,top,21,21,0,1,42,42);return faces[k]=c.toDataURL()}
 const cost=(k,n,have)=>`<p class="cost${have<n?' short':''}">${art('ui_'+k)}${n}</p>`;
 const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
   set(id,html){if(this.cache[id]!==html){this.cache[id]=html;$(id).innerHTML=html}},
@@ -21,7 +22,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
   count3(s){return s>0&&s<=3?String(Math.ceil(s)):''},
   buildSkills(){const skills=equippedSkills(P.spirit());$('skills').innerHTML=skills.map((s,i)=>`<div class="sk"><canvas width="26" height="26"></canvas>${keycap(Bind.of('skill'+(i+1)))}<b></b></div>`).join('');
     this.slots=[...$('skills').children].map((e,i)=>({e,x:e.firstChild.getContext('2d'),num:e.lastChild,s:skills[i],last:-1}))},
-  paintSkill(o,k){const x=o.x;x.clearRect(0,0,26,26);x.globalAlpha=1;x.drawImage(IMG['sk_'+o.icon],0,0);this.shade(x,k);
+  paintSkill(o,k){const x=o.x;x.clearRect(0,0,26,26);x.globalAlpha=1;x.drawImage(IMG['sk_'+o.icon],0,0);if(!o.rallyCount)this.shade(x,k);
     if(o.bar){x.fillStyle='#120d28';x.fillRect(1,22,24,3);x.fillStyle=o.barColor;x.fillRect(2,23,o.bar,1)}},
   /** the part of a cooldown still to go, as a dark wedge that closes clockwise */
   shade(x,k){if(k>0){x.fillStyle='rgba(14,10,20,.74)';for(let j=0;j<26;j++)for(let i=0;i<26;i++){let a=Math.atan2(i-12.5,12.5-j)/6.2832;if(a<0)a++;if(a>1-k)x.fillRect(i,j,1,1)}}},
@@ -36,17 +37,25 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
     if(id!==this.shown){const swapped=this.shown&&Game.mode!=='title';this.shown=id;$('face1').src=portrait(S.id);if(O)$('face2').src=portrait(O.id);$('second').hidden=!O;$('second').querySelector('kbd').textContent=Bind.of('swap');this.buildSkills();if(swapped)this.replay('plate','swap')}
     const sc=Math.round(clamp(P.swapCd/ST.base.swapTime,0,1)*28);if(sc!==this.sc){this.sc=sc;$('swapcd').style.height=`calc(var(--p)*${sc})`;if(!sc)this.replay('second','ready')}this.set('swapnum',this.count3(P.swapCd));
     if(S.id==='wizard')Wizard.icons(this.slots);
+    const mounted=S.id==='lancer';
+    $('valor').hidden=$('lancerHud').hidden=!mounted||P.dead;
+    if(mounted)Lancer.icons(this.slots);
     const c=P.cds[P.cur]||[0,0,0];this.slots.forEach((o,i)=>{o.icon??=o.s.icon;const back=canReturn(i),guard=P.act?.guard!==undefined&&P.act.slot===i,left=back||guard?0:c[i],full=skillTime(i,o.s),k=Math.ceil(clamp(left/full,0,1)*60)/60;o.e.classList.toggle('again',back);if(k!==o.last||o.art!==o.icon||o.bar!==o.paintedBar){o.art=o.icon;o.paintedBar=o.bar;if(o.last>0&&k===0){o.e.classList.remove('ready');void o.e.offsetWidth;o.e.classList.add('ready')}if(o.last===0&&k>.9){o.e.classList.remove('used');void o.e.offsetWidth;o.e.classList.add('used')}o.last=k;this.paintSkill(o,k)}
-      const n=this.count3(left);
+      // The gold skills recover twice as fast only until the charge ends.
+      const n=o.rallyCount||this.count3(o.rally>0?left-Math.min(left/2,o.rally):left);
       if(o.num.textContent!==n)o.num.textContent=n
     });
-    this.set('dash','<i class="on"></i>'.repeat(Math.max(0,P.charges))+'<i></i>'.repeat(Math.max(0,ST.dashes-P.charges)));
+    $('dash').hidden=mounted;
+    if(mounted){
+      this.set('ramCount',String(P.charges));
+      $('ramCount').classList.toggle('empty',!P.charges)
+    }else this.set('dash','<i class="on"></i>'.repeat(Math.max(0,P.charges))+'<i></i>'.repeat(Math.max(0,ST.dashes-P.charges)));
     const count=(k,v)=>{const o=this[k]===undefined?v:this[k];this[k]=o===v?v:o+Math.sign(v-o)*Math.max(1,Math.ceil(Math.abs(v-o)/8));return this[k]};
     this.set('purse',`<span>${art('ui_gold')}${count('cg',R.gold)}</span>${Game.mode==='run'?`<span title="英灵碎片">${art('ui_gem1')}${count('cs',R.shards)}</span>`:''}<span>${art('ui_merit')}${count('cm',Game.mode==='camp'?Save.data.merit:R.merit)}</span>`);
     this.map();this.set('gear',R.gear.map(id=>itemArt(ITEM(id))).join(''));
     const b=!Entry.on&&(Game.phase==='boss'||Game.phase==='wait')?Game.boss:null;$('boss').hidden=!b;if(b){if(this.bossOf!==b){this.bossOf=b;this.btrail=b.hp;$('bossname').textContent=b.drill?.title||b.d.name;this.replay('boss','in')}this.btrail=Math.max(b.hp,this.btrail-Math.max(.6,(this.btrail-b.hp)*.04));const w=Touch.on?208:288;$('bossfill').style.width=`calc(var(--p)*${Math.ceil(b.hp/b.max*w)})`;$('bosstrail').style.width=`calc(var(--p)*${Math.ceil(this.btrail/b.max*w)})`}
     const T=R.tool,tk=T&&T.cd>0?Math.ceil(clamp(T.cd/TOOL(T.id).cd,0,1)*60)/60:0;$('pot').hidden=!T||Game.mode==='camp'&&W.room!=='yard';if(T){const html=`${art('tb_'+T.id)}<canvas width="26" height="26"></canvas>${keycap(Bind.of('tool'))}<b>${this.count3(T.cd)}</b>`,was=this.tk;if(this.cache.pot!==html||was!==tk){this.set('pot',html);this.tk=tk;const x=$('pot').querySelector('canvas').getContext('2d');x.clearRect(0,0,26,26);this.shade(x,tk);$('pot').classList.toggle('wait',tk>0)}if(was&&!tk)this.replay('pot','ready')}
-    const ls=W.room==='yard'&&Town.lesson;this.set('lesson',ls?`<span>冲刺躲闪　${ls.have}/${ls.n}</span>`:'');this.set('path',Tomb.active?Tomb.status():Crypt.active?Crypt.status():Game.mode==='run'?STAGE().path.map((n,i)=>n.type==='boss'&&i>=R.idx?`<span class="${i===R.idx?'now':'far'}">${art('ui_skull')}</span>`:art(`ui_node_${i<R.idx?'done':i===R.idx?'here':'off'}`)).join('<u></u>'):'');
+    const ls=W.room==='yard'&&Town.lesson;this.set('lesson',ls?`<span>${mounted?'冲撞稻草人':'冲刺躲闪'}　${ls.have}/${ls.n}</span>`:'');this.set('path',Tomb.active?Tomb.status():Crypt.active?Crypt.status():Game.mode==='run'?STAGE().path.map((n,i)=>n.type==='boss'&&i>=R.idx?`<span class="${i===R.idx?'now':'far'}">${art('ui_skull')}</span>`:art(`ui_node_${i<R.idx?'done':i===R.idx?'here':'off'}`)).join('<u></u>'):'');
     const far=k=>Math.abs(k.x-P.x)+(k.rd?Math.abs(k.y-P.y)*1.5:0);let t=null;if(!P.dead&&!this.modal&&!Town.warp)for(const k of W.things)if(k.r&&k.label&&Math.abs(k.x-P.x)<k.r+4&&Math.abs(k.y-P.y)<(k.rd||26)&&(!t||far(k)<far(t)))t=k;this.target=t;
     if(!t)this.set('tip','');else{const l=t.label(),k=(pad,key)=>Touch.on?'':keycap(Game.padUsed?pad:key),u=k('↑',Bind.of('use'));   // under the thumbs the button itself lights up with what it does
       const take=u||tc(t.duplicate?'break':'hand'),split=k('选择',Bind.of('alt'))||tc('break');
@@ -54,7 +63,9 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
       const keys=t.duplicate?`${take} 分解，${reward}`:
         `${take} ${t.tool?'换上':'拿取'}${t.alt?`<span></span>${split} 分解，${reward}`:''}`;
       this.set('tip',Array.isArray(l)&&!l.length?(u?`<p class="mini">${u}</p>`:''):Array.isArray(l)&&!l[2]?`<p class="mini"><b>${esc(l[0])}</b> ${u} ${esc(l[1])}</p>`:Array.isArray(l)?`<h4>${esc(l[0])}</h4><p>${esc(l[1])}</p>${l[2]?cost('gold',l[2],R.gold):''}${u?`<p class="keys">${u}</p>`:''}`:l+`<p class="keys">${keys}</p>`);
-      const e=$('tip'),Wd=$('stage').clientWidth,h=e.offsetHeight,w=e.offsetWidth,A=t.at?t.at():[t.x-cam.x,t.y-cam.y-(t.top||(t.door?76:30))],X=(A[0]*this.zoom+this.vx)/this.r,Y=(A[1]*this.zoom+this.vy)/this.r,m=12;let x=X-w/2,y=Y-h;if(y<m){y=m;x=X+w+m*5<Wd?X+m*4:X-w-m*4}e.style.left=clamp(x,m,Wd-w-m)+'px';e.style.top=y+'px'}},
+      const e=$('tip'),Wd=$('stage').clientWidth,h=e.offsetHeight,w=e.offsetWidth,A=t.at?t.at():[t.x-cam.x,t.y-cam.y-(t.top||(t.door?76:30))],X=(A[0]*this.zoom+this.vx)/this.r,Y=(A[1]*this.zoom+this.vy)/this.r,m=12;let x=X-w/2,y=Y-h;
+      if(mounted)y=Math.min(y,Lancer.meterTop-3*this.zoom/this.r-h);
+      if(y<m){y=m;x=X+w+m*5<Wd?X+m*4:X-w-m*4}e.style.left=clamp(x,m,Wd-w-m)+'px';e.style.top=y+'px'}},
   replay(id,c){const e=$(id);e.classList.remove(c);void e.offsetWidth;e.classList.add(c)},
   act(){const t=this.target;if(!t)return;if(Input.hit('use')){t.use.call(t)}else if(t.alt&&Input.hit('alt'))t.alt.call(t)},
   /** skills, the blow it arrives with, and what it leaves behind */
@@ -84,7 +95,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
   pad(){if(!this.modal)return;if(Game.padUsed&&(Input.hit('pause')||Input.hit('skill2')))return void this.key({code:'Escape'});   // B and Start go back
     if(this.modal==='pause'){for(const[a,c]of[['down','ArrowDown'],['use','ArrowUp'],['left','ArrowLeft'],['right','ArrowRight']])if(Input.hit(a))this.sheetKey(c);if(Input.hit('jump'))document.activeElement.click?.();return}
     if(Input.hit('down')||Input.hit('right'))this.move(1);if(Input.hit('use')||Input.hit('left'))this.move(-1);if(Input.hit('jump')&&document.activeElement.click)document.activeElement.click()},
-  get KEYS(){return`<dl class="keysheet">${[['=knob','移动'],['=attack','按住连打'],['=jump','可二段跳'],['=dash','能躲攻击'],['技能','变亮可用'],['头像','换英灵'],['摇杆↑↓','技能','斜着出招'],['摇杆↓','=attack','空中下劈'],['摇杆↓','=jump','落下平台'],['=hand','拿、说话、进门'],['=break','分解道具或英灵雕像']].map(r=>`<dt>${r.slice(0,-1).map(k=>k[0]==='='?tc(k.slice(1)):keycap(k)).join('')}</dt><dd>${r.at(-1)}</dd>`).join('')}</dl>`},
+  get KEYS(){return`<dl class="keysheet">${[['=knob','移动'],['=attack','按住连打'],['=jump','可二段跳'],['=dash',P.spirit()?.id==='lancer'?'冲撞敌人':'能躲攻击'],['技能','变亮可用'],['头像','换英灵'],['摇杆↑↓','技能','斜着出招'],['摇杆↓','=attack','空中下劈'],['摇杆↓','=jump','落下平台'],['=hand','拿、说话、进门'],['=break','分解道具或英灵雕像']].map(r=>`<dt>${r.slice(0,-1).map(k=>k[0]==='='?tc(k.slice(1)):keycap(k)).join('')}</dt><dd>${r.at(-1)}</dd>`).join('')}</dl>`},
   title(intro,wait=0){Game.mode='title';Opening.bridged=wait>0;$('menu').style.setProperty('--wait',wait+'s');wipe=0;const kept=Game.kept();this.open('title',`<div class="logo">${art('ui_logo')}<i class="shine" style="-webkit-mask-image:url(${SRC.ui_logo});mask-image:url(${SRC.ui_logo})"></i></div><p class="motto">从 F 级，到勇者。</p><nav>${[['go',kept?`继续冒险<small>${Game.where(kept)}</small>`:Save.data.runs?'进入协会':'开始冒险'],['set','设置'],['again',Save.data.film?'重看开场':'开场动画']].map(([id,s],i)=>`<button id="${id}" type="button" style="--i:${i}">${s}</button>`).join('')}</nav>${Save.ok?'':'<p class="dim nosave">浏览器不允许存档，关掉页面后进度会丢失。</p>'}`);
     if(intro){if(document.activeElement)document.activeElement.blur()}else $('menu').classList.add('now');Title.enter(intro,wait);
     for(const b of $('menu').querySelectorAll('button'))b.onmouseenter=()=>{if(!Title.busy)b.focus()};
@@ -130,7 +141,7 @@ const UI={modal:null,cache:{},trail:0,slots:[],shown:'',
       for(const id of OPEN())this.on('t_'+id,()=>{endSpirit();const o=P.spirits.find(s=>s.id!==id);P.spirits=o?[{id},o]:[{id}];P.cur=0;P.cds=[];P.step=0;this.close();Sound.fx('swap');spark(P.x,P.y-9,26,[Q(id).color,'#ffffff'],140,.45)});this.on('back',()=>this.close())},
   /** a conversation: text types itself out; the first press finishes it, the next one answers */
   talk(n,text){const line=text||pick(n.hushed&&Save.data.quiet?n.hushed:[...n.lines,...Object.entries(n.after||{}).flatMap(([k,l])=>heard(k)?[...l,...l]:[])]),M=((!text&&n.menu)||[]).filter(m=>(m.quiet===undefined||m.quiet===!!Save.data.quiet)&&met(m)&&(m.to===undefined||m.to!==BOUND()&&m.to<=REACHED())),id='npc'+n.id;if(!faces[id]){const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.fillStyle='#1c2c48';x.fillRect(0,0,48,48);x.fillStyle='#34588c';for(let j=0;j<24;j++)for(let i=0;i<24;i++)if(Math.hypot(i-12,j-12)/15<BAYER[(j%4)*4+i%4]/16*.8+.2)x.fillRect(i*2,j*2,2,2);n.sheet.startsWith('p_')?x.drawImage(IMG[n.sheet],n.px||16,n.id==='witch'?14:n.tall<22?28:['hall','yard'].includes(n.room)||n.id==='smith'?22:17,48,48,0,2,48,48):x.drawImage(IMG[n.sheet],38,35,24,24,0,2,48,48);faces[id]=c.toDataURL()}
-    this.open('talk',`<div class="who"><img src="${faces[id]}" alt=""><h4>${n.name}</h4></div><div class="say"><p id="line"></p><div class="ask">${M.map((m,i)=>`<button type="button" id="m${i}">${m.say}</button>`).join('')}<button type="button" id="bye">${M.length?'先走了':'好'}</button></div></div>`);
+    this.open('talk',`<div class="who"><img src="${faces[id]}" alt=""><h4>${n.name}</h4></div><div class="say"><p id="line"></p><div class="ask">${M.map((m,i)=>`<button type="button" id="m${i}">${m.do==='dash'&&P.spirit()?.id==='lancer'?'教我用冲撞攻击':m.say}</button>`).join('')}<button type="button" id="bye">${M.length?'先走了':'好'}</button></div></div>`);
     let k=0;const el=$('line');clearInterval(this.typing);el.innerHTML=`<span class="ghost">${esc(line)}</span>`;const put=()=>{el.innerHTML=esc(line.slice(0,k))+`<span class="ghost">${esc(line.slice(k))}</span>`};this.typing=setInterval(()=>{if(this.modal!=='talk'||k>=line.length)return clearInterval(this.typing);k++;put();if(k%3===1)Sound.fx('blip')},28);
     const tap=(id,fn)=>{$(id).onclick=()=>{if(k<line.length){k=line.length;put();return}Sound.fx('stamp');fn()}};M.forEach((m,i)=>tap('m'+i,()=>m.do==='none'?this.talk(n,m.reply):ACTIONS[m.do](n,m)));tap('bye',()=>this.close())},
   /** the two spirits talk on the way in: each line types itself out, Esc leaves the rest unsaid */

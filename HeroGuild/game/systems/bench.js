@@ -149,12 +149,41 @@ const BENCH={
   drill:{foe:'goblin',n:3,life:1},
   templarDrill:{foe:'skar',n:1,life:0},
   wizardDrill:{foe:'goblin',n:3,life:0},
-  drillFor(id){return id==='templar'?this.templarDrill:id==='wizard'?this.wizardDrill:this.drill},
+  lancerDrill:{foe:'goblin',n:1,life:0},
+  drillFor(id){return this[id+'Drill']||this.drill},
   practice(id){
     const D=this.drillFor(id),hp=FOE(D.foe).hp*D.life;
-    const spacing=D.foe==='skar'?[130,158,186]:[73,102,131];
-    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],endless:(id==='templar'||id==='wizard')&&!D.life,
+    const spacing=D.foe==='skar'?[130,158,186]:id==='lancer'?[38,67,96]:[73,102,131];
+    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],endless:D!==this.drill&&!D.life,
       foes:spacing.slice(0,D.n).map(dx=>[dx,hp,D.foe])}
+  },
+  lancer(part){
+    const team=['lancer','sw'],near=[[-25],[28]];
+    if(part==='swap')return {team:team.reverse(),foes:near,do:[[.48,'swap']]};
+    if(part==='dash')return {team,startX:90,foes:[[34],[111],[146]],do:[[.38,'right',.85],[1.55,'dash']]};
+    if(part==='combo')return {team,foes:[[31]],do:[[.42,'attack',.85]]};
+    if(part==='plunge')return {team,foes:near,do:[[.32,'jump',.36],[.63,'down',.25],[.67,'attack']]};
+    if(part===2)return {team,startX:85,foes:[[44],[105],[173]],do:[[.45,'skill3']]};
+    if(typeof part==='number')return {team,foes:part===1?[[16],[36]]:[[-54],[54]],do:[[.45,'skill'+(part+1)]]};
+    // Ride back first so the full run fits on the practice floor.
+    const {runSeconds,rallyRate}=SP('lancer').valor;
+    const chain=part==='chain',crash=part==='crash';
+    // The chain needs room for two more runs. Land the plunge beyond the platform.
+    const startX=chain?360:crash?196:230,back=chain?3.13:crash?1.62:2;
+    const ride=[[.24,'left',back],[.26+back,'right',runSeconds-back+.04]];
+    const first=.43+runSeconds,refill=runSeconds*.5/rallyRate+.04;
+    const second=first+.68+refill,last=second+.73+refill;
+    const [targets,actions]={
+      charge:[[254,286,312],[[first,'attack']]],
+      cleave:[[260,288,336],[[first,'skill1']]],
+      upper:[[256,287,318],[[first,'skill2']]],
+      army:[[264,311,341],[[first,'skill3']]],
+      crash:[[226,309],[[first,'jump',.38],[first+.3,'down',.25],[first+.33,'attack']]],
+      chain:[[147,286,312],[[first,'skill3'],[first+.62,'right',refill],[second,'skill1'],
+        [second+.67,'left',refill],[last,'attack']]]
+    }[part];
+    return {team,startX,foes:targets.map(x=>[x-startX]),do:ride.concat(actions),
+      demoTime:chain?last+1:first+1.5}
   },
   // The same input sequences drive the catalogue and the on-stage combo guide.
   wizardLinks:[

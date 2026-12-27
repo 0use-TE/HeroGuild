@@ -1,5 +1,5 @@
 {"_说明": "英灵。q 是品质（0 普通 1 稀有 2 史诗 3 传说），从一开始就定死，捡到时也是这个品质，不能升级。品质不提供攻击加成。技能的 fx 是时间轴：at=第几帧触发，type=效果种类（实现在 systems/skills.js），brk=击破的力度。swap 是登场技，later=剧情还没到，暂时不出现。",
- "recruits": ["soldier", "archer", "templar", "wizard"],
+ "recruits": ["soldier", "archer", "templar", "wizard", "lancer"],
  "qualities": [
   {"name": "普通", "color": "#b8b4c0", "attack": 1.0, "shards": 5, "odds": 50},
   {"name": "稀有", "color": "#5fa8f0", "attack": 1.0, "shards": 10, "odds": 30},
@@ -55,4 +55,31 @@
     {"name":"引力星核","desc":"面朝怪群投出星核，把附近的小怪吸到一起。星核会在 3 秒后爆炸。","icon":"orbit","cd":7,"anim":"wizard_cast","freeFall":true,"frames":[0,1,2,3,4,5,6,7],"ms":[35,36,38,40,45,38,34,34],"fx":[{"at":2,"type":"summonCore","reach":78,"life":3,"pull":70,"r":38,"dmg":16,"brk":6,"beam":1,"shard":0.35}]},
     {"name":"幻影闪现","desc":"按住左或右选择闪现方向。原地留下的幻影会跟着你射击，持续 3 秒。","icon":"mirror","cd":5,"anim":"wizard_blink","freeFall":true,"frames":[0,1,2,3,4],"ms":[32,33,38,46,51],"fx":[{"at":1,"type":"mirrorStep","reach":112,"life":3,"echo":0.25}]},
     {"name":"陨星降临","desc":"单独用会瞄准前方的敌人。场上有星核或幻影时，会消耗它们来强化陨石。","icon":"meteor","cd":13,"anim":"wizard_cast","freeFall":true,"frames":[0,1,2,3,4,5,6,7],"ms":[45,42,45,60,60,55,45,48],"fx":[{"at":0,"type":"callMeteor","reach":86,"dmg":40,"r":40,"brk":16,"collapse":14,"apocalypse":64,"shock":16}]}],
-   "swap":{"name":"冰霜新星","desc":"释放冰环，冰冻周围小怪 1.5 秒。首领只受到伤害。","anim":"wizard_cast","frames":[0,1,2,3,4,5,6,7],"ms":[35,40,38,45,52,42,36,32],"freeFall":true,"fx":[{"at":2,"type":"frostNova","dmg":18,"r":50,"freeze":1.5,"brk":8}]}}}}
+   "swap":{"name":"冰霜新星","desc":"释放冰环，冰冻周围小怪 1.5 秒。首领只受到伤害。","anim":"wizard_cast","frames":[0,1,2,3,4,5,6,7],"ms":[35,40,38,45,52,42,36,32],"freeFall":true,"fx":[{"at":2,"type":"frostNova","dmg":18,"r":50,"freeze":1.5,"brk":8}]}},
+  "lancer": {"name":"长枪骑士","q":2,"style":"战意越高跑得越快，冲撞扣半条","speed":94,
+   "valor":{"runSeconds":3.6,"speedBonus":0.3,"rallyRate":2,"rallySeconds":6},
+   "combo":[
+    {"anim":"lancer_attack01","frames":[0,1,2,3,4,5],"ms":[35,40,38,56,45,46],"fx":[{"at":3,"type":"hit","lance":"jab","box":[0,-21,40,1],"reach":39,"dmg":10,"brk":1.2,"kb":8}]},
+    {"anim":"lancer_attack02","frames":[0,1,2,3,4,5],"ms":[42,44,41,55,51,47],"fx":[{"at":3,"type":"hit","lance":"sweep","box":[-5,-24,39,2],"reach":37,"dmg":12,"brk":1.4,"kb":12}]},
+    {"anim":"lancer_attack03","frames":[0,1,2,3,4,5,6],"ms":[46,48,55,63,48,46,44],"fx":[{"at":3,"type":"hit","lance":"heavy","box":[0,-22,44,1],"reach":43,"dmg":17,"brk":2,"kb":58,"shake":2}]}],
+   "charge":{"name":"挺枪冲阵","anim":"lancer_charge","frames":[0,1,2,3,4,5,6,7],"ms":[45,50,50,50,50,50,50,55],"freeFall":true,
+    "fx":[{"at":0,"type":"rideOut","speed":275,"end":6,"box":[-6,-24,42,2],"dmg":39,"kb":24,"brk":7,"stop":0.03}]},
+   "skills":[
+    {"name":"横扫千军","icon":"lancesweep","desc":"横扫两侧，击飞普通小怪。命中回复 25% 战意，每次只回一次。满战意时前冲聚怪，重劈地面震起一排岩刺，打断小怪并大幅削韧。","cd":5,
+     "anim":"lancer_circle","frames":[0,1,2,3,4,5,6,7],"ms":[45,55,40,38,40,56,54,46],"fx":[{"at":2,"type":"hit","lance":"circle","reach":60,"box":[-60,-28,60,3],"dmg":44,"kb":180,"brk":6,"hitStun":0.42,"shake":2,"valorGain":0.25}],
+     "charged":{"anim":"lancer_cleave","frames":[0,1,2,3,4,5,6,7],"ms":[60,60,65,60,95,68,60,65],"freeFall":true,
+      "fx":[{"at":0,"type":"rideOut","speed":275,"end":4,"box":[-12,-27,36,1],"dmg":12,"kb":12,"brk":3,"stop":0.02},{"at":4,"type":"lanceCleave","box":[-12,-34,128,3],"dmg":54,"kb":180,"brk":11,"hitStun":0.48,"shake":4}]}},
+    {"name":"升龙挑","icon":"lanceupper","desc":"解除减速并加速 30%，持续 2 秒。原地挑飞小怪，满战意时先贴地冲锋聚怪，上挑范围更大、击飞更高。","cd":7,
+     "anim":"lancer_upper","frames":[0,1,2,3,4,5,6],"ms":[45,45,55,72,88,64,55],"freeFall":true,
+     "fx":[{"at":0,"type":"lanceHaste"},{"at":3,"type":"lanceLift","box":[-5,-34,42,2],"dmg":23,"brk":5,"liftSpeed":210,"shake":2}],
+     "charged":{"anim":"lancer_upper","frames":[0,1,2,3,2,3,4,5,6],"ms":[55,55,55,55,50,80,95,68,60],"freeFall":true,
+      "poses":[["lancer_charge",0],["lancer_charge",1],["lancer_charge",2],["lancer_charge",3],["lancer_upper",2],["lancer_upper",3],["lancer_upper",4],["lancer_upper",5],["lancer_upper",6]],
+      "fx":[{"at":0,"type":"lanceHaste"},{"at":0,"type":"rideOut","speed":285,"end":4,"box":[-10,-27,41,1],"dmg":10,"kb":10,"brk":2,"stop":0.02},{"at":5,"type":"lanceLift","box":[-12,-52,60,3],"dmg":44,"brk":10,"liftSpeed":300,"shake":3}]}},
+    {"name":"万骑破阵","icon":"cavalry","desc":"率两骑冲锋。紫色图标持续 6 秒，蓄战意和一、二技能冷却恢复速度翻倍。满战意时带三骑，伤害和削韧更高。","cd":18,
+     "anim":"lancer_banner","frames":[0,1,2,0,1,2,3,4,5,6,7,5],"ms":[30,35,40,43,43,43,43,43,43,43,43,55],"freeFall":true,
+     "poses":[["lancer_banner",0],["lancer_banner",1],["lancer_banner",2],["lancer_cavalry",0],["lancer_cavalry",1],["lancer_cavalry",2],["lancer_cavalry",3],["lancer_cavalry",4],["lancer_cavalry",5],["lancer_cavalry",6],["lancer_cavalry",7],["lancer_banner",5]],
+     "fx":[{"at":0,"type":"rally"},{"at":3,"type":"cavalry","speed":270,"end":11,"box":[-5,-22,34,2],"dmg":26,"kb":120,"brk":6,"liftSpeed":155,"stop":0.025,"boost":{"dmg":34,"brk":9,"liftSpeed":190}}]}
+   ],
+   "contact":{"box":[-10,-16,14,0],"dmg":5,"brk":1,"kb":60,"liftSpeed":140,"cooldown":0.5},
+   "dash":{"name":"铁骑冲撞","valorCost":0.5,"box":[-6,-21,28,1],"dmg":9,"kb":115,"brk":2,"liftSpeed":180,"stop":0.02},
+   "swap":{"name":"迎敌横扫","desc":"用长枪横扫两侧，将身边的敌人推开。","anim":"lancer_attack02","frames":[0,1,2,3,4,5],"ms":[40,42,46,60,62,55],"fx":[{"at":3,"type":"hit","lance":"arrival","reach":39,"box":[-40,-25,40,2],"dmg":18,"kb":145,"brk":6,"shake":2}]}}}}

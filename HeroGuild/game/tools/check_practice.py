@@ -1,4 +1,4 @@
-"""Check all five heroes’ moving attacks, poses and skill layers after a build."""
+"""Check all heroes’ moving attacks, poses and skill layers after a build."""
 from check_templar import GAME, sync_playwright
 
 
@@ -80,7 +80,7 @@ STRIDE = """() => {
       ok(log.includes('enemy')&&log.at(-1)==='blade','judgment order '+deep)
     }
   }finally{drawFoe=foe;TemplarFx.verdict=blade}
-  return 'Five heroes passed: jump/drop, moving attacks, stops, backpedal and both judgment layers'
+  return demos.length+' heroes passed: jump/drop, moving attacks, stops, backpedal and both judgment layers'
 }"""
 
 KING_PRACTICE = """() => {

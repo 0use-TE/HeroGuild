@@ -49,6 +49,11 @@ CHECK = """() => {
         if(ready(1)&&cd[2]>4)return 2;
         break;
       case 'archer':return ready(0)?1:ready(2)?3:ready(1)?2:0;
+      case 'lancer':
+        if(ready(2))return 3;
+        if(ready(0))return 1;
+        if(ready(1))return 2;
+        break;
       case 'wizard':
         if(ready(0))return 1;
         if(ready(1)&&Wizard.core())return 2;
@@ -58,7 +63,7 @@ CHECK = """() => {
   }
   function measure(hero,mixed){
     const boss=start(hero),seconds=60,used=new Set();
-    const range=['archer','wizard'].includes(hero)?78:24;
+    const range=hero==='lancer'?36:['archer','wizard'].includes(hero)?78:24;
     P.x=boss.x-range;
     for(let i=0;i<60*seconds;i++){
       const dx=boss.x-P.x,dist=Math.abs(dx),move=dist>range+2||dx*P.dir<0;
@@ -80,7 +85,7 @@ CHECK = """() => {
   }
   Math.random=()=>.5;
   const results=[];
-  for(const hero of ['sw','soldier','templar','archer','wizard']){
+  for(const hero of ['sw','soldier','templar','archer','wizard','lancer']){
     const basic=measure(hero,false),mixed=measure(hero,true);
     ok(basic.dps>0&&mixed.dps>basic.dps,hero+' skill rotation');
     ok(basic.guard>0&&basic.guard<6,hero+' basic stagger rate');

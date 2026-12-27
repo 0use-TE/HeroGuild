@@ -11,11 +11,19 @@ const Feel={
       P.plungeUsed=true
     }
     begin(C,'combo');P.step=0;
-    if(C.slam){P.act.hit=new Set;P.vy=-70;P.push=null;Sound.fx('leap')}
+    if(C.slam){P.act.hit=new Set;P.vy=C.slam.groundOnly?0:-70;P.push=null;Sound.fx('leap')}
     return true},
   /** while he drops, whatever is under the blade is carried down with him */
-  hero(){const a=P.act;if(!a||!a.def.slam)return;if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);if(hurtFoe(e,12,{dir:P.dir,by:'combo',cast:a,brk:8})!==false&&!e.d.boss&&e.hp>0)e.vy=300}}},
-  slam(p){Relic.slam(p);const S0=p.act.def.slam,S=ST.has('hammer')?{r:S0.r*2,dmg:S0.dmg*(1+.8*ST.count('hammer'))}:S0,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',cast:p.act,brk:8});},
+  hero(){const a=P.act;if(!a||!a.def.slam)return;
+    if(a.def.slam.groundOnly){
+      if(a.i<a.def.land)P.vy=a.i===0?0:420;
+      return
+    }
+    if(a.i===0)P.vy=Math.min(P.vy,-20);if(a.i===1){P.vy=420;for(const e of W.foes)if(e.hp>0&&!a.hit.has(e)&&overlap([P.x-13,P.y-16,P.x+13,P.y+8],boxOf(e,e.d.body))){a.hit.add(e);if(hurtFoe(e,12,{dir:P.dir,by:'combo',cast:a,brk:8})!==false&&!e.d.boss&&e.hp>0)e.vy=300}}},
+  slam(p){Relic.slam(p);const S0=p.act.def.slam,S=ST.has('hammer')?{r:S0.r*2,dmg:S0.dmg*(1+.8*ST.count('hammer'))}:S0,big=S.r>40;shake(big?6:3.5);Game.stop=Math.max(Game.stop,.1);Sound.fx('door');Sound.fx('slash');
+    if(S0.groundOnly)LancerFx.slam(p,S.r);
+    else this.play(big?'fxb_slam':'fxb_chop',p.x,p.y,1,big?46:38);
+    this.light(p.x,p.y-10,'c',big?.3:.16);puff(p.x-S.r*.42,p.y,big?7:4,-1);puff(p.x+S.r*.42,p.y,big?7:4,1);const B=[p.x-S.r,p.y-26,p.x+S.r,p.y+4];Studio.mark(B,'#7cf0a0');for(const f of[...W.foes])if(f.hp>0&&overlap(B,boxOf(f,f.d.body)))hurtFoe(f,S.dmg*Q(p.spirit().id).attack*powerUp(),{kb:175,dir:sign(f.x-p.x),by:'combo',cast:p.act,brk:S0.brk||8});},
   // ---- what a blow does to the one it hits
   shieldLeft(e){return e.bare?0:Math.max(0,e.d.shield-(e.wear||0))},
   // A cast can outlive its animation (thrown blade, delayed hits). Keep a
@@ -46,7 +54,7 @@ const Feel={
   },
   unshield(e,dir){e.bare=true;e.act=null;e.held=0;e.warn=0;e.stun=1.1;Game.stat.breaks=(Game.stat.breaks||0)+1;Game.stop=Math.max(Game.stop,.12);shake(5);Sound.fx('glass');Sound.fx('parry');this.play('fxb_burst',e.x+e.dir*8,e.y-9,dir,46);this.light(e.x,e.y-9,'c',.3);this.bones(e.x,e.y,16,dir,['#e6bf5c','#414f96','#bccbd3','#e8f1f4']);number(e.x,e.y-28,'!','#ffd860',2);e.kick={vx:dir*150,t:.16}},
   struck(e,dir,kb,by,cast){if(e.d.dummy)return;const heavy=kb>=150,my=e.d.boss&&by!=='left'?clamp(P.y-10,e.y+e.d.body[1]+6,e.y):e.y+(e.d.body[1]+e.d.body[3])/2,X=e.d.boss?clamp(P.x+dir*20,e.x+e.d.body[0]+6,e.x+e.d.body[2]-6):e.x,big=heavy||e.hp<=0;// one big burst for a blow, however many it hits; the rest get the small star
-    if(by!=='skill'&&by!==MARK&&!this.still)this.play(big&&!W.zones.some(z=>z.pic==='fxb_burst'&&z.t<.1&&Math.abs(z.x-X)<70)?'fxb_burst':'fxb_star',X,my,dir,big?40:28);this.light(X,my,'c',big?.24:.1);if(e.d.goo)spark(X,my,big?16:7,e.d.goo,big?170:110,.45,320,2);if(e.d.boss){if(heavy){Game.stop=Math.max(Game.stop,.09);shake(3)}return}
+    if(by!=='skill'&&by!==MARK&&!this.still&&!cast?.def?.slam?.groundOnly)this.play(big&&!W.zones.some(z=>z.pic==='fxb_burst'&&z.t<.1&&Math.abs(z.x-X)<70)?'fxb_burst':'fxb_star',X,my,dir,big?40:28);this.light(X,my,'c',big?.24:.1);if(e.d.goo)spark(X,my,big?16:7,e.d.goo,big?170:110,.45,320,2);if(e.d.boss){if(heavy){Game.stop=Math.max(Game.stop,.09);shake(3)}return}
     if(by==='combo'&&!P.on&&P.act&&!P.act.def.slam&&!P.act.def.freeFall&&!cast?.def?.freeFall)P.vy=Math.min(P.vy,-95);                              // striking in the air keeps both of them there
     if(e.hp<=0){Game.stop=Math.max(Game.stop,W.foes.some(f=>f.hp>0)?.07:.2);this.bones(e.x,e.y,e.d.bony?18:8,dir,e.d.bony?undefined:['#ffffff','#add8ef']);e.vx=dir*rnd(120,190);e.vy=-rnd(130,190);e.on=null;return}
     if(e.d.armor&&!(e.broken>0))return;
@@ -76,6 +84,10 @@ const CHOPS={sw:{name:'下劈',anim:'sw_whirl',frames:[12,13,14,14,1],ms:[70,400
 CHOPS.archer={
   name:'落星箭',oncePerJump:true,anim:'archer_down1',frames:[6,7],ms:[110,120],freeFall:true,
   fx:[{at:0,type:'shot',kind:'arrow',slant:1,n:3,spread:14,speed:400,life:.6,pierce:1,dmg:5,kb:30,brk:2,stick:true}]
+};
+CHOPS.lancer={
+  name:'坠龙枪',oncePerJump:true,anim:'lancer_plunge',frames:[0,1,2,3,4],ms:[65,400,105,80,75],
+  land:2,slam:{dmg:24,r:40,groundOnly:true},fx:[{at:2,type:'chop'}]
 };
 CHOPS.wizard={
   name:'星落回跃',oncePerJump:true,anim:'wizard_plunge',frames:[0,1,2,3,4],ms:[55,60,65,60,55],freeFall:true,

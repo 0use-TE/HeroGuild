@@ -39,7 +39,12 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
     else{this.phase='idle';this.shop();this.gates(9);Sound.play('calm');UI.banner(N.name,N.sub)}},
   /** a scene is told once; the studio and the automatic player never stop for one */
   tells(k){if(Studio.on||this.silent||Save.data.told.includes(k))return false;Save.data.told.push(k);Save.write();return true},
-  step(dt){const R=this.run;this.t+=dt;if(this.mode==='run'&&!P.dead&&this.phase!=='won')R.time+=dt;if(this.phase==='fight'&&!P.dead){if(this.pause>0){if((this.pause-=dt)<=0)this.spawnWave()}else if(!W.foes.some(e=>e.hp>0)){if(this.wave<this.waves.length)this.pause=.6;else this.cleared()}}},
+  step(dt){const R=this.run;this.t+=dt;
+    // Trial scores can stop or reset while the player still has control.
+    // Carry the combat clock across room saves, including pre-clock saves.
+    if(!P.dead)R.combatTime=(R.combatTime??R.time)+dt;
+    if(this.mode==='run'&&!P.dead&&this.phase!=='won')R.time+=dt;
+    if(this.phase==='fight'&&!P.dead){if(this.pause>0){if((this.pause-=dt)<=0)this.spawnWave()}else if(!W.foes.some(e=>e.hp>0)){if(this.wave<this.waves.length)this.pause=.6;else this.cleared()}}},
   /** nobody turns up behind his back: the first group waits along the way, the next one between him and the door. Only when he is already standing at the door do they come from the open side */
   spawnWave(){Sound.fx('spawn');const L=this.waves[this.wave++],first=this.wave===1,near=P.x>W.w-140,[a,b]=!W.tiles?[20,W.w-20]:first?[140,W.w*.62]:near?[P.x-190,P.x-75]:[Math.max(P.x+75,W.w*.55),W.w-18];
     // every floor has its people: those who shoot stand high, the heavy ones stay below, and at least one of each group is on the ground

@@ -240,6 +240,83 @@ def skills():
         star(I,6,7,3.5,cyan,False)
         star(I,20,18,3.6,amethyst,False)
     mk('rift','344c92','170e30',rift)
+    # Keep the silhouette when battle spirit fills. A gilded frame and a
+    # second, warmer highlight distinguish the three empowered skills.
+    jade=('f4ffff','97ffff','38dacc','1686a5','17446d')
+    def lancesweep(I,ready):
+        light=nova if ready else jade
+        I.part(sweep(12,12,12,8,180,349,5,.65),light)
+        I.part(line([(2,11),(16,11)],3),STEEL)
+        I.part(poly((3,4),(9,5),(14,10),(7,9),(5,7),(7,7)),RED)
+        I.part(poly((12,11),(16,7),(25,11),(16,15)),STEEL)
+        I.part(poly((13,11),(24,11),(16,15)),light,False)
+        I.part(line([(12,9),(12,14)],2),GOLD)
+        I.part(sweep(12,12,12,9,-4,170,7,.48),light)
+        I.part(sweep(12,12,12,9,21,171,2,.55),STEEL,False)
+    def lanceupper(I,ready):
+        I.part(sweep(8,8,16,16,109,-13,7 if ready else 6,.75),jade)
+        I.part(sweep(8,8,16,16,93,-12,4 if ready else 2,.5),nova if ready else GOLD,False)
+        I.part(line([(5,24),(13,10)],3),STEEL)
+        I.part(poly((2,11),(7,10),(12,13),(7,14),(8,16),(3,15),(5,13)),RED)
+        I.part(poly((10,12),(10,7),(18,1),(17,10),(12,13)),nova if ready else STEEL)
+        I.part(poly((12,12),(18,1),(17,10)),GOLD if ready else jade,False)
+        I.part(line([(12,12),(17,3)],1),('ffffff',)*5,False)
+        I.part(line([(9,11),(14,14)],2),GOLD)
+        star(I,5,5,3,nova,False)
+    def cavalry(I,ready):
+        for x,y in ((3,7),(2,12),(5,17)):
+            I.part(poly((x,y),(13,y-2),(13,y+2),(x+3,y+2)),jade)
+        I.part(poly((6,11),(11,10),(20,3),(22,15),(12,14),(7,15)),nova if ready else GOLD)
+        I.part(poly((10,15),(17,15),(17,23),(14,20),(10,22)),RED)
+        I.part(line([(12,16),(12,19)],1),nova,False)
+        I.part(disc(21,9,2.5,0,6.5),GOLD)
+        I.part(disc(21,9,1.5,0,4.5),FIRE if ready else WOOD,False)
+        I.part(line([(6,11),(7,15)],2),STEEL)
+        star(I,12,6,3,nova,False)
+    for k,bg,paint in (('lancesweep','2366ae',lancesweep),('lanceupper','238d82',lanceupper),('cavalry','a93f53',cavalry)):
+        mk(k,bg,'121435',lambda I:paint(I,False))
+        mk(k+'_ready','e57532','5a1232',lambda I:paint(I,True))
+        d=ImageDraw.Draw(O['sk_'+k+'_ready'])
+        d.rounded_rectangle((0,0,25,25),radius=3,outline=hx('ffce55'))
+        for x,y in ((1,1),(23,1),(1,23),(23,23)):
+            d.rectangle((x,y,x+1,y+1),fill=hx('fff4be'))
+    # Rally uses a violet field and a different silhouette for each move.
+    # A gold edge still marks an empowered strike with a full meter.
+    def fault(I,light):
+        I.part(sweep(6,17,14,14,225,350,5,.6),amethyst)
+        I.part(line([(2,3),(12,14)],3),STEEL)
+        I.part(poly((6,11),(12,6),(15,12),(16,18),(10,15)),light)
+        I.part(line([(6,9),(11,5)],2),GOLD)
+        for x,y in ((3,14),(10,12),(17,8)):
+            I.part(poly((x-1,22),(x+1,y+4),(x+6,y),(x+3,22)),light)
+            I.part(poly((x+1,22),(x+6,y),(x+3,22)),VIO,False)
+        I.part(line([(1,22),(7,21),(14,22),(23,20)],2),nova,False)
+        star(I,19,5,3,nova,False)
+    def skyward(I,light):
+        I.part(sweep(7,6,16,17,104,-17,6,.52),amethyst)
+        I.part(sweep(6,5,13,15,100,-16,3,.7),light,False)
+        for x,y in ((3,8),(8,2)):
+            I.part(line([(x,y+14),(x+4,y+5)],2),GOLD)
+            I.part(poly((x+1,y+7),(x+7,y),(x+6,y+8),(x+3,y+10)),light)
+            I.part(line([(x+3,y+10),(x+7,y)],1),('ffffff',)*4,False)
+        star(I,21,5,3.5,nova,False)
+    def standard(I,light):
+        # Leave the centre dark for the six-second countdown.
+        for s in (-1,1):
+            for i in range(3):
+                x,y=13+s*(12-i),5+i*4
+                I.part(poly((x,y),(13+s*3,y+3),(13+s*3,y+7),(x-s*2,y+4)),light)
+        I.part(poly((7,6),(13,3),(19,6),(19,17),(13,22),(7,17)),GOLD)
+        I.part(poly((8,7),(13,5),(18,7),(18,16),(13,20),(8,16)),('271745',)*4,False)
+        star(I,13,4,3.5,nova,False)
+    for k,paint in (('lancesweep',fault),('lanceupper',skyward),('cavalry',standard)):
+        for ready in (False,True):
+            name=k+'_rally'+('_ready' if ready else '')
+            mk(name,'8847dc','201048',lambda I:paint(I,nova if ready else cyan))
+            d=ImageDraw.Draw(O['sk_'+name])
+            d.rounded_rectangle((0,0,25,25),radius=3,outline=hx('ffc64b' if ready else 'b68bff'))
+            for x in (1,22):
+                d.line((x,1,x+2,1),fill=hx('fff5b3' if ready else 'e3d6ff'))
     return O
 def small():
     O={}

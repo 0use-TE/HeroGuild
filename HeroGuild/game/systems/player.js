@@ -8,7 +8,7 @@ const HERO_BASE=Object.freeze({
   health:Balance.hero.health,hitInv:Balance.hero.hitInv,attack:0,crit:5,critDamage:150,def:0,breakPower:0,cd:0,
   comboSpeed:100,skillPower:100
 });
-const heroSpeed=()=>(ST.base.heroes?.[P.spirit().id]?.speed??SP(P.spirit().id).speed)*(1+ST.speed);
+const heroSpeed=()=>(ST.base.heroes?.[P.spirit().id]?.speed??SP(P.spirit().id).speed)*(1+ST.speed)*(P.spirit().id==='lancer'?Lancer.speed():1);
 const skillTime=(i,s)=>ST.base.heroes?.[P.spirit().id]?.['cd'+i]??s.cd;
 /** everything that adds to the hero, in one place: what he has drunk at the alchemist's for good, and for this outing his card, his meal and what he wears.
  *  atk, crit, def, speed, cd, gold and heal are shares; hp, swap (seconds), clear (life after a room) and brk are amounts */
@@ -26,7 +26,8 @@ const ITEM=id=>DATA.items.items.find(i=>i.id===id);let ST=null;
 const refresh=()=>{const was=ST?ST.maxHp:0;ST=statsOf();if(was&&ST.maxHp>was)P.hp+=ST.maxHp-was;P.hp=Math.min(P.hp,ST.maxHp)};
 function healHero(n){const b=P.hp;n*=1+ST.heal;Tarot.healed(n);P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
 /** returns true if the blow landed */
-function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0)return false;
+function hurtHero(n,dir,src){
+  if(P.inv>0&&P.dash&&!P.dash.ram)Town.learn('dash');if(P.dead||P.inv>0)return false;
   const guard=P.act?.guard!==undefined&&dir!==P.dir?P.act.aegis:null;
   if(guard&&P.act.guard<=guard.window+1e-8){Templar.parry(guard,src);return false}
   if(Game.god)return false;
@@ -35,6 +36,7 @@ function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.
   if(ST.has('guard')&&P.shield<=0){P.shield=12/ST.count('guard');P.inv=.6;Relic.show('fx_ward',7,P.x,P.y-17,55,{on:P,dy:-17});spark(P.x,P.y-10,14,['#c4e8ff','#6cb4f4'],110);Sound.fx('parry');return false}
   n=Balance.incoming(n,Balance.current(),src,ST.def,ST.has('stoneboot')&&P.on&&!P.dash&&Math.abs(P.vx)<5?.8**ST.count('stoneboot'):1);
   if(guard)n=Math.max(1,Math.round(n*(1-guard.reduce)));
+  if(P.dash?.ram)P.dash=null;
   if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=ST.base.hitInv+.5*ST.count('bandage');
   const hitY=P.y-26;
   if(guard){Templar.gain();Templar.block();number(P.x,hitY,n,'#ffdb70')}
@@ -60,7 +62,7 @@ const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.f
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
 // The ward and queued actions end with the active hero. Light stays on the spirit.
 function endSpirit(){endAct();P.chain=P.home=null;P.wardT=0;P.stride=-1}
-function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};if(def.aim&&!View.on)P.act.aim=aimed();P.dash=null}
+function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};if(P.spirit().id==='lancer')Lancer.prepare(P.act);if(def.aim&&!View.on)P.act.aim=aimed();P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 /** what potions add to every blow */
 const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.hunt&&P.hunt.t>0?P.hunt.n*.06:0);
@@ -68,7 +70,7 @@ const powerUp=()=>1+P.buffs.reduce((s,b)=>s+(b.stat==='attack'?b.add:0),0)+(P.hu
 function turn(a){const L=a.def.loop,n=(a.i+1)%L,done=!n&&a.spun>=a.def.most;if(!n)a.round=true;a.fresh=true;
   if(a.round&&n<7&&(done||!Input.held('skill'+(a.slot+1)))){a.i=L+n;a.u=done?1:clamp(a.spun/a.def.most,0,.95)}else a.i=n}
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
-  if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.kind==='combo')Relic.swing(a,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:8*k*ST.count('galeblade'),vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
+  if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(a.kind==='combo'&&(e.type==='hit'||e.type==='rideOut'))Relic.swing(a,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:8*k*ST.count('galeblade'),vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
   if(a.guard!==undefined&&Templar.hold(a,dt))return;
   // a bow: the string goes back for as long as the key is down, and he may turn meanwhile. The skill only counts as used once the arrow is off
   if(drawing()){const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(mv)P.dir=mv;a.pull+=dt;
@@ -124,9 +126,16 @@ function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort
 // must stay in effect instead of restoring the cooldown from the start of the cast.
 function tickSkillCooldowns(dt){
   const a=P.act,heldSlot=a?.guard!==undefined||a?.def.loop&&a.i<a.def.loop?a.slot:-1;
-  for(const c of P.cds)if(c)for(let i=0;i<c.length;i++){
-    if(i===heldSlot&&c===P.cds[P.cur])continue;
-    c[i]=Math.max(0,c[i]-dt);
+  for(let slot=0;slot<P.cds.length;slot++){
+    const c=P.cds[slot],hero=P.spirits[slot];
+    if(!c)continue;
+    // The rider keeps the bonus in reserve. Use the same cutoff as the HUD.
+    const rally=hero?.id==='lancer'&&Lancer.burst(hero)>0;
+    for(let i=0;i<c.length;i++){
+      if(i===heldSlot&&slot===P.cur)continue;
+      const elapsed=rally&&i<2?2*dt:dt;
+      c[i]=c[i]<=elapsed+1e-8?0:c[i]-elapsed
+    }
   }
 }
 // Advance only on ground movement after wall collisions and depth movement.
@@ -137,12 +146,21 @@ function moveHero(dt){
   stepHero(dt);
   const dx=P.x-x,dz=View.on?P.dz-z:0,a=P.act;
   P.stride=-1;
+  if(P.spirit().id==='lancer'){
+    Lancer.move(P,dx,dz,dt);
+    if(a?.ride||a?.def.icon==='lanceupper'||a?.def.slam)return
+  }
   if(!P.on||P.dead||P.stun>0||P.dash||P.blink||P.push||a?.rush||a?.kind==='swap'||drawing())return;
   const distance=Math.hypot(dx,dz);
   if(!(distance>.001&&distance<7))return;
   const backwards=Math.abs(dx)>.001&&dx*P.dir<0;
   const id=P.spirit().id;
-  const advance=id==='archer'||id==='wizard'?dt*WALK_FPS*2:distance;
+  let advance=distance;
+  if(id==='lancer'){
+    // A moving strike shortens each step. Keep a trot even at 22% travel speed.
+    const stride=a?Math.max(distance,dt*heroSpeed()*.65):distance;
+    advance=stride*WALK_FPS*2/SP(id).speed
+  }else if(id==='archer'||id==='wizard')advance=dt*WALK_FPS*2;
   P.pace=((P.pace||0)+(backwards?-advance:advance)+16)%16;
   if(a)P.stride=Math.floor(P.pace/2)
 }
@@ -156,13 +174,18 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(P.veil>0){P.vx=P.vy=0;P.act=P.push=null;if((P.veil-=dt)>0)return;P.veil=0;const d=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(d)P.dir=d;begin(SP(P.spirit().id).swap,'swap')}
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
   if(free&&!locked){
-    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;P.inv=Math.max(P.inv,ST.base.inv);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir,P.spirit().id==='templar'?1:2);Sound.fx('dash');if(ST.has('phoenix'))fireTrail();for(let i=0;i<ST.count('knifeboot');i++)Charm.knives(i);Relic.dash();Tarot.dashed()}
+    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;
+      if(P.spirit().id==='lancer')Lancer.startRam(P);
+      else P.inv=Math.max(P.inv,ST.base.inv);
+      P.push=null;
+      if(!P.dash.ram)puff(P.x-P.dir*6,P.y,5,-P.dir,P.spirit().id==='templar'?1:2);
+      Sound.fx('dash');if(ST.has('phoenix'))fireTrail();for(let i=0;i<ST.count('knifeboot');i++)Charm.knives(i);Relic.dash();Tarot.dashed()}
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
     // pressed while the last blow is still falling: remembered, and struck right after it
     if(P.chain&&P.act?.link===P.chain.skill&&Input.hit('skill'+(P.chain.skill+1),.3))P.chain.queued=true;if(P.chain&&P.chain.queued&&!P.act&&!P.dash){if(mv)P.dir=mv;useSkill(P.chain.skill)}
     // Fast 1-2-3 inputs can arrive before the first cast has finished.
-    const buffer=P.spirit().id==='wizard'?Input.skillBuffer:.22;
-    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo')&&Input.hit('skill'+(i+1),buffer)){if(mv)P.dir=mv;useSkill(i)}}
+    const buffer=['wizard','lancer'].includes(P.spirit().id)?Input.skillBuffer:.22;
+    for(let i=0;i<3;i++)if(!P.dash&&(!P.act||P.act.kind==='combo'&&!P.act.charged)&&Input.hit('skill'+(i+1),buffer)){if(mv)P.dir=mv;useSkill(i)}}
   P.coyote=P.on?.09:P.coyote-dt;if(P.on){P.air=ST.base.air+ST.count('feather');P.plungeUsed=false}
   // a press that cannot be answered yet is left waiting, so one made just before landing still jumps
   if(free&&(!P.act||P.act.kind==='combo')&&(P.coyote>0||P.air>0)&&Input.hit('jump',.15)){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
@@ -170,37 +193,63 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(P.vy<-90&&!Input.held('jump')&&!P.act&&!P.push&&!P.buffs.some(b=>b.spring))P.vy+=900*dt;
   // the sword is out there: a fresh press calls it back, a key still held down from before does not
   if(P.blade&&P.blade.slot===P.cur){if(free&&!P.act&&Input.hit('attack',.2))Blade.call()}
-  else if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;if(!Feel.chop()){begin(C[P.step%C.length],'combo');P.act.last=P.step%C.length===C.length-1;P.step=(P.step+1)%C.length;P.comboT=.75}}
+  else if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;if(!Feel.chop()){begin(C[P.step%C.length],'combo');P.act.last=!P.act.charged&&P.step%C.length===C.length-1;P.step=P.act.charged?0:(P.step+1)%C.length;P.comboT=.75}}
   // Keep the last horizontal input through the wind-up, then commit to that side.
   if(mv&&P.act?.def.icon==='whirl'&&!P.act.wind?.committed)P.dir=mv;
   Feel.hero();stepAct(dt);const sp=heroSpeed();
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*ST.base.dashSpeed;P.vy=0;if(P.dash.t>ST.base.duration){P.dash=null;P.vx=P.dir*sp}}
+  else if(P.act?.ride)P.vx=P.act.i<P.act.ride.end?P.dir*P.act.ride.speed:0;
+  else if(P.act?.def.icon==='lanceupper')P.vx=0;
+  else if(P.act?.def.slam?.groundOnly||P.act?.def.icon==='cavalry')P.vx=0;
   else if(P.act?.rush)P.vx=P.dir*P.act.rush.def.speed;
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
   else if(P.act&&P.spirit().id==='wizard')P.vx=mv*sp*(P.act.def.icon==='mirror'?0:P.act.kind==='combo'?.54:.7);
   else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.spirit().id==='archer'&&P.act.kind==='combo'?.3:drawing()?P.on?0:.3:P.on?.22:.75);   // to draw a blow back he plants his feet: he can turn, or dash out of it
   else{P.vx=mv*sp;if(mv)P.dir=mv}
   if(P.stun>0&&!P.push)P.vx=0;const float=P.act&&(P.act.i<P.act.def.float||P.act.i===P.act.def.float&&P.act.fresh);if(float)P.vx=P.vy=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&!P.act.def.freeFall&&P.vy>0&&!drawing();if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash||float?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4,0,P.spirit().id==='templar'?1:2);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt
+  // Resolve the landing strike on the collision frame, before another input can interrupt it.
+  if(P.on&&P.act?.def.slam?.groundOnly&&P.act.i<P.act.def.land){
+    P.act.i=P.act.def.land;P.act.t=0;P.act.fresh=true;stepAct(0)
+  }
+  if(P.dash?.ram)Lancer.ram(P);
+  if(P.act?.ride)Lancer.drive(P,dt);
   if(P.act?.rush)Templar.drive(P,dt)
 }
 function drawHero(){if(P.veil>0&&!P.dead)return;
   if(!P.dead&&P.buffs.length){const beat=P.buffs.find(b=>b.drum);if(beat)Tools.drumAura(beat)}
   if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y-1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
+  const mount=id==='lancer'&&!P.dead?Lancer.ready():null;
   if(P.dead){k=id+'_death';f=Math.min(3,P.anim*10|0)}
   else if(P.act){
     k=P.act.def.anim;f=P.act.def.frames[P.act.i];if(P.act.def.poses)[k,f]=P.act.def.poses[P.act.i];
+    if(k==='lancer_plunge'&&f===1&&under(P.x,P.y)-P.y<15)f=2;
     // The bow follows the aim, and stays where the arrow went once it is off.
     const way=id==='archer'&&P.act.def.aim?P.act.sent??slope(P):0;
     if(way)k=(way<0?'archer_up':'archer_down')+k.at(-1)
   }
-  else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/ST.base.duration*5|0))}
+  else if(P.dash){
+    k=id+'_dash';
+    // The first simulation tick has already advanced the dash timer.
+    f=P.dash.ram?clamp(Math.floor((P.dash.t-DT)*6/ST.base.duration+1e-8),0,5):
+      Math.min(5,1+(P.dash.t/ST.base.duration*5|0))
+  }
   else if(P.stun>0){k=id+'_hurt';f=2}
   else if(!P.on){k=id+'_jump';f=P.vy<-60?2:P.vy<80?3:4}
+  else if(mount){
+    // Preserve the hoof cycle as the rider leans into the gallop.
+    const level=Math.floor(mount.ratio*8+1e-8);
+    if(P.spirit().riding){
+      k=level===8?'lancer_gallop':level?'lancer_canter'+level:'lancer_walk';
+      f=(P.pace||0)>>1
+    }else if(level){k='lancer_brace';f=level-1}
+    else if(P.landT>0){k='lancer_jump';f=5}
+  }
   else if(Math.abs(P.vx)>5){k=id+'_walk';f=id==='archer'||id==='wizard'?(P.pace||0)>>1:(P.anim*WALK_FPS|0)%8}
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!(P.calm>0)&&!(Game.boss?.court&&Game.boss.fall)&&!P.act&&!P.dash&&!P.push?.showHit&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
   const stride=P.act?P.stride:-1;
   const poseY=P.y+(id==='archer'&&stride>=0?DATA.shift.archer_walk[stride]:0);
+  if(mount?.burst>0)LancerFx.standard(P,mount.burst);
   if(!P.dead&&P.act?.rush?.light)HolyRush.behind(P);
   if(!P.dead&&P.buffs.some(b=>b.shade)){
     const ghost=k==='soldier_whirl'?id+'_idle':k;
@@ -210,6 +259,11 @@ function drawHero(){if(P.veil>0&&!P.dead)return;
   else sprite(k,f,P.x,poseY-lift(k),{flip:P.dir<0,stride,flash:P.flash>0||drawing()&&P.act.full&&P.act.lit<.07,color:P.flash>0?'#ff6060':'#ffffff',over:P.buffs.length||P.hunt&&P.hunt.t>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
   const E=drawing()&&P.act.i===P.act.def.hold&&EDGE[k];
   // the light climbs the blade and the bar fills with it; when it is full a ring goes out and the blade burns until he lets go
+  if(mount){
+    const {ratio,burst}=mount;
+    if(P.act?.ride?.type==='cavalry'&&P.act.i<P.act.ride.end)LancerFx.lead(P,!!P.act.charged);
+    else LancerFx.ride(P,ratio,burst>0,!!(P.spirit().riding||P.act?.ride&&P.vx),k,f)
+  }
   if(id==='archer'&&drawing()){
     const f=drawn(P.act),m=slope(P),x=Math.round(P.x+P.dir*13*(m?SLANT[0]:1)),y=Math.round(P.y-10+13*m*SLANT[1]);
     if(P.act.pull>.15)bowWay(P);

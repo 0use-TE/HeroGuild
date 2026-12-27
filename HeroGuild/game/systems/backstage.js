@@ -215,15 +215,40 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       ...BENCH.wizardLinks.map(([part,title,icon,desc,keys])=>({...o,part,title,keys,pic:art('sk_'+icon),desc,link:true}))
     ]
   },
-  wizardKeys(d){
+  lancerDemos(o,K,face){
+    const key=a=>esc(Bind.of(a)),skill=n=>key('skill'+n);
+    const pair=(part,enhanced,title,keys,desc,boost,i)=>{
+      const s=K.skills[i],pic=ready=>s?art('sk_'+s.icon+(ready?'_ready':'')):face;
+      const base={...o,part,title,keys,pic:pic(false),desc,enhanced,how:s?`冷却 ${s.cd} 秒`:''};
+      return [base,{...o,part:enhanced,normal:part,title:'强化 · '+title,keys,pic:pic(true),
+        desc:boost,how:'先跑满战意再出招'}]
+    };
+    return [
+      {...o,part:'practice',title:'自由练习',pic:face},
+      ...pair('combo','charge','普通攻击',['attack'],'按住普攻，直刺、横扫、重刺。','挺枪突进，推开敌人。'),
+      ...pair('plunge','crash',CHOPS.lancer.name,['jump','down','attack'],
+        `跳起后按住 ${key('down')} 再按 ${key('attack')}，垂直下砸，落地震击两侧。`,'落地时震击更大范围。'),
+      {...o,part:'dash',title:K.dash.name,keys:['right','dash'],pic:face,
+        desc:`先跑过第一只，再按 ${key('dash')} 撞飞后两只。冲撞消耗 ${Lancer.ramCostText} 战意，空条也能用，期间仍会受伤。`},
+      ...pair(0,'cleave',K.skills[0].name,['skill1'],'横扫两侧，打断并击飞普通小怪。命中回 25% 战意，扫中多人也只回一次。','前冲聚怪，重劈震起一排岩刺，打断小怪并大幅削韧。',0),
+      ...pair(1,'upper',K.skills[1].name,['skill2'],'原地挑飞前方小怪，解除减速并获得加速。','保留加速，贴地前冲聚怪，上挑范围更大，击飞更高。',1),
+      ...pair(2,'army',K.skills[2].name,['skill3'],`带两骑冲锋，撞飞沿途小怪。${K.valor.rallySeconds} 秒内战意积攒和一、二技能冷却恢复速度翻倍。`,'带三名骑兵冲锋，伤害和削韧更高。出招后保留半条战意。',2),
+      {...o,part:'swap',title:K.swap.name,keys:['swap'],pic:face,desc:'在后备时，换长枪骑士上场。'+K.swap.desc},
+      {...o,part:'chain',title:'骑兵冲阵',keys:['skill3','skill1','attack'],pic:art('sk_'+K.skills[2].icon+'_ready'),
+        desc:`跑满按 ${skill(3)} 领队冲锋。向前跑满按 ${skill(1)} 重劈，再转身跑满按 ${key('attack')} 挺枪突进。`}
+    ]
+  },
+  guideKeys(d){
     const key=a=>`<kbd data-action="${a}">${esc(Bind.of(a))}</kbd>`;
-    if(d.part==='plunge')return key('jump')+' → '+key('down')+' + '+key('attack');
-    return d.keys.map(a=>(a==='attack'?'按住 ':'')+key(a)).join(' → ')
+    if(d.part==='plunge'||d.part==='crash')return key('jump')+' → '+key('down')+' + '+key('attack');
+    if(d.id==='lancer'&&d.part==='chain')return '跑满 '+key('skill3')+' → 跑满 '+key('skill1')+' → 折返跑满 '+key('attack');
+    return d.keys.map(a=>(a==='attack'&&d.part!=='charge'?'按住 ':'')+key(a)).join(' → ')
   },
   demos(page){
     if(page==='items')return this.groups().flatMap(([,L])=>L).map(id=>{const it=ITEM(id);return{k:'charm',id,page,title:it.name,q:it.q,sub:gem(it)+' '+devQuality(it),desc:it.desc,how:BENCH[id]?.how,pic:art('it_'+id)}});
     if(page==='heroes')return this.heroesForDemo().flatMap(id=>{const K=SP(id),face=`<img src="${portrait(id)}" alt="">`,o={k:'skill',id,page,sub:K.name};
       if(id==='wizard')return this.wizardDemos(o,K,face);
+      if(id==='lancer')return this.lancerDemos(o,K,face);
       return[{...o,part:'practice',title:'自由练习',pic:face,desc:id==='archer'?'普攻和散射留下箭矢，第三招召回。':K.style,how:id==='templar'?`普攻只有第三击命中才加一层圣光。按 ${esc(Bind.of('skill1'))} 格挡，普通和完美格挡都加一层。头像最多亮三格。圣光越多，冲锋和裁决越强。按 ${esc(Bind.of('skill2'))} 冲锋或 ${esc(Bind.of('skill3'))} 裁决都会消耗全部圣光。`:'敌人会靠近并还手，可以换敌人、数量和生命'},{...o,part:'combo',title:'普通攻击',desc:id==='templar'?'三连击的最后一击命中获得一层圣光，击中多个敌人也只加一层。':`一套 ${K.combo.length} 下`,pic:face},...(['archer','templar'].includes(id)?[{...o,part:'plunge',title:CHOPS[id].name,pic:face,desc:id==='templar'?'举盾向下猛砸，落地时震开身边的敌人。':'向前斜下方射出三箭，每次腾空限用一次。落地后恢复，箭可用万箭归宗召回。',how:'空中按住下方向键，再按普攻'}]:[]),...K.skills.map((s,i)=>({...o,part:i,title:s.name,desc:s.desc,how:`冷却 ${s.cd} 秒`+(id==='archer'?['　5 支箭，每箭 5 伤害','　蓄力 0.9 秒，24～50 伤害','　每箭 5 伤害，巨箭 10 伤害起'][i]:''),pic:art('sk_'+s.icon)})),{...o,part:'swap',title:K.swap.name,desc:K.swap.desc,how:'换他上场时放出来',pic:face}]});
     if(page==='fortune')return Tarot.demos();
     if(page==='tools')return DATA.tools.tools.map(t=>({k:'tool',id:t.id,page,title:t.name,q:t.q,sub:`${devQuality(t)}　冷却 ${t.cd} 秒`,desc:devToolDetails(t),how:BENCH.tools[t.id].how,pic:art('tb_'+t.id)}));
@@ -263,35 +288,58 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
   heroSkills(id){
     return SP(id).skills;
   },
-  wizardGuide(moves,profile){
+  heroGuide(id,moves,profile){
     const find=part=>moves.find(d=>d.part===part);
     const key=a=>`<kbd>${esc(Bind.of(a))}</kbd>`;
-    const combo=find('apocalypse');
+    const lancer=id==='lancer',combo=find(lancer?'chain':'apocalypse');
+    const compare=d=>{
+      const boost=find(d.enhanced);
+      return `<div class="card lancePair">
+        <span class="spellTitle">${d.pic}<b>${d.title}</b><span class="spellKeys">${this.guideKeys(d)}</span></span>
+        <span>${d.desc}</span><span class="lanceBoost"><b>满战意</b>　${boost.desc}</span>
+        <small>${d.how}</small><div class="lanceActions">
+          ${this.b('普通演示',false,this.show(d),'',d.title)}
+          ${this.b('满战意演示',false,this.show(boost),'',boost.title)}
+        </div></div>`
+    };
     const card=d=>this.b(`<span class="spellTitle">${d.pic}<b>${d.title}</b>
-        <span class="spellKeys">${this.wizardKeys(d)}</span></span>
+        <span class="spellKeys">${this.guideKeys(d)}</span></span>
       <span class="spellTip">${d.desc}</span>
       <span class="spellMore">${d.how||''}<u>看演示 →</u></span>`,false,this.show(d),'card');
     return `<div class="wizardGuide">
       <div class="heroHead">${profile}
         <div class="wizardBasics"><span>${key('left')} ${key('right')} 移动和转身</span>
-        <span>按住 ${key('attack')} 连射飞弹</span><span>技能只需等冷却，无需法力</span></div>
-        ${this.b('设为首发',false,()=>this.prepare('wizard'))}</div>
+        <span>按住 ${key('attack')} ${lancer?'三连击':'连射飞弹'}</span>
+        <span>${lancer?`连续跑动 ${Lancer.valor.runSeconds} 秒，战意条蓄满至红色末端`:'技能只需等冷却，无需法力'}</span></div>
+        ${this.b('设为首发',false,()=>this.prepare(id))}</div>
+      ${lancer?`<div class="lanceRules">
+        <div><b>骑马碰撞</b>　跑动撞飞小怪，打断攻击。撞到首领会削韧，破韧后才能打断。</div>
+        <div><b>边跑边蓄</b>　转身保留战意，停下 0.8 秒后逐渐减少。${key('dash')} 冲撞扣 ${Lancer.ramCostText}，不足扣到零。</div>
+        <div><b>越跑越快</b>　半条移速 +15%，满条 +30%。满条强化普攻、下砸和技能，出招后保留半条。</div>
+      </div>`:''}
       <section class="wizardLesson">
         ${combo.pic}
         <div class="wizardSteps">
-          <div><b>新手连招 · ${combo.title}</b>
+          ${lancer?`<div><b>新手连招 · ${combo.title}</b>
+            <span>跑满 ${key('skill3')} 领队冲锋</span> → <span>跑满 ${key('skill1')} 冲锋重劈</span> → <span>转身跑满 ${key('attack')} 突进</span>
+          </div>
+          开大后 ${Lancer.valor.rallySeconds} 秒内，跑动蓄战意和一、二技能冷却恢复速度翻倍。紫金战旗展开，技能图标变紫，满战意时可用的技能镶金边。强化出招后<span class="wizardFinish">再跑约 ${Lancer.valor.runSeconds/2/Lancer.valor.rallyRate} 秒</span>就能蓄满。`:
+          `<div><b>新手连招 · ${combo.title}</b>
             <span>${key('skill1')} 聚怪</span> → <span>${key('skill2')} 留下幻影</span> → <span>${key('skill3')} 召唤巨陨石</span>
           </div>
-          面向敌人，3 秒内依次点按。星核和幻影连成光束后，看到紫金色的第三招图标就<span class="wizardFinish">按 ${key('skill3')}。</span>
+          面向敌人，3 秒内依次点按。星核和幻影连成光束后，看到紫金色的第三招图标就<span class="wizardFinish">按 ${key('skill3')}。</span>`}
         </div>
         <div class="wizardActions">${this.b('看完整演示',false,this.show(combo))}${this.b('自由练习',false,this.show(find('practice')),'go')}</div>
       </section>
-      <h3>技能操作 <small>点卡片看演示，演示中按移动键就能接手。</small></h3>
-      <div class="cards wizardSpells">${moves.filter(d=>typeof d.part==='number').map(card).join('')}</div>
-      <h3>魔法联动 <small>按箭头顺序出招。星核和幻影各持续 3 秒，在图标下方的亮条消失前接招。</small></h3>
-      <div class="cards wizardLinks">${moves.filter(d=>d.link).map(card).join('')}</div>
-      <h3>普攻与换人</h3>
-      <div class="cards wizardBasicCards">${card(find('combo'))}${card(find('plunge'))}${card(find('swap'))}</div>
+      <h3>技能操作 <small>${lancer?'选普通或满战意演示':'点卡片看演示'}，演示中按移动键就能接手。</small></h3>
+      <div class="cards wizardSpells">${moves.filter(d=>typeof d.part==='number').map(lancer?compare:card).join('')}</div>
+      ${lancer?'':`<h3>魔法联动 <small>按箭头顺序出招。星核和幻影各持续 3 秒，在图标下方的亮条消失前接招。</small></h3>
+      <div class="cards wizardLinks">${moves.filter(d=>d.link).map(card).join('')}</div>`}
+      <h3>${lancer?'普攻、下砸、冲撞与换人':'普攻与换人'}</h3>
+      <div class="cards wizardBasicCards${lancer?' lancerBasics':''}">
+        ${['combo','plunge'].map(part=>(lancer?compare:card)(find(part))).join('')}
+        ${lancer?card(find('dash')):''}${card(find('swap'))}
+      </div>
     </div>`;
   },
   heroes(){
@@ -309,7 +357,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
       ${this.b('← '+SP(prev).name,false,()=>this.stepHero(-1),'','上一位英灵')}
       ${this.b(SP(next).name+' →',false,()=>this.stepHero(1),'','下一位英灵')}</div>`;
     const moves=this.demos('heroes').filter(d=>d.id===id);
-    if(id==='wizard')return strip+this.wizardGuide(moves,`<span class="heroProfile">${face(id)}<span>${title(id)}</span></span>`);
+    if(id==='wizard'||id==='lancer')return strip+this.heroGuide(id,moves,`<span class="heroProfile">${face(id)}<span>${title(id)}</span></span>`);
     const active=this.heroSkills(id),skills=moves.filter(d=>typeof d.part==='number'&&active.includes(SP(id).skills[d.part]));
     const practice=moves.find(d=>d.part==='practice');
     const extra=moves.filter(d=>d!==practice&&!skills.includes(d)).map(d=>this.b((d.part==='swap'?'上场 · ':'')+d.title,false,this.show(d),'',d.desc)).join('');

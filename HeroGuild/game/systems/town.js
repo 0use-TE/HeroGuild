@@ -20,8 +20,12 @@ const Town={offers:[],lesson:null,
       {x:n.x,y:150,r:15,draw(){g.fillStyle='rgba(20,16,28,.28)';g.fillRect(n.x-8,150,16,2);sprite('trainer_idle',(W.t*7|0)%6,n.x,151,{flip:P.x<n.x});bubble(n.x,118,'…',1)},label:()=>[n.name,'交谈、请教'],use:()=>UI.talk(n)},
       {x:178,y:150,r:18,draw(){},label:()=>['兵器架','换英灵练手'],use:()=>UI.trial()})},
   leaveYard(){P.spirits=this.team;if(Game.run.tool)Game.run.tool.cd=0;P.cur=0;P.cds=[];P.buffs=[];P.swapCd=0;this.lesson=null;refresh();P.hp=ST.maxHp},
-  teach(k){this.lesson={k,have:0,n:3};UI.close();UI.toast('站到挥棒的稻草人面前，它抡下来的一瞬间'+(Touch.on?'点「冲」':`按 ${Bind.of('dash')} `)+'冲过去')},
-  learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast('教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
+  teach(k){
+    this.lesson={k,have:0,n:3};UI.close();
+    const dash=Touch.on?'点「冲」':`按 ${Bind.of('dash')} `;
+    UI.toast(P.spirit().id==='lancer'?`${dash} 撞击稻草人。消耗 ${Lancer.ramCostText} 战意，冲撞时仍会受伤。`:'站到挥棒的稻草人面前，它抡下来的一瞬间'+dash+'冲过去')
+  },
+  learn(k){const l=this.lesson;if(W.room!=='yard'||!l||l.k!==k||W.t-(l.at||-9)<.5)return;l.at=W.t;l.have++;if(l.have>=l.n){this.lesson=null;Sound.fx('win');UI.toast(P.spirit().id==='lancer'?'教官：漂亮。跑动能补回战意，蓄满再出招！':'教官：漂亮。冲刺的时候，什么都碰不到你。')}else{Sound.fx('pick')}},
   /** a warm loaf before setting out */
   eat(n){const M=DATA.town.meal,R=Game.run;if(R.meal)return UI.talk(n,'再吃你就跑不动了。先干活去！');if(Save.data.merit<M.cost)return UI.talk(n,`先赊着？不行不行，上次那位勇者也这么说。${M.cost} 点功勋，少一点都不卖。`);Save.data.merit-=M.cost;R.meal=true;Game.keep();refresh();Sound.fx('pick');UI.talk(n,`趁热吃！这一趟你的生命上限多 ${M.hp} 点。`)}};
 const ACTIONS={forge:()=>UI.forge(),brew:()=>UI.brews(),tools:()=>UI.tools(),fortune:()=>Tarot.tent(),codex:()=>UI.codex(),meal:(n)=>Town.eat(n),altar:()=>UI.altar(),dash:()=>Town.teach('dash'),trial:()=>UI.trial(),road:(n,m)=>{Save.data.goal=m.to;Game.run.stage=BOUND();Save.write();UI.talk(n,m.reply)},none:()=>{},hush:(n,m)=>{Save.data.quiet=!Save.data.quiet;Save.write();Town.music();UI.talk(n,m.reply)}};

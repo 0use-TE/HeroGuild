@@ -1,23 +1,33 @@
 // What a skill can do. Data picks from these by name: {"at": frame, "type": "hit", ...}. Add a new kind here, use it anywhere.
 /** how a blow was struck: by = combo | skill | swap | left (what a spirit left behind); brk = how hard it is on armour */
-const how=(p,e)=>{const a=p.act;return{cast:a,by:a?a.kind:'skill',brk:e.brk||0,fire:!!(a&&a.last&&ST.has('ember'))}};
+const how=(p,e)=>{const a=e.targets?e:p.act;return{cast:a,by:a?a.kind:'skill',brk:e.brk||0,fire:!!(a&&a.last&&ST.has('ember'))}};
 const FXS={
   hit(p,e,k){
     const B=boxOf(p,e.box),forward=e.forward?p.dir:0;
+    if(e.lance)Lancer.swing(p,e);
     if(Pit.boss)Pit.playerHit(B,p.dz,forward);
     Studio.mark(B,'#7cf0a0');
     let closest=null;
     for(const f of W.foes){
-      if(f.hp<=0||f.gone||View.miss(f,16)||!overlap(B,boxOf(f,f.d.body)))continue;
+      if(f.hp<=0||f.gone||e.targets?.has(f)||View.miss(f,16)||!overlap(B,boxOf(f,f.d.body)))continue;
       // A wide body can overlap the blade even if its owner is behind the hero.
       if(forward*(f.x-p.x)<0)continue;
-      const hit=hurtFoe(f,e.dmg*k,{kb:e.kb,dir:forward||sign(f.x-p.x)||p.dir,pin:e.pin,shieldDamage:e.shieldDamage,...how(p,e)});
+      e.targets?.add(f);
+      const hp=f.hp;
+      const hit=hurtFoe(f,e.dmg*k,{kb:e.kb,hitStun:e.hitStun,dir:forward||sign(f.x-p.x)||p.dir,pin:e.pin,shieldDamage:e.shieldDamage,...how(p,e)});
+      // Dummies restore their HP inside hurtFoe. A blocked hit never builds valor.
+      if(e.valorGain&&!p.act.valorGranted&&(f.hp<hp||f.d.dummy&&hit!==false)){
+        p.act.valorGranted=true;
+        Lancer.gain(p,e.valorGain)
+      }
+      if(e.liftSpeed&&f.hp<hp)Lancer.lift(f,e.liftSpeed);
+      if((e.caught||e.repulse)&&f.hp<hp)Lancer.catchFoe(p,e,f);
       if(hit!==false&&e.mark)cutInto(f);
       if(!closest||Math.abs(f.x-p.x)<Math.abs(closest.x-p.x))closest=f;
     }
     if(closest)Game.stop=Math.max(Game.stop,e.stop??(e.dmg>25?.07:.035));
     if(e.shake)shake(closest?e.shake:e.shake*.5);
-    if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else Sound.fx('swing');
+    if(e.wave){puff(p.x-16,p.y,6,-1);puff(p.x+16,p.y,6,1);Sound.fx('door')}else if(!e.targets||closest)Sound.fx('swing');
     return closest
   },
   shot(p,e,k){const n=e.n||1,m=e.slant??slope(p),out=e.kind==='crescent'?16:14,s=()=>({x:p.x+p.dir*out*(m?SLANT[0]:1),y:(e.kind==='crescent'||e.kind==='wave'?p.y:p.y-9)+out*m*SLANT[1],slant:m,kind:e.kind,team:'hero',dmg:e.dmg*k,life:e.life,pierce:e.pierce,kb:e.kb,near:e.near,nearKb:e.nearKb,hitStun:e.hitStun,shake:e.shake,mark:e.mark,stick:e.stick,heavy:e.heavy});

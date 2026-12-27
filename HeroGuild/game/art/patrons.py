@@ -162,7 +162,20 @@ def shift1(im,y=52): o=im.copy();t=im.crop((0,0,100,y));o.paste((0,0,0,0),(0,0,1
 def sheets(O):
     """the player's spirits, standing and walking, for the 640x360 rooms"""
     R={}
-    for s in("sw","soldier","archer","templar","wizard"):
+    for s in("sw","soldier","archer","templar","wizard","lancer"):
         for a in("idle","walk","jump","dash"):
-            im=O[f"{s}_{a}"].convert("RGBA");n=im.width//100;o=Image.new("RGBA",(FW*n,FH+4));[o.paste(hires.refine(im.crop((i*100+30,24,i*100+70,62))),(i*FW,0)) for i in range(n)];R[f"h_{s}_{a}"]=o   # whole, down to the tip of a lowered sword
+            im=O[f"{s}_{a}"].convert("RGBA");n=im.width//100;o=Image.new("RGBA",(FW*n,FH+4))
+            for i in range(n):
+                if s=="lancer" and a=="dash":
+                    # Keep the lance upright in the narrower, non-combat hall.
+                    im=O["lancer_walk"]
+                    j=(4,7,0,1,2,3)[i]
+                else:
+                    j=i
+                frame=im.crop((j*100+30,24,j*100+70,62))
+                if s=="lancer":
+                    # Keep the entire point within the shorter hall frame.
+                    frame.paste(im.crop((j*100+56,18,j*100+59,27)),(26,0))
+                o.paste(hires.refine(frame),(i*FW,0))
+            R[f"h_{s}_{a}"]=o
     return R

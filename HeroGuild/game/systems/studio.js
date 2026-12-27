@@ -81,7 +81,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
         this.foeRoute(this.scene)
       }
     }else if(hero){
-      if(S.id==='templar'||S.id==='wizard')this.quick.still=false;
+      if(['templar','wizard','lancer'].includes(S.id))this.quick.still=false;
       this.scene=Back.demos('heroes').find(d=>d.id===S.id&&d.part==='practice');
       history.replaceState(null,'','#dev/heroes/'+S.id+'/practice')
     }else{
@@ -139,7 +139,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
         this.practiceKing(king.target,king.life)
       }else this.bench({...drill,room:'rest',startX:132});
     }
-    else if(S.k==='skill'&&['archer','templar','wizard'].includes(S.id)){
+    else if(S.k==='skill'&&['archer','templar','wizard','lancer'].includes(S.id)){
       const test=BENCH[S.id](S.part);
       this.bench({room:'rest',startX:132,...test});
       if(S.id==='templar'){
@@ -299,7 +299,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(!this.over&&this.scene.k==='beast'&&this.scene.move)this.nextTake(dt);
     if(!this.over&&this.scene.k==='move')this.moveStep();
     if(this.plan){for(const q of[...this.plan])if((q.t-=dt)<=0&&(!q.when||q.when())){q.on=true;if(q.up)Input.release(q.up);else{Input.press(q.a);if(q.hold)this.plan.push({t:q.hold,up:q.a});else Input.release(q.a)}}this.plan=this.plan.filter(q=>!q.on)}
-    if(this.scene.k==='skill'&&this.scene.id==='wizard'&&this.scene.part!=='practice'&&!this.over&&W.t>4.3)this.over=.5;
+    if(this.scene.k==='skill'&&['wizard','lancer'].includes(this.scene.id)&&this.scene.part!=='practice'&&!this.over&&W.t>(BENCH.o?.demoTime??4.3))this.over=.5;
     const drill=Game.boss?.drill;
     if(drill&&!this.over&&Game.phase==='boss')this.stepKingDrill(Game.boss);
     const endless=!drill&&this.scene.k==='skill'&&this.scene.part==='practice'&&BENCH.o.endless;
@@ -337,20 +337,59 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(c)return [`按 ${Bind.of('skill2')} 闪现，让幻影与星核连成光束。星核${left}`,'skill2'];
     return [`按 ${Bind.of('skill1')} 投出星核，与幻影连成光束。幻影${left}`,'skill1']
   },
-  wizardCoach(S,list){
-    if(S.part==='practice'){
-      const combo=list.find(d=>d.part==='apocalypse');
-      return `<div class="wizardCoach"><b>${combo.title}</b>　${Back.wizardKeys(combo)}
-        <div id="st_wizard"></div></div>`
+  lancerHint(){
+    const {ratio,full,burst,idle,haste}=Lancer.ready(),cd=P.cds[P.cur]||[];
+    const time=s=>(Math.ceil(s*10-1e-8)/10).toFixed(1)+'秒';
+    const {runSeconds,rallyRate,rallySeconds,speedBonus}=Lancer.valor;
+    const states=[full?'满战意':('战意 '+Math.min(99,Math.floor(ratio*100+1e-8))+'%')];
+    if(ratio>0)states.push('移速 +'+Math.round(ratio*speedBonus*100)+'%');
+    if(burst>0)states.push('号令 '+time(burst));
+    if(haste>0)states.push('升龙挑加速 '+time(haste));
+    if(ratio>0&&idle>.8)states.push('衰减中');
+    const next=(text,k)=>[states.join('　')+'\n'+text,k];
+    const key=a=>Bind.of(a);
+    if(P.act?.def.icon==='cavalry')return next(`带队冲锋！${rallySeconds} 秒内蓄战意和一、二技能冷却恢复速度翻倍。`);
+    if(P.dash)return next(`冲撞扣 ${Lancer.ramCostText} 战意，跑动可补回。冲撞期间会受伤。`);
+    if(!P.on&&!P.plungeUsed)
+      return next(key('down')+'+'+key('attack')+(full?' 扩大落地震击范围。':' 落地震击两侧。'));
+    if(!full){
+      if(idle>.8)return next('按 '+key('left')+' 或 '+key('right')+' 跑动，遇墙转身。');
+      const seconds=(1-ratio)*runSeconds;
+      return next(burst>0?'继续跑，约 '+time(seconds-Math.min(burst,seconds/rallyRate)*(rallyRate-1))+' 蓄满。':'跑动撞飞小怪，强化出招留半条战意。')
     }
-    return `<div class="wizardCoach"><b>自动演示</b>　${Back.wizardKeys(S)}
+    if(burst<=0&&!(cd[2]>0))return next('按 '+key('skill3')+' 带队冲锋，再跑约 '+time(runSeconds/2/rallyRate)+' 蓄满。','skill3');
+    if(!(cd[0]>0))return next('按 '+key('skill1')+' 冲锋重劈，转身继续跑。','skill1');
+    return next('按 '+key('attack')+' 挺枪突进，推开敌人。','attack')
+  },
+  lancerButtons(S,list,b){
+    const find=part=>list.find(d=>d.part===part);
+    const show=(d,label)=>b(label,Back.same(d,S),Back.show(d),'',d.title);
+    const row=(label,boost)=>`<div class="lanceRow"><b>${label}</b>${['combo','plunge',0,1,2].map(part=>{
+      const base=find(part),d=boost?find(base.enhanced):base;
+      const keys=part==='plunge'?base.keys.slice(1):base.keys;
+      return show(d,keys.map(k=>esc(Bind.of(k))).join('+'))
+    }).join('')}</div>`;
+    return show(find('chain'),'完整连招')+row('普通演示',false)+row('满战意',true)+
+      ['dash','swap'].map(part=>{
+        const d=find(part);return show(d,esc(Bind.of(part))+' · '+d.title)
+      }).join('')
+  },
+  heroCoach(S,list){
+    if(S.part==='practice'){
+      const combo=list.find(d=>d.part===(S.id==='lancer'?'chain':'apocalypse'));
+      return `<div class="wizardCoach"><b>${combo.title}</b>　${Back.guideKeys(combo)}
+        <div id="st_${S.id}"></div></div>`
+    }
+    return `<div class="wizardCoach"><b>自动演示</b>　${Back.guideKeys(S)}
       <div>${S.desc}</div><span>${S.how?S.how+' · ':''}按移动键接手练习</span></div>`
   },
   say(){
     if(this.scene.k==='tune')return Tuning.readout();
-    const hint=$('st_wizard');
-    if(hint&&this.scene.id==='wizard'&&this.scene.part==='practice'){
-      const [message,next]=this.wizardHint();
+    const lancer=this.scene.id==='lancer',hint=$(lancer?'st_lancer':'st_wizard');
+    if(hint&&this.scene.part==='practice'&&(lancer||this.scene.id==='wizard')){
+      const visible=!lancer||P.spirit()?.id==='lancer';
+      hint.parentElement.hidden=!visible;
+      const [message,next]=!visible?['']:lancer?this.lancerHint():this.wizardHint();
       if(hint.textContent!==message)hint.textContent=message;
       for(const k of hint.parentElement.querySelectorAll('kbd'))k.toggleAttribute('data-next',k.dataset.action===next)
     }
@@ -372,14 +411,14 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     const free=list.find(d=>hero?d.part==='practice':foes&&!d.move);
     const practice=free?b(foes?'自由对战':free.title,Back.same(free,S),Back.show(free)):'';
     const shield=S.k==='beast'&&FOE(S.id).shield?'<div id="st_shield"></div>':'';
-    const skills=hero?list.filter(d=>d!==free).map(d=>{
+    const skills=hero&&S.id==='lancer'?this.lancerButtons(S,list,b):hero?list.filter(d=>d!==free).map(d=>{
       const prefix=typeof d.part==='number'?Bind.of('skill'+(d.part+1)):d.part==='swap'?'上场':
         S.id==='wizard'&&d.part==='plunge'?esc(Bind.of('down'))+'+'+esc(Bind.of('attack')):'';
       return b((prefix?prefix+' · ':'')+d.title,Back.same(d,S),Back.show(d))
     }).join(''):'';
     return `<section class="labNav">${b('返回图鉴 Esc',false,()=>Back.open(),'go')}${b('收起 Tab',false,()=>this.fold())}${nav}</section>
       <div class="labInfo"><div class="shown">${S.pic}<div><b>${S.title}</b><br>${S.sub||''}${shield}</div></div>
-      ${hero&&S.id==='wizard'?this.wizardCoach(S,list):`<div class="demoText">${S.desc||''}${S.how?`<div>${S.how}</div>`:''}</div>`}
+      ${hero&&(S.id==='wizard'||S.id==='lancer')?this.heroCoach(S,list):`<div class="demoText">${S.desc||''}${S.how?`<div>${S.how}</div>`:''}</div>`}
       <section>${practice}${b('重来 T',false,()=>this.start())}${skills}</section></div>
       ${foes?`<section class="moveList">${Back.foeButtons(list,b,S)}</section>`:''}`
   },
@@ -399,7 +438,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       ${tool?'':b(this.bare?'重新佩戴':'摘下对比',this.bare,compare)}
       <span>${this.manual?(tool?Bind.of('tool')+' 使用道具':'手动战斗 · '+(this.bare?'已摘下':'已佩戴')):S.how||((this.bare?'已摘下':'已佩戴')+' · '+BENCH.statComparison(S.id))}</span></section></div>`;
   },
-  panel(){$('studio').toggleAttribute('data-lab',this.scene.k!=='tune');if(this.scene.k==='tune')return Tuning.render();const S=this.scene,W_=this.sw,acts=[],b=(label,on,fn,cls='')=>`<button type="button" data-n="${acts.push(fn)-1}" class="${on?'on ':''}${cls}">${label}</button>`,flip=(k,n)=>b(n,W_[k],()=>{W_[k]=!W_[k];if(k==='god')Game.god=W_.god;if(!this.demo)this.keep()}),row=(h,...x)=>`<section><h3>${h}</h3>${x.join('')}</section>`;
+  panel(){$('studio').toggleAttribute('data-lab',this.scene.k!=='tune');if(this.scene.k==='tune')return Tuning.render();const S=this.scene,W_=this.sw,acts=[],b=(label,on,fn,cls='',tip='')=>`<button type="button" data-n="${acts.push(fn)-1}" class="${on?'on ':''}${cls}"${tip?` title="${esc(tip)}"`:''}>${label}</button>`,flip=(k,n)=>b(n,W_[k],()=>{W_[k]=!W_[k];if(k==='god')Game.god=W_.god;if(!this.demo)this.keep()}),row=(h,...x)=>`<section><h3>${h}</h3>${x.join('')}</section>`;
     const gear=S.k==='charm'||S.k==='tool';
     let top;
     if(this.demo)top=gear?this.gearPanel(S,b):this.demoPanel(S,b);
@@ -419,6 +458,15 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       }),'<span id="st_tool_hp"></span>')
     }
     if(S.k==='skill'&&S.part==='practice'){
+      if(S.id==='lancer'){
+        top+='<section class="valorOptions"><h3>战意条样式</h3>'+valorBars.map(style=>
+          b(valorBar(style)+style.name,style===Lancer.meterStyle,()=>{
+            this.cfg.valorStyle=style.id;this.keep();
+            if(P.spirit().id==='lancer'){
+              const {ratio,full}=Lancer.ready();Lancer.meter(P,ratio,full)
+            }
+          })).join('')+'</section>'
+      }
       if(W.room==='rest')top+=`<section>按 ${esc(Bind.of('right'))} + ${esc(Bind.of('jump'))} 跳上木台，${esc(Bind.of('down'))} + ${esc(Bind.of('jump'))} 跳下。</section>`;
       const D=BENCH.drillFor(S.id),king=BENCH.kingDrill;
       const boss=Game.boss?.drill;
