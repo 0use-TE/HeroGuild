@@ -9,8 +9,19 @@ const loadAll=()=>Promise.all(Object.entries(SRC).map(([k,u])=>new Promise((ok,n
 function tinted(k,color){const id=k+color;if(WHITE[id])return WHITE[id];const c=document.createElement('canvas'),i=IMG[k];c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return WHITE[id]=c}
 const cam={x:0,y:0,fx:0,fy:0,shake:0,sx:0,sy:0,st:0,look:18,floor:0};
 /** draw frame f of sheet k with its feet at world (x,y) */
-function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));g.nudge(x-Math.round(x),y-Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
-  const put=c=>{g.flat=c?g.color(c)[0]:null;g.drawImage(IMG[k],i*G.w,0,G.w,h,-G.cx,-G.cy,G.w,h);g.flat=null};put(flash?color:null);if(over){g.globalAlpha=over;put(overColor)}g.restore()}
+function sprite(k,f,x,y,{flip=false,flash=0,color='#ffffff',alpha=1,over=0,overColor,stride=-1}={}){const G=GEO(k),n=frames(k),i=clamp(f|0,0,n-1),h=IMG[k].height;g.save();g.translate(Math.round(x),Math.round(y));g.nudge(x-Math.round(x),y-Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha;
+  // Walking attacks reuse the pose and replace only the lower-body band.
+  const legs=stride>=0&&IMG[k+'_stride'];
+  const put=c=>{
+    g.flat=c?g.color(c)[0]:null;
+    if(legs){
+      g.drawImage(IMG[k],i*G.w,0,G.w,44,-G.cx,-G.cy,G.w,44);
+      g.drawImage(legs,i*G.w,stride*16,G.w,16,-G.cx,44-G.cy,G.w,16);
+      g.drawImage(IMG[k],i*G.w,60,G.w,h-60,-G.cx,60-G.cy,G.w,h-60)
+    }else g.drawImage(IMG[k],i*G.w,0,G.w,h,-G.cx,-G.cy,G.w,h);
+    g.flat=null
+  };
+  put(flash?color:null);if(over){g.globalAlpha=over;put(overColor)}g.restore()}
 const stamp=(k,x,y)=>g.drawImage(IMG[k],Math.round(x),Math.round(y));
 // ---- pixel digits for damage numbers
 const D35={0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],3:[7,1,3,1,7],4:[5,5,7,1,1],5:[7,4,7,1,7],6:[7,4,7,5,7],7:[7,1,1,2,2],8:[7,5,7,5,7],9:[7,5,7,1,7],'+':[0,2,7,2,0],'!':[2,2,2,0,2]};
@@ -18,7 +29,7 @@ function digits(s,x,y,c,z=1){s=String(s);const w=s.length*4*z-z;let X=Math.round
 // ---- particles: plain records, updated in one place
 let parts=[],nums=[];
 const spark=(x,y,n,c,v=90,life=.35,grav=0,size=1)=>{for(let i=0;i<n&&parts.length<500;i++){const a=rnd(0,6.28),s=rnd(.3,1)*v;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:rnd(.5,1)*life,life,c:Array.isArray(c)?pick(c):c,grav,size})}};
-const puff=(x,y,n=5,dir=0)=>{for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y-rnd(0,2),vx:dir*rnd(10,50)+rnd(-18,18),vy:rnd(-26,-6),t:rnd(.2,.4),life:.4,c:pick(['#ffffff','#e4e0d0','#c8c0a8']),grav:0,size:2})};
+const puff=(x,y,n=5,dir=0,size=2)=>{for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y-rnd(0,2),vx:dir*rnd(10,50)+rnd(-18,18),vy:rnd(-26,-6),t:rnd(.2,.4),life:.4,c:pick(['#ffffff','#e4e0d0','#c8c0a8']),grav:0,size})};
 const number=(x,y,s,c='#ffffff',z=1)=>{x+=rnd(-4,4);for(let k=0;k<4&&nums.some(n=>n.t>.5&&Math.abs(n.x-x)<14&&Math.abs(n.y-y)<8);k++)y-=8;nums.push({x,y,s,c,z,t:.7,vy:-46});return nums.at(-1)};
 /** blows that come by the dozen add up in one number that keeps growing, instead of a heap of small ones */
 const tally=(e,x,y,v,c,z,end='')=>{const n=e.tally;if(n&&n.t>0&&nums.includes(n)){n.sum+=v;n.s=n.sum+end;n.c=c;n.z=z;n.t=.7;n.y=Math.min(n.y,y-6);n.vy=0;return}e.tally=number(x,y-6,v+end,c,z);e.tally.sum=v;e.tally.vy=0};

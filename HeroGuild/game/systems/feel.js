@@ -77,6 +77,10 @@ CHOPS.archer={
   name:'落星箭',anim:'archer_down1',frames:[6,7],ms:[110,120],freeFall:true,
   fx:[{at:0,type:'shot',kind:'arrow',slant:1,n:3,spread:14,speed:400,life:.6,pierce:1,dmg:5,kb:30,brk:2,stick:true}]
 };
+CHOPS.templar={
+  name:'落盾击',anim:'templar_arrival',frames:[0,1,2,3,4,5],ms:[75,400,90,65,55,55],
+  land:2,slam:{dmg:22,r:32},fx:[{at:2,type:'chop'}]
+};
 FXS.chop=p=>Feel.slam(p);
 // ---- the garrison
 /** turns slowly behind his shield: get past him and he is open; open too while he swings */

@@ -4,7 +4,9 @@ const DT=1/60;let acc=0,last=0;
 function step(){Input.step(Game.stop>0&&!UI.modal?0:DT);if(wipe>0)wipe-=DT*2.6;if(Game.mode==='title'){Title.step(DT);if(Title.busy)Input.clear();else UI.pad();return}if(UI.modal){UI.pad();if(Game.mode==='camp')W.t+=DT;return}
   if(Tarot.real){W.t+=DT;Tarot.step(DT);return}
   if(!Town.warp&&Input.hit('pause')){UI.pause();return}stepShake(DT);if(Game.stop>0){Game.stop-=DT;return}if(Fall.k&&!Fall.tick(DT))return;
-  W.t+=DT;if(Hall.on()){if(Town.warp){Town.warping(DT);if(!Hall.on())return}else Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2&&!Town.warp)UI.act();return}if(Tarot.on){Tarot.step(DT);return}if(Entry.on){Entry.step(DT);return}if(CourtShift.active)CourtShift.steady(DT);else stepHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);Studio.step(DT);stepFx(DT);UI.act();
+  W.t+=DT;if(Hall.on()){if(Town.warp){Town.warping(DT);if(!Hall.on())return}else Hall.walk(DT);Hall.flock(DT);cam.x=lerp(cam.x,clamp(P.x+P.dir*14-160,0,Hall.w-320),.08);cam.y=0;stepFx(DT);if(!P.air2&&!Town.warp)UI.act();return}if(Tarot.on){Tarot.step(DT);return}if(Entry.on){Entry.step(DT);return}if(CourtShift.active)CourtShift.steady(DT);else moveHero(DT);stepFoes(DT);stepShots(DT);stepZones(DT);Game.step(DT);Studio.step(DT);
+  if(Back.on||Finale.on)return;
+  stepFx(DT);UI.act();
   // it looks ahead only when he really walks that way, not at every turn of a fight; and a hop does not lift it, only a new floor or a high leap
   if(!P.act&&!P.push&&Math.abs(P.vx)>20)cam.look=lerp(cam.look,sign(P.vx)*18,.04);cam.floor=P.on||P.y>cam.floor?P.y:Math.max(P.y,Math.min(cam.floor,P.y+58));
   const tx=CourtShift.camera(clamp(P.x+actShift()+cam.look-VW/2,0,Math.max(0,W.w-VW))),ty=clamp(cam.floor-112,0,W.h-VH);cam.x+=clamp((tx-cam.x)*.11,-6,6);cam.y+=clamp((ty-cam.y)*.09,-6,6)}
@@ -23,7 +25,16 @@ function between(a,fn){const L=[];if(a<1)for(const o of movers()){if(o._x===unde
 // whoever moves is drawn whole on the grid, and then slid as one piece by the part of a pixel that is left
 const fine=(o,fn)=>{const x=o.x,y=o.y;o.x=Math.round(x);o.y=Math.round(y);g.save();g.nudge(x-o.x,y-o.y);fn(o);g.restore();o.x=x;o.y=y};
 {const foe=drawFoe,hero=drawHero,shot=drawShot;drawFoe=e=>fine(e,foe);drawHero=()=>fine(P,hero);drawShot=s=>fine(s,shot)}
-function loop(now){SkipHold.update();Touch.step();const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Back.on)return Sound.step();if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film'||Back.on)return}if(Finale.on){Finale.film(d);Sound.step();if(Finale.on||Back.on)return}acc+=d*Studio.speed;while(acc>=DT){note();step();acc-=DT}between(acc/DT,draw);Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
+function loop(now){SkipHold.update();Touch.step();const d=Math.min(.1,(now-last)/1000||0);last=now;if(Game.hold)return;if(Back.on)return Sound.step();if(Opening.mode==='film'){Opening.film(d);if(Opening.mode==='film'||Back.on)return}if(Finale.on){Finale.film(d);Sound.step();if(Finale.on||Back.on)return}
+  acc+=d*Studio.speed;
+  while(acc>=DT){
+    note();step();acc-=DT;
+    // A death can open the roster in the middle of a frame. It equips a
+    // new party immediately, so the old room no longer has its old boss.
+    // Stop here, even on a slow frame with several simulation steps left.
+    if(Back.on||Finale.on){acc=0;Sound.step();return}
+  }
+  between(acc/DT,draw);Opening.blade(d);Opening.climb();Opening.soar();Opening.hatch();Sound.step()}
 // ---- Phaser runs the clock and the picture. Sound, keys and text have their own modules, so its own are left off
 class Play extends Phaser.Scene{constructor(){super('play')}create(){g=new Painter(this);Studio.on?Studio.open():Opening.start();this.game.events.once('postrender',()=>Loading.done())}update(){loop(document.timeline?.currentTime??performance.now())}}
 const CONFIG={type:document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl')?Phaser.WEBGL:Phaser.CANVAS,canvas:cv,width:VW,height:VH,pixelArt:true,backgroundColor:'#0b0912',banner:false,audio:{noAudio:true},input:{keyboard:false,mouse:false,touch:false,gamepad:false},render:{preserveDrawingBuffer:true},scale:{mode:Phaser.Scale.NONE},scene:Play};

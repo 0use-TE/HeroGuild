@@ -1,5 +1,5 @@
 {"_说明": "英灵。q 是品质（0 普通 1 稀有 2 史诗 3 传说），从一开始就定死，捡到时也是这个品质，不能升级。技能的 fx 是时间轴：at=第几帧触发，type=效果种类（实现在 systems/skills.js），brk=击破的力度。swap 是登场技，later=剧情还没到，暂时不出现。",
- "recruits": ["soldier", "archer"],
+ "recruits": ["soldier", "archer", "templar"],
  "qualities": [
   {"name": "普通", "color": "#b8b4c0", "attack": 1.0, "shards": 5, "odds": 50},
   {"name": "稀有", "color": "#5fa8f0", "attack": 1.12, "shards": 10, "odds": 30},
@@ -35,4 +35,14 @@
     {"name":"散射","aim":true,"desc":"五箭扇形散开，贴脸射能把小怪打飞。每支箭都会留下。","icon":"fan","cd":5,"anim":"archer_attack01","frames":[2,3,4,5,6,7],"ms":[35,40,45,45,70,60],"fx":[{"at":4,"type":"shot","kind":"arrow","dmg":4.5,"speed":300,"life":0.55,"pierce":1,"kb":38,"near":50,"nearKb":175,"n":5,"spread":9,"stick":true}]},
     {"name":"月轮贯星箭","aim":true,"desc":"站定拉弓，松手射出穿透光箭。拉得越久越痛，拉满贯穿最多 6 个目标。按住上或下斜射，冲刺可取消。","icon":"moon","cd":14,"anim":"archer_attack02","frames":[2,3,4,5,6,7,9,10,11],"ms":[50,50,50,50,55,55,70,80,80],"fx":[{"at":6,"type":"moonbow","dmg":21.4,"top":44.6,"brk":3}],"hold":5,"full":0.9},
     {"name":"万箭归宗","desc":"附近的箭升空，再俯冲追击敌人，不足六支就用灵箭补上。最后落下一支巨箭，召回的箭越多它越痛。","icon":"gather","cd":10,"anim":"archer_attack02","frames":[2,3,5,6,7,6,4,1],"ms":[40,40,50,65,75,60,45,50],"fx":[{"at":0,"type":"gather","r":255,"dmg":5,"min":6,"max":12,"cap":8,"great":{"dmg":10,"per":2,"r":36,"brk":12,"kb":190}}]}],
-   "swap": {"name":"天降箭雨","anim":"archer_down1","poses":[["archer_down1",4],["archer_down1",5],["archer_down1",6],["archer_down1",7]],"frames":[4,5,6,7],"ms":[60,70,80,60],"float":2,"inv":[0,3],"power":true,"fx":[{"at":0,"type":"vault","drop":80,"r":34,"dmg":6,"kb":190,"brk":6,"safe":0.95},{"at":2,"type":"shot","kind":"arrow","dmg":5.4,"speed":300,"life":0.6,"pierce":1,"kb":90,"n":5,"spread":8,"brk":2,"stick":true}],"desc":"蹬开身边的敌人，在上一位勇者正上方射出五支箭，随后落下"}}}}
+   "swap": {"name":"天降箭雨","anim":"archer_down1","poses":[["archer_down1",4],["archer_down1",5],["archer_down1",6],["archer_down1",7]],"frames":[4,5,6,7],"ms":[60,70,80,60],"float":2,"inv":[0,3],"power":true,"fx":[{"at":0,"type":"vault","drop":80,"r":34,"dmg":6,"kb":190,"brk":6,"safe":0.95},{"at":2,"type":"shot","kind":"arrow","dmg":5.4,"speed":300,"life":0.6,"pierce":1,"kb":90,"n":5,"spread":8,"brk":2,"stick":true}],"desc":"蹬开身边的敌人，在上一位勇者正上方射出五支箭，随后落下"}},
+  "templar": {"name":"圣殿骑士","q":2,"style":"圣光强化冲锋和裁决","speed":83,
+   "combo":[
+    {"anim":"templar_attack01","frames":[0,1,2,3,4],"ms":[45,60,60,55,55],"fx":[{"at":2,"type":"hit","box":[-5,-24,37,3],"dmg":12,"kb":45}]},
+    {"anim":"templar_attack02","frames":[0,1,2,3,4],"ms":[50,50,70,60,65],"fx":[{"at":1,"type":"push","vx":115,"t":0.08},{"at":2,"type":"hit","box":[-3,-22,31,3],"dmg":14,"kb":65,"shieldDamage":3,"stop":0.05,"shake":2}]},
+    {"anim":"templar_attack03","frames":[0,1,2,3,4,5],"ms":[45,60,70,85,65,80],"fx":[{"at":2,"type":"push","vx":115,"t":0.08},{"at":3,"type":"hit","box":[-4,-33,42,5],"dmg":22,"kb":180,"brk":12,"stop":0.075,"shake":4}]}],
+   "skills":[
+    {"name":"完美格挡","desc":"按住举盾最多 1.5 秒，可移动，正面减伤 75%。前 0.2 秒免伤反击并弹回飞行物。","icon":"guard","cd":1.2,"anim":"templar_block","frames":[0,1,2,3],"ms":[45,65,50,65],"freeFall":true,"fx":[{"at":0,"type":"raiseShield","window":0.2,"maxHold":1.5,"reduce":0.75,"dmg":21,"kb":185,"brk":12,"reflect":2,"box":[-6,-28,42,3]}]},
+    {"name":"破阵冲锋","desc":"起冲时消耗全部圣光，推走小怪，撞墙时追加伤害并眩晕。每层冲锋伤害 +6，撞墙伤害 +4。","icon":"rush","cd":7,"anim":"templar_rush","frames":[0,1,2,3,4,5,6,7],"ms":[70,75,75,75,75,75,90,85],"fx":[{"at":1,"type":"shieldRush","speed":325,"box":[-6,-24,24,3],"dmg":31,"per":6,"brk":13,"wall":24,"wallPer":4,"stun":0.65},{"at":6,"type":"brake"}]},
+    {"name":"神圣裁决","desc":"普攻第三击命中或成功格挡获得一层圣光，最多三层。落地时消耗全部圣光，召下圣剑。每层伤害 +18、半径 +14、削韧 +6，满层可一击破盾。","icon":"judgment","cd":13,"anim":"templar_judgment","frames":[0,1,2,3,4,5,6,7],"ms":[60,70,85,600,100,90,75,65],"land":4,"fx":[{"at":0,"type":"consecrate"},{"at":3,"type":"descend"},{"at":4,"type":"judgment","reach":16,"r":42,"widen":14,"dmg":46,"per":18,"brk":14,"extra":6,"kb":210}]}],
+   "swap":{"name":"守护降临","desc":"落地震飞周围敌人，2.5 秒内抵挡一次伤害。","anim":"templar_arrival","frames":[0,1,2,3,4,5],"ms":[55,600,95,75,65,60],"land":2,"power":true,"fx":[{"at":0,"type":"descend","height":58},{"at":2,"type":"sanctuary","r":46,"dmg":28,"brk":14,"kb":195,"ward":2.5}]}}}}

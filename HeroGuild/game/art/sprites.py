@@ -1,6 +1,6 @@
 """Character sheets for the game: dash and air poses, the two bosses. 100x100 frames, feet y=56, centre x=50 (bosses: see each)."""
 import os,math
-import bowaim
+import bowaim,bowstride,meleestride
 from PIL import Image
 hx=lambda s:tuple(int(s[i:i+2],16) for i in(0,2,4))+(255,)
 SHADOW=(83,69,69,255)
@@ -374,12 +374,222 @@ def orc_pounce(attack):
             if c!='.':over.putpixel((55+i,35+j),hx(ink[c]))
     return strip([ready,crouch,raise_axe,airborne(back,False),high,over,slash,impact,rest])
 
+def templar_sheets(read):
+    """Knight Templar, facing right. Keep the planted foot on row 56."""
+    # The source has a second, pale cloak behind the shield, legs and lance.
+    # Remove it before attaching the red mantle or sampling any body parts.
+    cloth={hx(c) for c in ('a79898','d0d0d0','e9e9e9')}
+    black=hx('000000')
+    def around(x,y):
+        return ((x-1,y),(x+1,y),(x,y-1),(x,y+1))
+    def frames(action):
+        poses=cut(read('Knight Templar',action))
+        # Hurt reuses the same silhouette with two different damage tints.
+        neutral=poses[0].copy() if action=='Hurt' else None
+        for p in poses:
+            src=(neutral or p).load()
+            hem={(x,y) for y in range(45,57) for x in range(38,58) if src[x,y] in cloth}
+            # Keep any shared outline on the armour or weapon, but not the
+            # upright black lines that framed only cloth.
+            rim={v for xy in hem for v in around(*xy) if src[v]==black}
+            edge={xy for xy in hem|rim if any(
+                src[v][3] and src[v]!=black and v not in hem for v in around(*xy))}
+            # Close the one-pixel join between the glove and lance shaft.
+            edge.update({(x,y) for x,y in rim-edge if (x-1,y) in edge and (x+1,y) in edge})
+            for xy in (hem|rim)-edge: p.putpixel(xy,(0,0,0,0))
+            for xy in hem&edge: p.putpixel(xy,black)
+            # The hem was painted right over the soles. Match the armour
+            # colours of this frame, including the red flash when hurt.
+            planted=(45,56) in hem or action=='Hurt'
+            if planted and action!='Walk01':
+                front=52 if action=='Hurt' or (55,56) in hem else 51
+                shade,light=p.getpixel((48,55)),p.getpixel((50,46))
+                for x in (48,front):
+                    p.paste(black,(x-1,55,x+2,57))
+                    p.putpixel((x,55),shade)
+                    p.putpixel((x,56),light if x==front else shade)
+                    p.putpixel((x+1,56),shade)
+                    p.putpixel((x+2,56),black)
+        return poses
+    idle,walk,block=map(frames,('Idle','Walk01','Block'))
+    chop,turn=map(frames,('Attack02','Attack03'))
+    out={}
+    def add(name,poses):
+        out['templar_'+name]=strip(poses)
+
+    def mantle(pose,shape='hang',x=46,y=46):
+        # A short gold-edged mantle hangs from the back shoulder, behind the lance.
+        f=Image.new("RGBA",pose.size)
+        origin,rows=CAPES[shape]
+        for j,row in enumerate(rows):
+            for i,c in enumerate(row):
+                if c!=' ': f.putpixel((x+i-origin,y+j),CAPE_COLOURS[c])
+        f.alpha_composite(pose)
+        return f
+    # Two pixels per picture, four pictures per planted foot. Only replace
+    # the legs below the belt: the raised shield must not bob with the gait.
+    def boot_step(pose,i,dx,guard=False):
+        f=pose.copy()
+        f.paste((0,0,0,0),(44+dx,55,56+dx,57))
+        if guard:
+            f.paste(hx('000000'),(44,54,47,55))
+        for near,phase in ((False,(i+4)%8),(True,i)):
+            heel=dx+(52,50,48,46,44,46,48,50)[phase]
+            y=56-(0,0,0,0,0,1,2,1)[phase]
+            # Greaves and toes pick up the light of the original walk.
+            shade=hx('323c39' if near else '222f2d')
+            toe=hx('7f909a' if near else '4b6370')
+            knee=(heel+dx+(48 if near else 50))//2
+            f.paste(hx('000000'),(knee-1,53,knee+2,55))
+            f.putpixel((knee,53),shade)
+            f.putpixel((knee,54),hx('607581' if near else '324955'))
+            f.paste(hx('000000'),(heel-1,y-1,heel+3,y+1))
+            f.putpixel((heel,y-1),shade)
+            f.putpixel((heel,y),hx('607581' if near else '324955'))
+            f.putpixel((heel+1,y),toe)
+        return f
+    rest=[mantle(p,'sway' if i in (2,3,4) else 'hang',46,45 if i in (2,3) else 46)
+          for i,p in enumerate(idle)]
+    for i,p in enumerate(walk):
+        stepping=boot_step(p,i,0)
+        stepping.alpha_composite(p.crop((0,0,100,55)))
+        if i%4 in (0,3): stepping.alpha_composite(p.crop((44,55,48,56)),(44,55))
+        walk[i]=stepping
+    stride=[mantle(p,('stream','lift','lift','stream')[i%4],46,(46,45,46,47)[i%4])
+            for i,p in enumerate(walk)]
+    # Shorten the legs, never the row through the shaft of his lance.
+    crouch=rest[0].copy()
+    crouch.paste(rest[0].crop((0,0,100,54)),(0,2))
+    crouch.paste(rest[0].crop((56,48,70,56)),(56,49))
+    crouch=lean(crouch,.08)
+    add('idle',rest)
+    add('walk',stride)
+    add('hurt',[mantle(p,'sway',43,46) for p in frames('Hurt')])
+    add('death',[mantle(p,*pos) for p,pos in zip(frames('Death'),(
+        ('hang',46,46),('sway',45,46),('fall',48,49),('down',50,52)))])
+    # Keep the speed streaks. Dust is already emitted on takeoff and landing
+    # by the game, so no solid white puffs need to be baked into these poses.
+    launch=lean(stride[1],.34)
+    run=lean(stride[5],.42)
+    add('dash',[crouch,speed(launch,14,1),speed(run,28,2,2),speed(launch,32,3,2),
+                speed(run,24,4,1),crouch,rest[0]])
+    add('jump',[rest[0],crouch,lean(stride[1],.12),stride[5],stride[7],crouch,rest[0]])
+
+    # First cut: wind back across the body, then sweep the point through a
+    # low ellipse. Keep the tip visible when the white streak falls away.
+    level=turn[3].copy()
+    level.paste((0,0,0,0),(61,45,82,61))
+    level.paste((0,0,0,0),(57,52,61,60))
+    level.paste(turn[4].crop((44,55,57,60)),(44,55))
+    level.alpha_composite(idle[0].crop((57,49,70,56)),(61,46))
+    level=mantle(level,'stream',48,45)
+    add('attack01',[shift(mantle(turn[1],'sway'),-1),lean(mantle(turn[1]),.08,1),
+                    sweep(level,0,52,48,28,10),sweep(level,1,52,48,28,10),level])
+
+    # Turn the shield broadside for an unambiguous held pose. The lance is
+    # tucked back under the arm so the shield really leads the charge.
+    crest=(
+        '...####...', '.##lllg##.', '#llgggggd#', '#gmhlghmd#',
+        '#gmmlgmmd#', '#gllllggd#', '#gggggggd#', '#gmslgmsd#',
+        '#gsmlgmsd#', '#dssggssd#', '.#ggssgd#.', '..##gd##..', '....##....')
+    def brace(extension=0,low=0,lit=False,shape='sway',run=False):
+        body=block[2].copy()
+        body.paste((0,0,0,0),(57,47,68,56))
+        body.paste(idle[0].crop((50,49,56,56)),(50,49))
+        body=lean(body,.26 if run else .12 if low else 0,low)
+        f=mantle(body,shape,48 if run else 46,46+low)
+        x=52+extension
+        # Chainmail and glove behind the moving shield.
+        if extension:
+            f.paste(hx('000000'),(54,49+low,x+2,54+low))
+            f.paste(hx('7f909a'),(54,50+low,x+2,53+low))
+            f.paste(hx('bccdd7'),(55,50+low,x+2,51+low))
+        ink={**CAPE_COLOURS,'l':hx('fff5bc'),'g':hx('e5ac48'),'d':hx('89552e')}
+        if lit: ink.update(l=hx('ffffff'),g=hx('fff6b2'),d=hx('eeac39'),m=hx('e76436'))
+        for j,row in enumerate(crest):
+            for i,c in enumerate(row):
+                if c!='.': f.putpixel((x+i,43+j+low),ink[c])
+        return f
+    raised=brace()
+    flash=brace(lit=True)
+    low=brace(1,1)
+    add('block',[mantle(block[2]),flash,raised,mantle(block[3])])
+    add('attack02',[raised,shift(low,-2),shift(brace(6,1,True,'lift'),3),
+                    shift(brace(4,1,False,'stream'),2),low])
+    add('rush',[low]+[brace(3+i%2,i%2,i in (0,4),'lift' if i%2 else 'stream',True)
+                      for i in range(5)]+[brace(2,1),raised])
+    add('arrival',[brace(1,0,True,'lift'),brace(1,0,True,'stream'),
+                   brace(1,1,True,'lift'),low,raised,rest[0]])
+
+    # Re-angle the haft and tip to stop at floor level. The stock swing
+    # would pass six pixels below the feet and disappear into the platform.
+    def impact(index,holy=False):
+        body=chop[index].copy()
+        # Follow the back of the helmet and the shield to lift away the
+        # white tabard from the source pose before attaching the red mantle.
+        for top,bottom,edge in ((45,48,47),(48,49,45),(49,54,44)):
+            body.paste((0,0,0,0),(38,top,edge,bottom))
+        body.paste((0,0,0,0),(51,30,58,40))
+        body.paste((0,0,0,0),(58,30,79,63))
+        f=mantle(body,'lift' if index==5 else 'stream',48,46)
+        steel=('000000','4c3029','865847','607581','9badb7','bccdd7')
+        gold=('7a361c','ac6228','edab39','ffb640','ffdf68','ffffff')
+        ink={k:hx(v) for k,v in zip('#abshl',gold if holy else steel)}
+        for j,row in enumerate((
+                '###.......#...', '#aa###...#l#..', '.##bbb###l#...',
+                '...###bbsh##..', '......##shll#.', '.......#s###l#',
+                '.......##...##')):
+            for i,c in enumerate(row):
+                if c!='.': f.putpixel((58+i,51+j),ink[c])
+        if index!=7:
+            # Taper the arc toward the top of the downswing.
+            for y in range(31,57):
+                for x in range(56,82):
+                    a=math.atan2(y-51,x-56)
+                    w=(a+1.55)/(1.9 if index==5 else 3.5)
+                    rim=21 if holy else 19
+                    r=math.hypot(x-56,y-51)
+                    if rim-5*w<r<=rim and (index==5 or a>-.65):
+                        c=('ffca51' if r>rim-1.5 else 'fff5af') if holy else 'd5d5d5'
+                        f.putpixel((x,y),hx('ffffff' if index==5 and r<rim-1.5 else c))
+        return f
+    windup=[mantle(p,'sway',46,45) for p in chop[2:5]]
+    add('attack03',windup+[impact(i) for i in (5,6,7)])
+    def spark(p,x,y,r):
+        f=p.copy()
+        for i in range(-r,r+1):
+            for j in range(-r,r+1):
+                if abs(i)+abs(j)<=r and abs(i*j)<r/2:
+                    f.putpixel((x+i,y+j),hx('ffce55' if abs(i)+abs(j)>=r-1 else 'ffffff'))
+        return f
+    add('judgment',[windup[0],windup[1],spark(windup[2],57,34,3),
+                    spark(windup[1],56,33,6),impact(5,True),impact(6,True),
+                    impact(7,True),impact(7)])
+    # Follow the hips of each wind-up. The lance arc stays on the original
+    # layer below the feet. Keep the shield's bottom corner over the boots.
+    for name,offsets in (
+        ('block',[0,0,0,0]),('attack01',[-1,0,1,1,1]),
+        ('attack02',[0,-2,3,2,0]),('attack03',[0,0,0,1,1,1]),
+        ('judgment',[0,0,0,0,1,1,1,1]),('arrival',[0]*6),('rush',[0]*8)):
+        key='templar_'+name
+        poses=cut(out[key])
+        sheet=Image.new('RGBA',(out[key].width,800))
+        for col,(pose,dx) in enumerate(zip(poses,offsets)):
+            for row in range(8):
+                foot=boot_step(pose,row,dx,guard=name=='block' and col==2)
+                if name in ('block','attack02','arrival','rush'):
+                    foot.alpha_composite(pose.crop((54+dx,53,63+dx,56)),(54+dx,53))
+                sheet.paste(foot,(100*col,100*row))
+        out[key+'_stride']=sheet
+    return out
+
 def sheets(ROOT):
     B=ROOT+"/BaseAsset/Characters(100x100 split)/";N=ROOT+"/NewAnimations/";O={}
     b=lambda n,a:load(f"{B}{n}/{n}/{n}_{a}.png");n=lambda a:load(f"{N}Swordsman/Swordsman/Swordsman_{a}.png")
     for k,c in(("sw","Swordsman"),("soldier","Soldier"),("archer","Archer"),("slime","Slime"),("orc","Orc"),("aorc","Armored Orc")):
         for a in("Idle","Walk","Hurt","Death","Attack01","Attack02"): O[f"{k}_{a.lower()}"]=b(c,a)
     O["aorc_smash"]=armored_smash(O["aorc_attack01"],O["aorc_attack02"])
+    O.update(templar_sheets(b))
     O["orc_pounce"]=orc_pounce(O["orc_attack01"])
     O["soldier_attack03"]=b("Soldier","Attack03");O["sw_thrusts"]=b("Swordsman","Attack3");O["bat_walk"]=b("Bat","Flying")
     for a in("Hurt","Death","Attack01"): O["bat_"+a.lower()]=b("Bat",a)
@@ -420,6 +630,16 @@ def sheets(ROOT):
     for k in D: O[k+"_dash"]=strip(D[k])
     O.update(king_sheets(ROOT))
     O.update(bowaim.aimed(O["archer_attack01"],O["archer_attack02"]))
+    bowstride.add(O)
+    meleestride.add(O)
+    # The player reuses the original art above and below this 16-pixel band.
+    # Store only that band to avoid eight copies of every full sprite on GPU.
+    for key,im in list(O.items()):
+        if not key.endswith('_stride'): continue
+        band=Image.new('RGBA',(im.width,8*16))
+        for i in range(8):
+            band.paste(im.crop((0,i*100+44,im.width,i*100+60)),(0,i*16))
+        O[key]=band
     return O
 
 def king_sheets(ROOT):

@@ -53,13 +53,14 @@ const Whirl=(()=>{
       }
     }
     if(spin||coil)orbit(false);
-    // Boots spread before the thrust. The trailing heel rises through contact.
+    // Pivot on the near boot while the other crosses behind the body.
     for(const d of [-1,1]){
-      const foot=round(d*(3+load*(2-settle))+(d>0?2*cut*(1-settle):0));
+      const foot=spin?round(d*4*side):round(d*(3+load*(2-settle))+(d>0?2*cut*(1-settle):0));
+      const y=spin&&z*d<-.45?-3:-2;
       const knee=round((hip+foot)*.5+d*(1+drop));
-      line(hip,-5,knee,-3,ink,2);line(knee,-3,foot,-2,ink,1);
+      line(hip,-5,knee,-3,ink,2);line(knee,-3,foot,y,ink,1);
       line(hip,-5,knee,-3,d>0?'#9a4141':'#672020',1);
-      dot(foot-1,-2,ink,4,2);dot(foot,-2,'#7e5843',2);
+      dot(foot-1,y,ink,4,2);dot(foot,y,'#7e5843',2);
     }
     // Back arm, red surcoat and belt.
     const elbow=lean-5*side;

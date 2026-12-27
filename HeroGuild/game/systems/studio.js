@@ -4,6 +4,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   cfg:{what:'level',tomb:'mine',stage:0,i:0,set:-1,room:'',from:'',team:['sw','soldier'],gear:[],tool:'bomb',hp:100,rank:-1,meal:false,card:'',gold:0,brew:{},god:false,free:false,still:false,boxes:false,again:false},
   /** the switches of a demonstration are its own, so that looking something up never changes the next fight */
   quick:{god:false,free:false,still:false,boxes:false},
+  previewLight:3,
   PLAIN:{team:['soldier','sw'],gear:[],tool:'bomb',hp:100,rank:0,meal:false,card:'',gold:0,brew:{}},
   // Unreleased tomb rooms are playable only from a local file, loopback or a private LAN.
   tombPreview:location.protocol==='file:'||/^(?:localhost|\[::1\]|0\.0\.0\.0|(?:127|10)\.\d+\.\d+\.\d+|(?:192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+)$/.test(location.hostname),
@@ -80,6 +81,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
         this.foeRoute(this.scene)
       }
     }else if(hero){
+      if(S.id==='templar')this.quick.still=false;
       this.scene=Back.demos('heroes').find(d=>d.id===S.id&&d.part==='practice');
       history.replaceState(null,'','#dev/heroes/'+S.id+'/practice')
     }else{
@@ -131,9 +133,13 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     else if(S.k==='skill'&&S.part==='practice'){
       this.bench({...BENCH.practice(S.id),room:'rest',startX:132});
     }
-    else if(S.k==='skill'&&S.id==='archer'){
-      const test=BENCH.archer(S.part);
-      this.bench({...test,room:'rest',startX:132});
+    else if(S.k==='skill'&&['archer','templar'].includes(S.id)){
+      const test=BENCH[S.id](S.part);
+      this.bench({room:'rest',startX:132,...test});
+      if(S.id==='templar'){
+        if(S.part===0)startAttack(W.foes[0]);
+        if(S.part===1||S.part===2)P.spirit().light=this.previewLight
+      }
       Game.run.tool=null;refresh();
     }
     else if(this.manual&&['charm','tool'].includes(S.k)){
@@ -143,6 +149,11 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       this.plan=null;
     }
     else this.bench(S.k==='charm'?{...(BENCH[S.id]||BENCH.statDemo),gear:this.bare?[]:[S.id]}:S.k==='tool'?{...BENCH.tools[S.id],tool:S.id}:BENCH.part(S.id,S.part));
+    // This ledge belongs to the hero practice room, never the campaign's rest stop.
+    if(S.k==='skill'&&W.room==='rest'){
+      const ledge={x:160,y:114,w:80,draw(){drawPracticePlatform(this.x,this.y)}};
+      W.plats.push(ledge);W.things.push(ledge)
+    }
     if(S.k==='tool'&&this.testSalvage){Object.assign(Game.run,this.testSalvage);refresh()}
     this.say()},
   enter(C,k,i,from,o={}){const N=this.path(k)[i];this.dress(C,k);Game.run.idx=i;Game.begin(N,N.type==='fight'?o:{});if(N.type==='boss'&&from)this.late(from)},
@@ -247,7 +258,9 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(!this.over&&this.scene.k==='beast'&&this.scene.move)this.nextTake(dt);
     if(!this.over&&this.scene.k==='move')this.moveStep();
     if(this.plan){for(const q of[...this.plan])if((q.t-=dt)<=0&&(!q.when||q.when())){q.on=true;if(q.up)Input.release(q.up);else{Input.press(q.a);if(q.hold)this.plan.push({t:q.hold,up:q.a});else Input.release(q.a)}}this.plan=this.plan.filter(q=>!q.on)}
-    if(this.scene.k==='charm'&&!this.manual&&!this.over)BENCH.step(dt);this.marks=this.marks.filter(m=>(m.t-=dt)>0);if(this.sw.free){
+    const endless=this.scene.k==='skill'&&this.scene.part==='practice'&&BENCH.o.endless;
+    if(!this.over&&(endless||this.scene.k==='charm'&&!this.manual))BENCH.step(dt);
+    this.marks=this.marks.filter(m=>(m.t-=dt)>0);if(this.sw.free){
       P.swapCd=0;
       for(const timers of P.cds)timers?.fill(0);
       if(Game.run.tool)Game.run.tool.cd=0
@@ -322,9 +335,15 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       }),'<span id="st_tool_hp"></span>')
     }
     if(S.k==='skill'&&S.part==='practice'){
-      const D=BENCH.drill,set=(k,v)=>()=>{D[k]=v;this.start()};
+      if(W.room==='rest')top+=`<section>按 ${esc(Bind.of('right'))} + ${esc(Bind.of('jump'))} 跳上木台，${esc(Bind.of('down'))} + ${esc(Bind.of('jump'))} 跳下。</section>`;
+      const D=BENCH.drillFor(S.id),set=(k,v)=>()=>{D[k]=v;this.start()};
       for(const[k,name]of[['foe','敌人'],['n','数量'],['life','生命']])
         top+=row(name,...BENCH.DRILL[k].map(([v,l])=>b(l,D[k]===v,set(k,v))))
+    }
+    if(S.k==='skill'&&S.id==='templar'&&(S.part===1||S.part===2)){
+      top+=row('起始圣光',...[0,1,2,3].map(n=>b(n+' 层',this.previewLight===n,()=>{
+        this.previewLight=n;this.start()
+      })))
     }
     if(S.crypt)top+=Crypt.panel(b);
     if(S.k==='card')top+=Tarot.panel(b);

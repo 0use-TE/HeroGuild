@@ -23,7 +23,7 @@ const View={k:0,on:false,armed:false,lift:56,min:7,max:58,src:null,u:0,slow:0,
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],d=b.dz-a.dz;if(a.hp>0&&b.hp>0&&!a.d.boss&&!b.d.boss&&Math.abs(a.x-b.x)<16&&Math.abs(d)<8){const s=(d<0?-1:1)*16*dt;a.dz-=s;b.dz+=s}}
     for(const e of L)e.dz=clamp(e.dz,this.min,this.max);this.near()},
   /** Starting an attack never moves the hero to an enemy's depth. */
-  walk(dt,x0){if(P.dead||!this.on)return;const mz=(Input.held('down')?1:0)-(Input.held('up')?1:0),mx=Input.held('left')!==Input.held('right'),sp=SP(P.spirit().id).speed*(1+ST.speed);
+  walk(dt,x0){if(P.dead||!this.on)return;const mz=(Input.held('down')?1:0)-(Input.held('up')?1:0),mx=Input.held('left')!==Input.held('right'),sp=heroSpeed();
     const z0=P.dz;
     if(P.dash){if(P.dash.z===undefined){P.dash.z=mz;P.dash.only=mz&&!mx}P.dz+=P.dash.z*165*dt;if(P.dash.only)P.x=lerp(x0,P.x,.12)}
     else if(P.push?.vz&&P.stun<=0&&!P.blink)P.dz+=P.push.vz*dt;

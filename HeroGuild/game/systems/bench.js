@@ -142,12 +142,25 @@ const BENCH={
   },
   /** one thing a spirit does: his three blows, skill 0 to 2, how he arrives. What can be drawn back is shown right back, until a moment after the blade has lit up */
   // Free practice: who stands there, how many, and how much they can take. Real numbers unless told otherwise.
-  DRILL:{foe:[['goblin','哥布林'],['sksh','盾兵'],['heavy','重甲'],['slinger','投石'],['bat','蝙蝠']],n:[[1,'一只'],[3,'三只']],life:[[1,'正常'],[3,'三倍'],[0,'打不死']]},
+  DRILL:{foe:[['goblin','哥布林'],['sksh','盾兵'],['heavy','重甲'],['slinger','投石'],['skar','骷髅弓手'],['bat','蝙蝠']],n:[[1,'一只'],[3,'三只']],life:[[1,'正常'],[3,'三倍'],[0,'打不死']]},
   drill:{foe:'goblin',n:3,life:1},
+  templarDrill:{foe:'skar',n:1,life:0},
+  drillFor(id){return id==='templar'?this.templarDrill:this.drill},
   practice(id){
-    const D=this.drill,hp=FOE(D.foe).hp*D.life;
-    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],
-      foes:[73,102,131].slice(0,D.n).map(dx=>[dx,hp,D.foe])}
+    const D=this.drillFor(id),hp=FOE(D.foe).hp*D.life;
+    const spacing=D.foe==='skar'?[130,158,186]:[73,102,131];
+    return {team:[id,OPEN().find(i=>i!==id)],hurts:true,do:[],endless:id==='templar'&&!D.life,
+      foes:spacing.slice(0,D.n).map(dx=>[dx,hp,D.foe])}
+  },
+  templar(part){
+    const team=['templar','sw'];
+    if(part===0)return {team,foes:[[116,0,'skar']],do:[
+      [0,'skill1',.38,()=>W.shots.some(s=>s.team==='foe'&&s.x>P.x&&s.x-P.x<48)]
+    ]};
+    if(part===1)return {team,startX:275,foes:[[43],[77]],do:[[.45,'skill2']]};
+    if(part===2)return {team,foes:[[-52],[28],[84]],do:[[.6,'skill3']]};
+    if(part==='plunge')return {team,foes:[[23]],do:[[.35,'jump',.3],[.68,'down',.28],[.72,'attack']]};
+    return this.part('templar',part)
   },
   archer(part){
     const team=['archer','sw'],foes=[[73],[102],[131]];

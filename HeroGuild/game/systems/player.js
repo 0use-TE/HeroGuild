@@ -1,6 +1,6 @@
 // The hero: movement, combo, dash, skills, swapping spirits.
 const P={x:40,y:100,vx:0,vy:0,hw:5,dir:1,on:null,hp:100,act:null,push:null,buffs:[],inv:0,dash:null,charges:2,recharge:0,air:1,coyote:0,step:0,comboT:0,cds:[],swapCd:0,flash:0,shield:0,anim:0,spirits:[],cur:0,dead:false,
-  spirit(){return this.spirits[this.cur]},box(){return[this.x-5,this.y-17,this.x+5,this.y]}};
+  wardT:0,spirit(){return this.spirits[this.cur]},box(){return[this.x-5,this.y-17,this.x+5,this.y]}};
 // Test values belong to a single practice run. Other runs always use these defaults.
 const HERO_BASE=Object.freeze({
   charges:2,recharge:.9,dashSpeed:285,duration:.2,inv:.18,
@@ -8,6 +8,7 @@ const HERO_BASE=Object.freeze({
   health:Balance.hero.health,hitInv:Balance.hero.hitInv,attack:0,crit:5,critDamage:150,def:0,breakPower:0,cd:0,
   comboSpeed:100,skillPower:100
 });
+const heroSpeed=()=>(ST.base.heroes?.[P.spirit().id]?.speed??SP(P.spirit().id).speed)*(1+ST.speed);
 const skillTime=(i,s)=>ST.base.heroes?.[P.spirit().id]?.['cd'+i]??s.cd;
 /** everything that adds to the hero, in one place: what he has drunk at the alchemist's for good, and for this outing his card, his meal and what he wears.
  *  atk, crit, def, speed, cd, gold and heal are shares; hp, swap (seconds), clear (life after a room) and brk are amounts */
@@ -25,10 +26,19 @@ const ITEM=id=>DATA.items.items.find(i=>i.id===id);let ST=null;
 const refresh=()=>{const was=ST?ST.maxHp:0;ST=statsOf();if(was&&ST.maxHp>was)P.hp+=ST.maxHp-was;P.hp=Math.min(P.hp,ST.maxHp)};
 function healHero(n){const b=P.hp;n*=1+ST.heal;Tarot.healed(n);P.hp=Math.min(ST.maxHp,P.hp+n);if(P.hp>b){number(P.x,P.y-26,'+'+Math.round(P.hp-b),'#80e890');spark(P.x,P.y-8,5,'#80e890',40,.5,-60)}}
 /** returns true if the blow landed */
-function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0||Game.god)return false;
+function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.inv>0)return false;
+  const guard=P.act?.guard!==undefined&&dir!==P.dir?P.act.aegis:null;
+  if(guard&&P.act.guard<=guard.window+1e-8){Templar.parry(guard,src);return false}
+  if(Game.god)return false;
+  if(P.wardT>0){Templar.absorb();return false}
   if(Tools.block())return false;
   if(ST.has('guard')&&P.shield<=0){P.shield=12/ST.count('guard');P.inv=.6;Relic.show('fx_ward',7,P.x,P.y-17,55,{on:P,dy:-17});spark(P.x,P.y-10,14,['#c4e8ff','#6cb4f4'],110);Sound.fx('parry');return false}
-  n=Balance.incoming(n,Balance.current(),src,ST.def,ST.has('stoneboot')&&P.on&&!P.dash&&Math.abs(P.vx)<5?.8**ST.count('stoneboot'):1);if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=ST.base.hitInv+.5*ST.count('bandage');P.flash=.12;number(P.x,P.y-26,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt();
+  n=Balance.incoming(n,Balance.current(),src,ST.def,ST.has('stoneboot')&&P.on&&!P.dash&&Math.abs(P.vx)<5?.8**ST.count('stoneboot'):1);
+  if(guard)n=Math.max(1,Math.round(n*(1-guard.reduce)));
+  if(W.room==='yard')n=Math.min(n,Math.ceil(P.hp)-1);P.hp-=n;Game.stat.hurt=(Game.stat.hurt||0)+n;P.inv=ST.base.hitInv+.5*ST.count('bandage');
+  const hitY=P.y-26;
+  if(guard){Templar.gain();Templar.block();number(P.x,hitY,n,'#ffdb70')}
+  else{P.flash=.12;number(P.x,hitY,n,'#ff7070');shake(4);Game.stop=.06;Sound.fx('hurt');UI.hurt()}
   if(P.hp<=0&&Relic.saved())return true;
   if(P.hp<=0&&ST.revive&&!Game.run.risen){Game.run.risen=true;P.hp=Math.round(ST.maxHp*.4);endAct(true);P.inv=2.6;P.push=null;P.stun=0;Game.stop=.2;shake(6);spark(P.x,P.y-10,50,['#90dcff','#ffffff','#4a9cf0'],170,.8,0,2);Sound.fx('shine');UI.toast('星尘盐让你又站了起来');return true}
   if(P.hp<=0&&Tarot.rise())return true;
@@ -48,6 +58,8 @@ function hurtHero(n,dir,src){if(P.inv>0&&P.dash)Town.learn('dash');if(P.dead||P.
 }
 const actShift=()=>P.act&&P.act.def.shift?DATA.shift[P.act.def.anim][P.act.def.frames[P.act.i]]*P.dir:0;
 function endAct(cut){if(!P.act)return;const s=actShift();P.act=null;if(s){const d=sign(s);for(let i=0;i<Math.abs(s);i+=2){const nx=clamp(P.x+d*2,P.hw,W.w-P.hw);if(W.groundAt(nx+d*4)<P.y-3)break;P.x=nx}}}
+// The ward and queued actions end with the active hero. Light stays on the spirit.
+function endSpirit(){endAct();P.chain=P.home=null;P.wardT=0;P.stride=-1}
 function begin(def,kind){endAct();P.act={def,kind,i:0,t:0,fresh:true};if(def.aim&&!View.on)P.act.aim=aimed();P.dash=null}
 const msOf=d=>Array.isArray(d.ms)?d.ms:d.frames.map(()=>d.ms);
 /** what potions add to every blow */
@@ -57,6 +69,7 @@ function turn(a){const L=a.def.loop,n=(a.i+1)%L,done=!n&&a.spun>=a.def.most;if(!
   if(a.round&&n<7&&(done||!Input.held('skill'+(a.slot+1)))){a.i=L+n;a.u=done?1:clamp(a.spun/a.def.most,0,.95)}else a.i=n}
 function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.fresh){a.fresh=false;const k=q.attack*powerUp();for(const e of a.def.fx)if(e.at===a.i){FXS[e.type](P,e,k);if(e.type==='hit'&&a.kind==='combo')Relic.swing(a,e,k);if(e.type==='hit'&&a.last&&a.kind==='combo'&&ST.has('galeblade'))shoot({x:P.x+P.dir*16,y:P.y,kind:'crescent',team:'hero',dmg:8*k*ST.count('galeblade'),vx:P.dir*230,life:.55,pierce:4,kb:30,by:'left'})}}
+  if(a.guard!==undefined&&Templar.hold(a,dt))return;
   // a bow: the string goes back for as long as the key is down, and he may turn meanwhile. The skill only counts as used once the arrow is off
   if(drawing()){const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(mv)P.dir=mv;a.pull+=dt;
     if(a.def.recall||a.def.aim){
@@ -79,7 +92,7 @@ function stepAct(dt){const a=P.act;if(!a)return;const q=Q(P.spirit().id);
   if(a.def.loop&&a.i<a.def.loop)a.spun=(a.spun||0)+dt;
   if(a.t>=ms){a.t-=ms;if(a.def.loop&&a.i<a.def.loop)return turn(a);if(a.i+1>=a.def.frames.length)return endAct();a.i++;a.fresh=true}}
 /** out goes one spirit, leaving something behind; in comes the other with a blow that breaks armour. His skills have gone on cooling down while he rested */
-function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endAct();P.chain=null;Blade.call();leave(P.spirit());P.cur^=1;const V=SP(P.spirit().id).swap.sword;P.swapCd=Math.max(0,ST.base.swapTime-ST.swap);P.home=null;P.step=0;P.stun=0;P.push=null;P.calm=P.inv=Math.max(P.inv,ST.base.swapInv+(V?V.veil:0));if(V){P.veil=V.veil;P.y=under(P.x,P.y);P.vx=P.vy=0;P.dash=null;const z={t:0,x:P.x,y:P.y,k:Q(P.spirit().id).attack};swordFall(V,z);W.zones.push(z)}else begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
+function swapSpirit(){if(P.spirits.length<2||P.swapCd>0)return false;endSpirit();Blade.call();leave(P.spirit());P.cur^=1;const V=SP(P.spirit().id).swap.sword;P.swapCd=Math.max(0,ST.base.swapTime-ST.swap);P.step=0;P.stun=0;P.push=null;P.calm=P.inv=Math.max(P.inv,ST.base.swapInv+(V?V.veil:0));if(V){P.veil=V.veil;P.y=under(P.x,P.y);P.vx=P.vy=0;P.dash=null;const z={t:0,x:P.x,y:P.y,k:Q(P.spirit().id).attack};swordFall(V,z);W.zones.push(z)}else begin(SP(P.spirit().id).swap,'swap');Game.stat.swaps=(Game.stat.swaps||0)+1;Game.stop=Math.max(Game.stop,.05);
   const c=Q(P.spirit().id).color,x=P.x,y=P.y-9,ice=ST.has('frostring'),r1=ice?64:34;spark(x,y,26,[c,'#ffffff','#9cd4ff'],140,.45);if(ice)Relic.rime(P.x,under(P.x,P.y),true);else W.zones.push({t:0,life:.28,draw(z){const r=z.t/.28*r1;g.globalAlpha=1-z.t/.28;g.fillStyle=ice?'#7cc4f0':c;for(let i=0;i<28;i++){const a=i/28*6.283;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),2,2)}g.globalAlpha=1}});
   if(ice)for(const e of W.foes)if(e.hp>0&&!e.d.dummy&&Math.hypot(e.x-x,e.y-9-y)<64+e.d.body[2]){e.freeze=(e.d.boss?1.2:1.8)*ST.count('frostring');spark(e.x,e.y-8,10,['#e4f8ff','#7cc4f0'],70,.4)}for(let i=0;i<ST.count('jack');i++)Charm.jack(i);Relic.swap();Tarot.swapped();Sound.fx('swap');return true}
 /** may this skill be pressed a second time, although it is cooling down? */
@@ -107,17 +120,34 @@ function useSkill(i){const s=equippedSkills(P.spirit())[i];if(!s)return false;if
   begin(s,'skill');P.act.slot=i;if(s.hold!==undefined){P.act.pull=0;return true}cooling(i,s);if(s.chain){P.act.link=i;P.chain={slot:P.cur,skill:i,n:0,t:s.window}}blessing();return true}
 /** a trinket that answers every skill */
 function blessing(){if(ST.has('saintpin')){const f=W.foes.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];if(f)W.zones.push({t:0,life:.45,step(z){if(!z.d&&z.t>.12){z.d=1;hurtFoe(f,18*ST.count('saintpin'),{kb:0,dir:1,by:'left'});Sound.fx('shine')}},x:f.x,ox:f.x,dz:f.dz,draw(z){cell('fx_holy',9,Math.min(8,z.t/.05),f.x,Math.max(f.y,under(f.x,f.y-4))+1,{ay:168})}})}}
-// Pause only the spinning skill's timer. A reset from the studio or hourglass
+// Pause only the held skill's timer. A reset from the studio or hourglass
 // must stay in effect instead of restoring the cooldown from the start of the cast.
 function tickSkillCooldowns(dt){
-  const a=P.act,heldSlot=a?.def.loop&&a.i<a.def.loop?a.slot:-1;
+  const a=P.act,heldSlot=a?.guard!==undefined||a?.def.loop&&a.i<a.def.loop?a.slot:-1;
   for(const c of P.cds)if(c)for(let i=0;i<c.length;i++){
     if(i===heldSlot&&c===P.cds[P.cur])continue;
     c[i]=Math.max(0,c[i]-dt);
   }
 }
+// Advance only on ground movement after wall collisions and depth movement.
+// The archer shares the normal walk cycle between walking and shooting.
+const WALK_FPS=11;
+function moveHero(dt){
+  const x=P.x,z=P.dz;
+  stepHero(dt);
+  const dx=P.x-x,dz=View.on?P.dz-z:0,a=P.act;
+  P.stride=-1;
+  if(!P.on||P.dead||P.stun>0||P.dash||P.blink||P.push||a?.rush||a?.kind==='swap'||drawing())return;
+  const distance=Math.hypot(dx,dz);
+  if(!(distance>.001&&distance<7))return;
+  const backwards=Math.abs(dx)>.001&&dx*P.dir<0;
+  const advance=P.spirit().id==='archer'?dt*WALK_FPS*2:distance;
+  P.pace=((P.pace||0)+(backwards?-advance:advance)+16)%16;
+  if(a)P.stride=Math.floor(P.pace/2)
+}
 function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.dead){P.blink=P.home=P.blade=null;const a=P.anim;P.anim+=dt;P.vx=0;P.flash=P.inv=0;moveBody(P,dt);if(a<.3&&P.anim>=.3){if(P.on)for(const s of[-1,1])puff(P.x+s*6,P.y,4,s);spark(P.x,P.y-5,9,['#ffffff','#add8ef','#54a5f4'],22,1.1,-45)}return}
   P.anim+=dt;P.inv-=dt;P.calm-=dt;P.flash-=dt;P.shield-=dt;P.swapCd=P.swapCd<=dt+1e-8?0:P.swapCd-dt;P.comboT-=dt;if(P.chain&&P.act?.link===undefined&&(P.chain.t-=dt)<=0)P.chain=null;P.stun=(P.stun||0)-dt;if(P.hunt)P.hunt.t-=dt;Tools.step(dt);Relic.step(dt);P.buffs=P.buffs.filter(b=>(b.t-=dt)>0);
+  if(P.wardT>0)P.wardT=P.spirit().id==='templar'?Math.max(0,P.wardT-dt):0;
   tickSkillCooldowns(W.room==='yard'?3*dt:dt);
   if(W.room==='yard')P.hp=Math.min(ST.maxHp,P.hp+dt*20);
   if(P.charges<ST.dashes){P.recharge+=dt;if(P.recharge+1e-8>=ST.base.recharge){P.recharge=0;P.charges++}}else P.charges=ST.dashes;
@@ -125,7 +155,7 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   if(P.veil>0){P.vx=P.vy=0;P.act=P.push=null;if((P.veil-=dt)>0)return;P.veil=0;const d=(Input.held('right')?1:0)-(Input.held('left')?1:0);if(d)P.dir=d;begin(SP(P.spirit().id).swap,'swap')}
   const mv=(Input.held('right')?1:0)-(Input.held('left')?1:0),free=P.stun<=0,locked=P.act&&P.act.def.shift;
   if(free&&!locked){
-    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;P.inv=Math.max(P.inv,ST.base.inv);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir);Sound.fx('dash');if(ST.has('phoenix'))fireTrail();for(let i=0;i<ST.count('knifeboot');i++)Charm.knives(i);Relic.dash();Tarot.dashed()}
+    if(P.charges>0&&Input.hit('dash')){endAct();if(mv)P.dir=mv;P.dash={t:0};if(P.chain)P.chain.queued=false;P.charges--;P.recharge=0;P.inv=Math.max(P.inv,ST.base.inv);P.push=null;puff(P.x-P.dir*6,P.y,5,-P.dir,P.spirit().id==='templar'?1:2);Sound.fx('dash');if(ST.has('phoenix'))fireTrail();for(let i=0;i<ST.count('knifeboot');i++)Charm.knives(i);Relic.dash();Tarot.dashed()}
     if(P.swapCd<=0&&Input.hit('swap',.28))swapSpirit();if((Game.mode==='run'||W.room==='yard')&&Input.hit('tool'))Tools.use();
     // pressed while the last blow is still falling: remembered, and struck right after it
     if(P.chain&&P.act?.link===P.chain.skill&&Input.hit('skill'+(P.chain.skill+1),.3))P.chain.queued=true;if(P.chain&&P.chain.queued&&!P.act&&!P.dash){if(mv)P.dir=mv;useSkill(P.chain.skill)}
@@ -133,19 +163,22 @@ function stepHero(dt){if(P.home&&(P.home.t-=dt)<=0&&!P.blink)P.home=null;if(P.de
   P.coyote=P.on?.09:P.coyote-dt;if(P.on){P.air=ST.base.air+ST.count('feather');P.plungeUsed=false}
   // a press that cannot be answered yet is left waiting, so one made just before landing still jumps
   if(free&&(!P.act||P.act.kind==='combo')&&(P.coyote>0||P.air>0)&&Input.hit('jump',.15)){if(P.on&&P.on!=='ground'&&Input.held('down')){P.drop=.18;P.on=null;P.vy=60}
-    else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second){P.air--;puff(P.x,P.y,4)}else puff(P.x,P.y,3);endAct();P.dash=null;P.vy=second?-ST.base.airJump:-ST.base.jump;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}
+    else if(P.coyote>0||P.air>0){const second=P.coyote<=0;if(second)P.air--;puff(P.x,P.y,second?4:3,0,P.spirit().id==='templar'?1:2);endAct();P.dash=null;P.vy=second?-ST.base.airJump:-ST.base.jump;P.coyote=0;P.on=null;P.jumpT=0;Sound.fx('jump')}}
   if(P.vy<-90&&!Input.held('jump')&&!P.act&&!P.push&&!P.buffs.some(b=>b.spring))P.vy+=900*dt;
   // the sword is out there: a fresh press calls it back, a key still held down from before does not
   if(P.blade&&P.blade.slot===P.cur){if(free&&!P.act&&Input.hit('attack',.2))Blade.call()}
   else if(free&&!P.dash&&!P.act&&(Input.hit('attack',.2)||Input.held('attack'))){const C=SP(P.spirit().id).combo;if(P.comboT<=0)P.step=0;if(mv)P.dir=mv;if(!Feel.chop()){begin(C[P.step%C.length],'combo');P.act.last=P.step%C.length===C.length-1;P.step=(P.step+1)%C.length;P.comboT=.75}}
   // Keep the last horizontal input through the wind-up, then commit to that side.
   if(mv&&P.act?.def.icon==='whirl'&&!P.act.wind?.committed)P.dir=mv;
-  Feel.hero();stepAct(dt);const sp=(ST.base.heroes?.[P.spirit().id]?.speed??SP(P.spirit().id).speed)*(1+ST.speed);
+  Feel.hero();stepAct(dt);const sp=heroSpeed();
   if(P.dash){P.dash.t+=dt;P.vx=P.dir*ST.base.dashSpeed;P.vy=0;if(P.dash.t>ST.base.duration){P.dash=null;P.vx=P.dir*sp}}
+  else if(P.act?.rush)P.vx=P.dir*P.act.rush.def.speed;
   else if(P.push){P.vx=P.push.vx;if((P.push.t-=dt)<=0)P.push=null}
   else if(P.act)P.vx=mv*sp*(P.act.def.shift?0:P.spirit().id==='archer'&&P.act.kind==='combo'?.3:drawing()?P.on?0:.3:P.on?.22:.75);   // to draw a blow back he plants his feet: he can turn, or dash out of it
   else{P.vx=mv*sp;if(mv)P.dir=mv}
-  if(P.stun>0&&!P.push)P.vx=0;const float=P.act&&(P.act.i<P.act.def.float||P.act.i===P.act.def.float&&P.act.fresh);if(float)P.vx=P.vy=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&!P.act.def.freeFall&&P.vy>0&&!drawing();if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash||float?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt}
+  if(P.stun>0&&!P.push)P.vx=0;const float=P.act&&(P.act.i<P.act.def.float||P.act.i===P.act.def.float&&P.act.fresh);if(float)P.vx=P.vy=0;const hang=P.act&&!P.on&&P.act.kind!=='swap'&&P.act.def.land===undefined&&!P.act.def.freeFall&&P.vy>0&&!drawing();if(P.blink){const b=P.blink,u=Math.min(1,(b.t+=dt)/.1);P.x=lerp(b.x0,b.x1,u);P.y=lerp(b.y0,b.y1,u);P.vx=P.vy=0;P.landed=false;if(u===1){P.blink=null;if(b.turn)P.dir*=-1}}else moveBody(P,dt,P.dash||float?0:hang?GRAV*.35:GRAV);if(P.landed&&P.fell>150){puff(P.x,P.y,4,0,P.spirit().id==='templar'?1:2);Sound.fx('land');P.landT=.1}P.landT=(P.landT||0)-dt
+  if(P.act?.rush)Templar.drive(P,dt)
+}
 function drawHero(){if(P.veil>0&&!P.dead)return;
   if(!P.dead&&P.buffs.length){const beat=P.buffs.find(b=>b.drum);if(beat)Tools.drumAura(beat)}
   if(P.home&&!P.dead&&(P.home.t>.4||(P.home.t*16|0)%2)){sprite(P.spirit().id+'_idle',(P.anim*8|0)%6,P.home.x,P.home.y-1,{flip:P.dir<0,flash:1,color:'#54a5f4',alpha:.4});dotRing(P.home.x,P.home.y,12,'#add8ef',Math.ceil(20*P.home.t/1.5),.3)}const id=P.spirit().id;let k=id+'_idle',f=(P.anim*8|0)%6;
@@ -159,15 +192,18 @@ function drawHero(){if(P.veil>0&&!P.dead)return;
   else if(P.dash){k=id+'_dash';f=Math.min(5,1+(P.dash.t/ST.base.duration*5|0))}
   else if(P.stun>0){k=id+'_hurt';f=2}
   else if(!P.on){k=id+'_jump';f=P.vy<-60?2:P.vy<80?3:4}
-  else if(Math.abs(P.vx)>5){k=id+'_walk';f=(P.anim*11|0)%8}
+  else if(Math.abs(P.vx)>5){k=id+'_walk';f=id==='archer'?(P.pace||0)>>1:(P.anim*WALK_FPS|0)%8}
   else if(P.landT>0){k=id+'_jump';f=5}
   if(P.inv>0&&!(P.calm>0)&&!(Game.boss?.court&&Game.boss.fall)&&!P.act&&!P.dash&&!P.push?.showHit&&(P.anim*20|0)%2)return;g.fillStyle='rgba(20,16,28,.28)';if(P.on)g.fillRect(Math.round(P.x)-7,Math.round(P.y),14,2);
+  const stride=P.act?P.stride:-1;
+  const poseY=P.y+(id==='archer'&&stride>=0?DATA.shift.archer_walk[stride]:0);
+  if(!P.dead&&P.act?.rush?.light)HolyRush.behind(P);
   if(!P.dead&&P.buffs.some(b=>b.shade)){
     const ghost=k==='soldier_whirl'?id+'_idle':k;
-    sprite(ghost,f,P.x-P.dir*13,P.y-lift(ghost),{flip:P.dir<0,over:.85,overColor:'#9945ff',alpha:.6})
+    sprite(ghost,f,P.x-P.dir*13,poseY-lift(ghost),{flip:P.dir<0,over:.85,overColor:'#9945ff',alpha:.6,stride})
   }
   if(k==='soldier_whirl')Whirl.draw(P);
-  else sprite(k,f,P.x,P.y-lift(k),{flip:P.dir<0,flash:P.flash>0||drawing()&&P.act.full&&P.act.lit<.07,color:P.flash>0?'#ff6060':'#ffffff',over:P.buffs.length||P.hunt&&P.hunt.t>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
+  else sprite(k,f,P.x,poseY-lift(k),{flip:P.dir<0,stride,flash:P.flash>0||drawing()&&P.act.full&&P.act.lit<.07,color:P.flash>0?'#ff6060':'#ffffff',over:P.buffs.length||P.hunt&&P.hunt.t>0?.18+.12*Math.sin(P.anim*12):0,overColor:'#ffb040'});
   const E=drawing()&&P.act.i===P.act.def.hold&&EDGE[k];
   // the light climbs the blade and the bar fills with it; when it is full a ring goes out and the blade burns until he lets go
   if(id==='archer'&&drawing()){
@@ -190,5 +226,6 @@ function drawHero(){if(P.veil>0&&!P.dead)return;
     if(a.full&&a.lit<.24){const q=a.lit/.24,r=6+20*(1-(1-q)**2),y=P.y-9;dotRing(P.x,y,r,E.c[2],Math.round(r*(q<.6?4:1.6)),.8);if(q<.7)dotRing(P.x,y,r-1.5,E.c[0],Math.round(r*3),.8)}chargeBar(E,u,a.full?a.lit:-1,a.def.burnAt)}
   else if(P.act&&P.act.def.loop&&P.act.spun>.1){const a=P.act;chargeBar(EDGE[k],Math.min(1,a.spun/a.def.most),a.u===1?(a.i-a.def.loop)*.03:-1)}
   else if(drawing()&&P.act.full&&(P.anim*5|0)%2){const x=Math.round(P.x+P.dir*11),y=Math.round(P.y)-7;g.fillStyle='#fff2b8';g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5);g.fillStyle='#ffffff';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}
+  if(id==='templar'&&!P.dead)TemplarFx.body(P);
   Tools.drawWard();
   if(ST.has('guard')&&P.shield<=0)cell('fx_guard',1,0,P.x-P.dir*14,P.y-20+Math.sin(P.anim*3)*1.5)}

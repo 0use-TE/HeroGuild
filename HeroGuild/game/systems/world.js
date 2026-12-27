@@ -37,7 +37,16 @@ function stepShots(dt){sweep('shots',s=>{View.src=s.dz;if(s.team==='foe'&&Game.p
       if(hit!==false){if(s.mark)cutInto(e);if(s.daze&&s.hit.size===1)daze(e,s.daze);if(s.stick)QUIVER.into(e,s.x,s.y,sign(s.vx),true,s.stick===true?undefined:s.stick)}
       if(s.shake)shake(s.shake);if(--s.pierce<=0){spark(s.x,s.y,4,'#ffffff');return false}}}
     else if(s.team==='foe'&&Buckler.intercept(s,B))return false;
-    else if(!s.hit.has(P)&&!View.off(s,P,11)&&overlap(B,P.box())){s.hit.add(P);if(hurtHero(s.dmg,sign(s.vx||P.x-s.x),s))return s.kind==='wave'||s.kind==='quake'}
+    else if(!s.hit.has(P)&&!View.off(s,P,11)){
+      const shield=Templar.intercept(s,B),ward=P.wardT>0;
+      if(shield||overlap(B,P.box())){
+        s.hit.add(P);
+        const landed=hurtHero(s.dmg,sign(s.vx||P.x-s.x),s);
+        // A perfect guard changed the shot's team. Ordinary arrows stop
+        // on the shield even when a previous impact still protects the hero.
+        if(s.team==='foe'&&(landed||shield||ward&&!P.wardT))return s.kind==='wave'||s.kind==='quake'
+      }
+    }
     if(s.kind==='wave'||s.kind==='quake'){s.y=W.groundAt(clamp(s.x,1,W.w-1));if(W.t*60%3<1)puff(s.x,s.y,1)}
     else if(s.slant>0&&(s.kind==='crescent'||s.kind==='moon')&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){spark(s.x,s.y-2,8,['#ffffff','#add8ef','#54a5f4'],90,.25);puff(s.x,s.y,3);return false}
     else if(s.kind!=='crescent'&&s.kind!=='moon'&&s.y>=W.groundAt(clamp(s.x,1,W.w-1))){if(s.kind==='ball'){spark(s.x,s.y-2,8,['#a0c537','#63ab3f'],70,.3,200,2);Sound.fx('puff')}else{puff(s.x,s.y,2);if(s.stick)QUIVER.add({x:s.x,y:W.groundAt(s.x),dir:sign(s.vx),keep:s.stick===true?undefined:s.stick,dz:s.dz})}return false}

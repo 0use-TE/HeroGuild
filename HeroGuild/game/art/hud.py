@@ -133,7 +133,32 @@ def skills():
         for x,y in((6,10),(13,18),(20,12)): arrow(I,x-3,y-10,x,y+3,1.4,5)
         for x in(3,9,17,23): I.part(line([(x,24),(x+1,21)],1),GREEN,False)
         I.part(line([(1,24.6),(25,24.6)],1.2),GREEN,False)
-    mk("rain",'4c7c94','0e1c2c',f);return O
+    mk("rain",'4c7c94','0e1c2c',f)
+    # The cross on the templar's shield, its edge on the charge, and the
+    # crossguard of the weapon coming down through a shaft of light.
+    def guard(I):
+        I.part(poly((3,6),(12,2),(21,6),(20,15),(17,20),(12,24),(7,20),(4,15)),GOLD)
+        I.part(poly((6,8),(12,5),(18,8),(17.5,14),(16,17),(12,21),(8,17),(6.5,14)),RED)
+        I.part(poly((10.5,7),(13.5,7),(13.5,10),(16.5,10),(16.5,13),(13.5,13),(13.5,17),(12,19),(10.5,17),(10.5,13),(7.5,13),(7.5,10),(10.5,10)),GOLD,False)
+        I.part(poly((20,0),(21.5,4),(26,5),(21.5,6.5),(20,11),(18.5,6.5),(14,5),(18.5,4)),STEEL)
+    mk('guard','4c6898','16142c',guard)
+    def rush(I):
+        for x,y in ((3,5),(0,10),(3,15)):
+            I.part(poly((x,y),(16,y),(16,y+3),(x+4,y+2)),AIR)
+        I.part(poly((7,3),(15,3),(23,12),(11,22),(4,22),(15,12)),STEEL)
+        I.part(poly((11,2),(18,3),(25,12),(13,22),(8,22),(19,12)),GOLD)
+        I.part(poly((12,5),(16,5),(21,12),(12,19),(9,19),(16,12)),RED,False)
+    mk('rush','356eaa','0e1c38',rush)
+    def judgment(I):
+        for x in (4,19): I.part(line([(x,1),(x,12)],2),VIO,False)
+        I.part(poly((10,0),(14,0),(14,5),(10,5)),WOOD)
+        I.part(poly((9,5),(15,5),(15,14),(12,19),(9,14)),STEEL)
+        I.part(poly((5,6),(7,4),(17,4),(19,6),(16,7),(8,7)),GOLD)
+        I.part(disc(12,5.5,1.5),RED,False)
+        I.part(poly((1,21),(9,19),(3,13),(10,17),(12,14),(14,17),(22,13),(16,19),(24,21),(15,21),(12,25),(9,21)),HEAT)
+        I.part(disc(12,19,2),('ffffff',)*5,False)
+    mk('judgment','9964bc','27103a',judgment)
+    return O
 def small():
     O={}
     def mk(k,n,fn,h=None): I=Ic(n,h);fn(I);O["ui_"+k]=I.im

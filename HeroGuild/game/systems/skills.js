@@ -11,7 +11,7 @@ const FXS={
       if(f.hp<=0||f.gone||View.miss(f,16)||!overlap(B,boxOf(f,f.d.body)))continue;
       // A wide body can overlap the blade even if its owner is behind the hero.
       if(forward*(f.x-p.x)<0)continue;
-      const hit=hurtFoe(f,e.dmg*k,{kb:e.kb,dir:forward||sign(f.x-p.x)||p.dir,pin:e.pin,...how(p,e)});
+      const hit=hurtFoe(f,e.dmg*k,{kb:e.kb,dir:forward||sign(f.x-p.x)||p.dir,pin:e.pin,shieldDamage:e.shieldDamage,...how(p,e)});
       if(hit!==false&&e.mark)cutInto(f);
       if(!closest||Math.abs(f.x-p.x)<Math.abs(closest.x-p.x))closest=f;
     }
@@ -25,7 +25,7 @@ const FXS={
     for(let i=0;i<n;i++){const a=((i-(n-1)/2)*(e.spread||0)+(p.act?.down??e.down??0))*Math.PI/180+m*TILT;shoot({...how(p,e),...s(),vx:Math.cos(a)*e.speed*p.dir,vy:Math.sin(a)*e.speed});if(e.both)shoot({...how(p,e),...s(),vx:-e.speed*p.dir})}Sound.fx(e.kind==='arrow'||e.kind==='moon'?'bow':'slash')},
   push(p,e){p.push={vx:e.vx*p.dir,t:e.t};if(e.vy){p.vy=e.vy;p.on=null}}};
 /** the spirits that can be met so far; the others wait for their part of the story */
-const OPEN=()=>Object.keys(DATA.spirits.spirits).filter(k=>!DATA.spirits.spirits[k].later);
+const OPEN=()=>Object.keys(DATA.spirits.spirits).filter(k=>!SP(k).later);
 const recruits=()=>DATA.spirits.recruits.filter(id=>OPEN().includes(id));
 const Q=id=>DATA.spirits.qualities[SP(id).q],SP=id=>DATA.spirits.spirits[id];
 // Three keys, three skills.

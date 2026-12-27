@@ -19,8 +19,8 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
   /** straight back to the first room, with the starting hero and the same tool */
   again(){const s=this.run.stage;this.mode='camp';this.phase='idle';this.fresh();this.run.stage=s;this.next('gear');Town.arrive()},
   /** a new outing: empty pockets, full life, the starting hero */
-  fresh(){this.run={stage:BOUND(),idx:-1,gold:0,shards:0,toolHp:0,toolGrade:-1,offeredTools:[],merit:0,kills:0,time:0,gear:[],tool:{id:Tools.startingId(Save.data.tool),cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.shield=0;P.charges=2;P.recharge=0},
-  enter(x=24){Object.assign(P,{veil:0,blink:null,home:null,blade:null,chain:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.look=18;cam.floor=P.y;cam.y=clamp(P.y-112,0,W.h-VH);cam.shake=0;Input.clear()},
+  fresh(){this.run={stage:BOUND(),idx:-1,gold:0,shards:0,toolHp:0,toolGrade:-1,offeredTools:[],merit:0,kills:0,time:0,gear:[],tool:{id:Tools.startingId(Save.data.tool),cd:0}};this.stat={dmg:0,hurt:0,swaps:0,breaks:0};P.spirits=Save.data.team.map(id=>({id}));P.cur=0;ST=null;refresh();P.hp=ST.maxHp;P.cds=[];P.buffs=[];P.swapCd=0;P.shield=0;P.wardT=0;P.charges=2;P.recharge=0},
+  enter(x=24){Object.assign(P,{pace:0,stride:-1,veil:0,blink:null,home:null,blade:null,chain:null,x,y:W.groundAt(x),vx:0,vy:0,dir:1,on:'ground',act:null,push:null,dash:null,stun:0,inv:.6,dead:false,drop:0});cam.x=clamp(P.x-VW/2,0,Math.max(0,W.w-VW));cam.look=18;cam.floor=P.y;cam.y=clamp(P.y-112,0,W.h-VH);cam.shake=0;Input.clear()},
   // ---- an outing outlives the page: it is written down at every door, and struck out when it ends (bank). What comes back is the moment he walked in
   keep(){if(this.silent||Studio.on)return;Save.data.run=JSON.parse(JSON.stringify({len:STAGE().path.length,run:this.run,stat:this.stat,hp:P.hp,spirits:P.spirits,cur:P.cur,cds:P.cds,swapCd:P.swapCd}));Save.write()},
   /** the outing waiting to be taken up again, if there is one that still fits the game as it is now */
@@ -127,9 +127,10 @@ const Game={run:null,mode:'title',phase:'idle',stop:0,stat:{},god:false,silent:f
       use(){
         if(!W.things.includes(this))return;
         if(this.duplicate)return this.alt?.();
-        Game.take(this);endAct();
+        Game.take(this);
         if(!Save.data.seen.includes(s.id)){Save.data.seen.push(s.id);Save.write()}
         const slot=P.spirits.length<2?P.spirits.length:P.cur,old=P.spirits[slot];
+        if(old)endSpirit();else endAct();
         P.spirits[slot]=s;P.cds[slot]=[0,0,0];P.step=0;
         if(old)Game.put(old,x);
         Sound.fx('swap');spark(x,y-12,22,[c,'#ffffff'],110,.5);

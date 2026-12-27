@@ -21,7 +21,15 @@ function hurtFoe(e,dmg,{kb=0,hitStun=.24,ranged=false,dir=1,by='',brk=0,fire=fal
   if(!dot){const E=hitPower(e,by,dir);crit=E[1];dmg*=(Tarot.even?1:rnd(.94,1.06))*E[0];if(fire)e.burn=Math.max(e.burn||0,BASE_BURN.seconds*(by==='combo'?Math.max(1,ST.count('ember')):1));if(e.freeze>0&&ST.has('icebook')){e.freeze=0;dmg+=20*ST.count('icebook');shard=true;spark(e.x,e.y-10,24,['#ffffff','#e4f8ff','#7cc4f0'],150,.45,240,2);Sound.fx('glass')}
     if(open)dmg*=1.35;else if(iron&&!brk)dmg*=.4;
     if(e.d.boss&&!open)e.guard=(e.guard||0)+(brk||(by==='skill'?4:by==='combo'?1.5:.8));}
-  const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;if(!dot&&by==='combo')Arsenal.echo(e,dmg);if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;Game.stat.dmg+=had-Math.max(0,e.hp);if(!dot&&by!=='left'&&!e.d.dummy)Tools.leech(had-Math.max(0,e.hp));if(e.d.dummy){
+  const had=e.hp;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;
+  if(!dot&&by==='combo'){
+    // Only the combo finisher grants light, once even if it hits a crowd.
+    if(dmg>0&&cast?.last&&cast===P.act&&!cast.lightGranted&&P.spirit().id==='templar'){
+      cast.lightGranted=true;Templar.gain()
+    }
+    Arsenal.echo(e,dmg)
+  }
+  if(!dot)onHit(e,by);if(!dot&&ST.has('axe')&&Charm.axe(e))e.hp=0;Game.stat.dmg+=had-Math.max(0,e.hp);if(!dot&&by!=='left'&&!e.d.dummy)Tools.leech(had-Math.max(0,e.hp));if(e.d.dummy){
     e.hp=e.max;kb=0;
     if(!dot&&!e.act){e.swayUntil=W.t+.21;e.swayDir=-dir}
   }
