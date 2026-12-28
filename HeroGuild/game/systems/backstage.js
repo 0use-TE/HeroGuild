@@ -232,7 +232,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
         desc:`先跑过第一只，再按 ${key('dash')} 撞飞后两只。冲撞消耗 ${Lancer.ramCostText} 战意，空条也能用，期间仍会受伤。`},
       ...pair(0,'cleave',K.skills[0].name,['skill1'],'横扫两侧，打断并击飞普通小怪。命中回 25% 战意，扫中多人也只回一次。','前冲聚怪，重劈震起一排岩刺，打断小怪并大幅削韧。',0),
       ...pair(1,'upper',K.skills[1].name,['skill2'],'原地挑飞前方小怪，解除减速并获得加速。','保留加速，贴地前冲聚怪，上挑范围更大，击飞更高。',1),
-      ...pair(2,'army',K.skills[2].name,['skill3'],`带两骑冲锋，撞飞沿途小怪。${K.valor.rallySeconds} 秒内战意积攒和一、二技能冷却恢复速度翻倍。`,'带三名骑兵冲锋，伤害和削韧更高。出招后保留半条战意。',2),
+      ...pair(2,'army',K.skills[2].name,['skill3'],`带两骑冲锋，撞飞沿途小怪。${K.valor.rallySeconds} 秒内跑动 ${K.valor.rallyRunSeconds} 秒蓄满战意，一、二技能冷却恢复速度翻倍。`,'带三名骑兵冲锋，伤害和削韧更高。出招后保留半条战意。',2),
       {...o,part:'swap',title:K.swap.name,keys:['swap'],pic:face,desc:'在后备时，换长枪骑士上场。'+K.swap.desc},
       {...o,part:'chain',title:'骑兵冲阵',keys:['skill3','skill1','attack'],pic:art('sk_'+K.skills[2].icon+'_ready'),
         desc:`跑满按 ${skill(3)} 领队冲锋。向前跑满按 ${skill(1)} 重劈，再转身跑满按 ${key('attack')} 挺枪突进。`}
@@ -323,7 +323,7 @@ const Back={on:false,page:'fight',tops:{},qual:'',sort:'',note:'',pics:{},
           ${lancer?`<div><b>新手连招 · ${combo.title}</b>
             <span>跑满 ${key('skill3')} 领队冲锋</span> → <span>跑满 ${key('skill1')} 冲锋重劈</span> → <span>转身跑满 ${key('attack')} 突进</span>
           </div>
-          开大后 ${Lancer.valor.rallySeconds} 秒内，跑动蓄战意和一、二技能冷却恢复速度翻倍。紫金战旗展开，技能图标变紫，满战意时可用的技能镶金边。强化出招后<span class="wizardFinish">再跑约 ${Lancer.valor.runSeconds/2/Lancer.valor.rallyRate} 秒</span>就能蓄满。`:
+          开大后 ${Lancer.valor.rallySeconds} 秒内，跑动 ${Lancer.valor.rallyRunSeconds} 秒蓄满战意，一、二技能冷却恢复速度翻倍。紫金战旗展开，技能图标变紫，满战意时可用的技能镶金边。强化出招后<span class="wizardFinish">再跑约 ${Lancer.valor.rallyRunSeconds/2} 秒</span>就能蓄满。`:
           `<div><b>新手连招 · ${combo.title}</b>
             <span>${key('skill1')} 聚怪</span> → <span>${key('skill2')} 留下幻影</span> → <span>${key('skill3')} 召唤巨陨石</span>
           </div>

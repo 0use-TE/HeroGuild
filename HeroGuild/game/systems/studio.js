@@ -340,7 +340,7 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
   lancerHint(){
     const {ratio,full,burst,idle,haste}=Lancer.ready(),cd=P.cds[P.cur]||[];
     const time=s=>(Math.ceil(s*10-1e-8)/10).toFixed(1)+'秒';
-    const {runSeconds,rallyRate,rallySeconds,speedBonus}=Lancer.valor;
+    const {runSeconds,rallyRunSeconds,rallySeconds,speedBonus}=Lancer.valor;
     const states=[full?'满战意':('战意 '+Math.min(99,Math.floor(ratio*100+1e-8))+'%')];
     if(ratio>0)states.push('移速 +'+Math.round(ratio*speedBonus*100)+'%');
     if(burst>0)states.push('号令 '+time(burst));
@@ -348,16 +348,18 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
     if(ratio>0&&idle>.8)states.push('衰减中');
     const next=(text,k)=>[states.join('　')+'\n'+text,k];
     const key=a=>Bind.of(a);
-    if(P.act?.def.icon==='cavalry')return next(`带队冲锋！${rallySeconds} 秒内蓄战意和一、二技能冷却恢复速度翻倍。`);
+    if(P.act?.def.icon==='cavalry')return next(`带队冲锋！${rallySeconds} 秒内跑动 ${rallyRunSeconds} 秒即可蓄满战意，一、二技能冷却恢复速度翻倍。`);
     if(P.dash)return next(`冲撞扣 ${Lancer.ramCostText} 战意，跑动可补回。冲撞期间会受伤。`);
     if(!P.on&&!P.plungeUsed)
       return next(key('down')+'+'+key('attack')+(full?' 扩大落地震击范围。':' 落地震击两侧。'));
     if(!full){
       if(idle>.8)return next('按 '+key('left')+' 或 '+key('right')+' 跑动，遇墙转身。');
-      const seconds=(1-ratio)*runSeconds;
-      return next(burst>0?'继续跑，约 '+time(seconds-Math.min(burst,seconds/rallyRate)*(rallyRate-1))+' 蓄满。':'跑动撞飞小怪，强化出招留半条战意。')
+      // If the rally expires during this run, the rest fills at normal speed.
+      const fast=Math.min(burst,(1-ratio)*rallyRunSeconds);
+      const remaining=Math.max(0,1-ratio-fast/rallyRunSeconds);
+      return next(burst>0?'继续跑，约 '+time(fast+remaining*runSeconds)+' 蓄满。':'跑动撞飞小怪，强化出招留半条战意。')
     }
-    if(burst<=0&&!(cd[2]>0))return next('按 '+key('skill3')+' 带队冲锋，再跑约 '+time(runSeconds/2/rallyRate)+' 蓄满。','skill3');
+    if(burst<=0&&!(cd[2]>0))return next('按 '+key('skill3')+' 带队冲锋，再跑约 '+time(rallyRunSeconds/2)+' 蓄满。','skill3');
     if(!(cd[0]>0))return next('按 '+key('skill1')+' 冲锋重劈，转身继续跑。','skill1');
     return next('按 '+key('attack')+' 挺枪突进，推开敌人。','attack')
   },
@@ -458,15 +460,6 @@ const Studio={on:/^#(dev|studio|test|items)\b/.test(location.hash),speed:1,over:
       }),'<span id="st_tool_hp"></span>')
     }
     if(S.k==='skill'&&S.part==='practice'){
-      if(S.id==='lancer'){
-        top+='<section class="valorOptions"><h3>战意条样式</h3>'+valorBars.map(style=>
-          b(valorBar(style)+style.name,style===Lancer.meterStyle,()=>{
-            this.cfg.valorStyle=style.id;this.keep();
-            if(P.spirit().id==='lancer'){
-              const {ratio,full}=Lancer.ready();Lancer.meter(P,ratio,full)
-            }
-          })).join('')+'</section>'
-      }
       if(W.room==='rest')top+=`<section>按 ${esc(Bind.of('right'))} + ${esc(Bind.of('jump'))} 跳上木台，${esc(Bind.of('down'))} + ${esc(Bind.of('jump'))} 跳下。</section>`;
       const D=BENCH.drillFor(S.id),king=BENCH.kingDrill;
       const boss=Game.boss?.drill;

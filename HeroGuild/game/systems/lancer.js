@@ -1,14 +1,3 @@
-// Sizes in world pixels. The first style is also
-// the fallback for profiles that still have a retired icon selected.
-const valorBars=[
-  {id:'horizontal',name:'横条',w:22,h:2},
-  {id:'vertical',name:'竖条',w:5,h:18},
-  {id:'center',name:'中间展开',w:22,h:2}
-];
-function valorBar({id,w,h}){
-  return `<span class="valorBar ${id}" style="--w:${w};--h:${h}" aria-hidden="true"><i></i></span>`
-}
-
 // Distance is sampled after wall and depth collision. A forced move (knockback,
 // charge attack or Shift) never pays for the next attack.
 const Lancer={
@@ -47,11 +36,11 @@ const Lancer={
       !p.dead&&!(p.stun>0)&&!p.push&&!p.blink&&
       !p.dash&&steer&&(!a||a.kind==='combo'&&!a.charged&&!a.def.slam);
     if(s.riding){
-      const {runSeconds,rallyRate}=this.valor;
+      const {runSeconds,rallyRunSeconds}=this.valor;
+      const seconds=this.burst(s)>0?rallyRunSeconds:runSeconds;
       // Count the fraction of a running step actually travelled. Extra speed
       // and diagonal input cannot feed back into progressively faster charging.
-      const gain=Math.min(dt,distance/heroSpeed())/runSeconds;
-      this.gain(p,gain*(this.burst(s)>0?rallyRate:1),dt)
+      this.gain(p,Math.min(dt,distance/heroSpeed())/seconds,dt)
     }
     // An empowered animation keeps the remaining half, even during a long fall.
     if(p.dash?.ram||a?.charged||a?.def.icon==='cavalry')s.rodeAt=this.now+dt;
@@ -64,22 +53,16 @@ const Lancer={
         draw(z){LancerFx.rider(x-6*dir,y,dir,z.t,.48*(1-z.t/z.life))}})
     }
   },
-  get meterStyle(){return valorBars.find(v=>v.id===Studio.cfg.valorStyle)||valorBars[0]},
   // The HUD uses screen coordinates. Follow the same camera shake and depth
   // offset as the rider, with a small inset so the meter survives at walls.
   meter(p,ratio,full){
     const m=$('valor'),z=UI.zoom,r=UI.r;
     const x=p.x+(View.active?View.dx(p.x,p.dz):0)-clamp(cam.x+cam.sx,0,Math.max(0,W.w-VW));
     const y=p.y+(View.active?View.dy(p.dz):0)-clamp(cam.y+cam.sy,0,Math.max(0,W.h-VH));
-    const style=this.meterStyle,{w,h,id}=style;
-    if(m.dataset.mark!==id){
-      m.dataset.mark=id;m.innerHTML=valorBar(style)
-    }
-    // Leave room for the upright lance. The vertical option sits next to
-    // the helmet and stays on the same side when the player turns.
-    const edge=1-UI.vx/z,vertical=id==='vertical';
-    const left=clamp(vertical?x-12-w:x-w/2,edge,VW-w-edge);
-    const top=Math.max(1-UI.vy/z,vertical?y-27-h/2:y-37-h);
+    // Keep the 22 × 2 bar clear of the lance, even at the edge of the stage.
+    const w=22,h=2,edge=1-UI.vx/z;
+    const left=clamp(x-w/2,edge,VW-w-edge);
+    const top=Math.max(1-UI.vy/z,y-37-h);
     // Interaction prompts share the stage and must clear the meter.
     this.meterTop=(UI.vy+Math.round(top*z))/r;
     m.style.transform='translate('+Math.round(left*z)/r+'px,'+Math.round(top*z)/r+'px)';
@@ -93,8 +76,7 @@ const Lancer={
     if(full){
       // Follow simulation time through hit stop, pause and slow motion.
       const elapsed=Math.max(0,this.now-(p.spirit().filledAt??0));
-      const span=vertical?h-2:id==='center'?w/2:w;
-      const sweep=Math.round(lerp(span,-4,Math.min(1,elapsed/.45)));
+      const sweep=Math.round(lerp(w,-4,Math.min(1,elapsed/.45)));
       m.style.setProperty('--sweep',sweep);
       const pulse=elapsed<.45?1:.98+.075*Math.cos((elapsed-.45)*Math.PI*1.5);
       m.style.setProperty('--pulse',pulse.toFixed(3))

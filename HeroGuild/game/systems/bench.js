@@ -166,12 +166,13 @@ const BENCH={
     if(part===2)return {team,startX:85,foes:[[44],[105],[173]],do:[[.45,'skill3']]};
     if(typeof part==='number')return {team,foes:part===1?[[16],[36]]:[[-54],[54]],do:[[.45,'skill'+(part+1)]]};
     // Ride back first so the full run fits on the practice floor.
-    const {runSeconds,rallyRate}=SP('lancer').valor;
+    const {runSeconds,rallyRunSeconds}=SP('lancer').valor;
     const chain=part==='chain',crash=part==='crash';
     // The chain needs room for two more runs. Land the plunge beyond the platform.
-    const startX=chain?360:crash?196:230,back=chain?3.13:crash?1.62:2;
+    const startX=chain?335:crash?196:230;
+    const back=runSeconds*(chain ? .93 : crash ? .425 : .565);
     const ride=[[.24,'left',back],[.26+back,'right',runSeconds-back+.04]];
-    const first=.43+runSeconds,refill=runSeconds*.5/rallyRate+.04;
+    const first=.43+runSeconds,refill=rallyRunSeconds*.5+.04;
     const second=first+.68+refill,last=second+.73+refill;
     const [targets,actions]={
       charge:[[254,286,312],[[first,'attack']]],

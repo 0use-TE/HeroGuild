@@ -22,13 +22,11 @@ PRACTICE = """() => {
   };
   // Keep the gradient anchored to the entire track. Half a bar ends at orange.
   const heat=(fill,id,span)=>{
-    const style=getComputedStyle(fill),vertical=id==='vertical',center=id==='center';
-    const yellow='rgb(255, 223, 100)',orange='rgb(255, 146, 47)',red='rgb(255, 61, 56)';
-    const colors=center?[red,orange,yellow,orange,red]:[yellow,orange,red];
-    const direction=vertical?'top':'right',size=style.backgroundSize.split(' ')[vertical?1:0];
-    ok(style.backgroundImage==='linear-gradient(to '+direction+', '+colors.join(', ')+')','heat gradient '+id);
+    const style=getComputedStyle(fill),size=style.backgroundSize.split(' ')[0];
+    const colors=['rgb(255, 223, 100)','rgb(255, 146, 47)','rgb(255, 61, 56)'];
+    ok(style.backgroundImage==='linear-gradient(to right, '+colors.join(', ')+')','heat gradient '+id);
     ok(size.endsWith('px')&&Math.abs(parseFloat(size)-span)<.1,'fixed gradient span '+id);
-    ok(vertical?style.backgroundPositionY==='100%':style.backgroundPositionX===(center?'50%':'0%'),'gradient origin '+id)
+    ok(style.backgroundPositionX==='0%','gradient origin '+id)
   };
   const portrait=ratio=>{
     const hud=$('lancerHud'),fill=hud.querySelector('i');
@@ -66,24 +64,25 @@ PRACTICE = """() => {
     tick(1);
     ok(!ready().ratio&&!ready().burst,'reset clears form')
   };
-  // Split at the quarter marks. Later strides are longer, so ride left for
-  // 62 and 50 frames and right for 50 and 54 to return beside the target.
+  const frames=168,quarter=frames/4,half=frames/2,rally=108;
+  // Later strides are longer. Split the 46/39/41/42 route at quarter marks
+  // to check each pose and end back beside the target facing right.
   const halfway=()=>{
-    hold('KeyA',54);speed(.25);pose('canter2');
-    hold('KeyA',8);hold('KeyD',46);speed(.5);pose('canter4')
+    hold('KeyA',quarter);speed(.25);pose('canter2');
+    hold('KeyA',4);hold('KeyD',quarter-4);speed(.5);pose('canter4')
   };
   const run=()=>{
     const start=P.x;
     speed(0);icons();portrait(0);halfway();
-    const m=$('valor'),bar=m.querySelector('.valorBar i');
+    const m=$('valor'),bar=m.querySelector('i');
     ok(!m.closest('#plate')&&bar&&m.offsetWidth>0,'single overhead mark');
     ok(m.getAttribute('aria-valuenow')==='50'&&!m.classList.contains('full'),'half charge');
     portrait(.5);
     ok($('dash').hidden&&$('ramCount').textContent==='2','portrait shows both rams');
-    hold('KeyD',4);hold('KeyA',50);speed(.75);pose('canter6');
-    hold('KeyD',53);ok(!ready().full,'not full after 215 frames');icons();
+    hold('KeyD',1);hold('KeyA',quarter-1);speed(.75);pose('canter6');
+    hold('KeyD',quarter-1);ok(!ready().full,'not full after 167 frames');icons();
     hold('KeyD',1);speed(1);pose('gallop');
-    ok(ready().full&&Math.abs(P.x-start)<.1&&P.dir===1,'3.6 s charge and return');
+    ok(ready().full&&Math.abs(P.x-start)<.1&&P.dir===1,'2.8 s charge and return');
     icons('_ready','_ready','_ready');
     ok(m.offsetWidth>0&&m.getAttribute('aria-valuenow')==='100','visible meter');
     portrait(1);
@@ -92,45 +91,36 @@ PRACTICE = """() => {
   Math.random=()=>.5;
   // Verify the hoof cycle follows distance, including the turn across mid-charge.
   reset(125);
-  for(const [key,n] of [['KeyA',54],['KeyA',54],['KeyD',54],['KeyD',54]]){
+  for(const key of ['KeyA','KeyA','KeyD','KeyD']){
     const x=P.x,pace=P.pace||0;
-    hold(key,n);
+    hold(key,quarter);
     const advance=Math.abs(P.x-x)*2*WALK_FPS/94;
     ok(near(P.pace,(pace+advance)%16),'hoof cycle follows distance '+key)
   }
   reset(36);
   halfway();
-  const stage=$('stage').getBoundingClientRect(),mark=$('valor'),foe=W.foes[0],at=P.x;
-  const buttons=()=>document.querySelectorAll('.valorOptions button');
-  ok(buttons().length===3&&mark.dataset.mark==='horizontal','horizontal by default');
-  Studio.cfg.valorStyle='wings';draw();
-  ok(mark.dataset.mark==='horizontal','saved icons fall back to yellow bar');
-  for(const i of [1,2,0]){
-    buttons()[i].click();
-    const {w,h,id}=valorBars[i];
-    ok(mark.dataset.mark===id&&buttons()[i].classList.contains('on'),'select '+id);
-    ok(foe===W.foes[0]&&P.x===at&&Math.abs(ready().ratio-.5)<.001,'change without resetting '+id);
-    const vertical=id==='vertical',dot=UI.zoom/UI.r;
-    const bar=mark.querySelector('.valorBar i'),fill=()=>bar.getBoundingClientRect();
-    const size=()=>vertical?fill().height:fill().width;
-    const half=size(),bounds=mark.getBoundingClientRect();
-    heat(bar,id,half*2);
-    if(!vertical)ok(Math.abs(half-11*dot)<.1&&Math.abs(fill().height-2*dot)<.1,'22x2 track '+id);
-    const expected=vertical?bounds.bottom-dot:id==='center'?bounds.left+bounds.width/2:bounds.left;
-    const actual=vertical?fill().bottom:id==='center'?fill().left+half/2:fill().left;
-    ok(Math.abs(expected-actual)<.1,'fill origin '+id);
-    for(const x of [0,W.w]){
-      Lancer.meter({x,y:0},0,false);
-      const box=mark.getBoundingClientRect();
-      ok(box.left>=stage.left&&box.right<=stage.right&&box.top>=stage.top,'mark inside viewport');
-      ok(Math.abs(box.width-w*dot)<.1&&Math.abs(box.height-h*dot)<.1,'bar size '+id)
-    }
-    ok(size()===0,'empty bar '+id);
-    Lancer.meter(P,1,true);
-    ok(half>0&&Math.abs(size()-2*half)<.1,'continuous fill '+id);
-    heat(bar,id,size());
-    draw()
+  const stage=$('stage').getBoundingClientRect(),mark=$('valor'),dot=UI.zoom/UI.r;
+  const overhead=ratio=>{
+    const track=mark.getBoundingClientRect(),fill=mark.querySelector('i'),bar=fill.getBoundingClientRect();
+    ok(Math.abs(track.width-22*dot)<.1&&Math.abs(track.height-2*dot)<.1,'22x2 horizontal track');
+    heat(fill,'overhead',track.width);
+    ok(near(track.left,bar.left)&&near(track.height,bar.height)&&
+       Math.abs(bar.width-track.width*ratio)<.1,'horizontal fill at '+ratio)
+  };
+  ok(!document.querySelector('.valorOptions'),'no alternate meter options');
+  overhead(.5);
+  // Old saved choices must not affect size, orientation, or the fill origin.
+  for(const legacy of ['vertical','center']){
+    Studio.cfg.valorStyle=legacy;draw();overhead(.5)
   }
+  delete Studio.cfg.valorStyle;
+  for(const x of [0,W.w]){
+    Lancer.meter({x,y:0},0,false);
+    const box=mark.getBoundingClientRect();
+    ok(box.left>=stage.left&&box.right<=stage.right&&box.top>=stage.top,'mark inside viewport');
+    overhead(0)
+  }
+  Lancer.meter(P,1,true);overhead(1);draw();
   reset(36);
   for(const n of [10,12,17]){
     const before=dmg();cast('KeyJ');
@@ -138,21 +128,20 @@ PRACTICE = """() => {
   }
   reset(25);P.x=P.hw;hold('KeyA',100);ok(!ready().ratio,'wall farming');
   P.x=P.hw+94*DT/2;tap('KeyA');
-  ok(near(ready().ratio,.5/216),'half a stride at the wall earns only half a frame');
+  ok(near(ready().ratio,.5/frames),'half a stride at the wall earns only half a frame');
   // Follow the same charging clock through pauses, fill/decay and refills.
-  for(const i of [1,2,0]){
-    reset(125);buttons()[i].click();
-    run();
-    const bar=mark.querySelector('i'),vertical=valorBars[i].id==='vertical';
-    const offset=()=>parseFloat(getComputedStyle(bar,'::before')[vertical?'top':'right']);
+  {
+    reset(125);run();
+    const bar=mark.querySelector('i');
+    const offset=()=>parseFloat(getComputedStyle(bar,'::before').right);
     const first=offset();
     tick(9);
     const middle=offset();
-    ok(first>middle&&middle>0,'sweep advances '+i);
+    ok(first>middle&&middle>0,'sweep advances');
     Game.stop=DT*3;tick(2);ok(offset()===middle,'hit stop freezes sweep');Game.stop=0;
     tick(19);
     const pulse=getComputedStyle(bar).filter;
-    ok(offset()<0&&pulse!=='none','sweep leaves the fill '+i);
+    ok(offset()<0&&pulse!=='none','sweep leaves the fill');
     tick(18);ok(getComputedStyle(bar).filter!==pulse&&offset()<0,'pulse without repeated sweep');
     tick(10);ok(!ready().full&&offset()===0&&getComputedStyle(bar).filter==='none','decay follows the fill');
     hold('KeyA',24);ok(ready().full&&offset()>0,'fresh sweep on refill');
@@ -219,15 +208,15 @@ PRACTICE = """() => {
   P.inv=0;tap('ShiftLeft');
   ok(hurtHero(6,1,null)&&P.hp<100&&!P.dash,'a hit can interrupt the ram');
   ok(near(ready().ratio,.5),'interruption does not charge twice');
-  reset(-115);hold('KeyD',54);speed(.25);tap('ShiftLeft');until(()=>!P.dash);
+  reset(-115);hold('KeyD',quarter);speed(.25);tap('ShiftLeft');until(()=>!P.dash);
   ok(!ready().ratio&&P.charges===1,'ram at 25% spends only the remaining valor');
-  reset(-115);hold('KeyD',108);P.charges=0;P.recharge=0;tap('ShiftLeft');
+  reset(-115);hold('KeyD',half);P.charges=0;P.recharge=0;tap('ShiftLeft');
   ok(!P.dash&&Math.abs(ready().ratio-.5)<.001,'rejected ram costs nothing');
 
   reset(35,64);
   run();cast('KeyJ');
   ok(ready().ratio===.5&&dmg()===78&&W.foes.every(f=>f.x>P.x),'charge retains half');
-  hold('KeyA',54);hold('KeyD',53);ok(!ready().full,'half needs 1.8 s');
+  hold('KeyA',quarter);hold('KeyD',quarter-1);ok(!ready().full,'half needs 1.4 s');
   hold('KeyD',1);ok(ready().full,'normal refill from half');
   // The ordinary sweep interrupts committed attacks on both sides, but
   // earns valor only once, on the first target that actually takes damage.
@@ -259,7 +248,7 @@ PRACTICE = """() => {
   ok(P.act?.charged&&P.act.def===SP('lancer').charge&&ready().ratio===.5,'sweep primes the next attack');
   reset(34,126,190);run();cast('Digit1');
   ok(ready().ratio===.5&&dmg()===12+54*3&&W.foes[2].stun>0,'gather and long-range cleave stun');
-  hold('KeyA',54);hold('KeyD',54);
+  hold('KeyA',quarter);hold('KeyD',quarter);
   ok(ready().full&&!useSkill(0)&&ready().full,'cooldown does not consume meter');
   icons('','_ready','_ready');
 
@@ -280,7 +269,7 @@ PRACTICE = """() => {
     ok(ready().ratio===(boosted?.5:0)&&dmg()===(boosted?3*54:2*23),'uppercut damage '+dmg())
   }
   reset(-115);cast('Digit2');
-  speed(0,.3);hold('KeyD',54);speed(.25,.3);
+  speed(0,.3);until(()=>ready().haste<1);hold('KeyD',quarter);speed(.25,.3);
   until(()=>!ready().haste);speed(.25);
   for(const boosted of [false,true]){
     reset(-25,60);
@@ -299,19 +288,19 @@ PRACTICE = """() => {
   until(()=>!P.act);
   ok(P.x>x+75&&P.on&&!ready().ratio,'lead from the front without self-refund');
   tick(40);ok(dmg()===3*26,'ordinary cavalry also reaches distant targets');
-  hold('KeyA',107);ok(!ready().full,'not full after 107 rally frames');
+  hold('KeyA',rally-1);ok(!ready().full,'not full after 107 rally frames');
   hold('KeyA',1);ok(ready().full,'burst 1.8 s');
   icons('_rally_ready','_rally_ready','_rally');
   tick(370);ok(!ready().burst&&!ready().ratio,'burst expires');
   icons();
-  reset(110);hold('KeyD',54);cast('Digit3');
+  reset(110);hold('KeyD',quarter);cast('Digit3');
   ok(Math.abs(ready().ratio-.25)<.001,'ordinary rally keeps partial meter');
   reset(38,94,160);
   run();x=P.x;cast('Digit3');
   ok(P.x>x+75&&P.on&&ready().ratio===.5&&$('valor').getAttribute('aria-valuenow')==='50','charged army leads with half left');
   portrait(.5);
   tick(10);ok(dmg()===102&&ready().burst>0,'three riders count as one wave');
-  hold('KeyA',53);ok(!ready().full,'not refilled in 53 frames');
+  hold('KeyA',rally/2-1);ok(!ready().full,'not refilled in 53 frames');
   hold('KeyA',1);ok(ready().full,'burst refills half in 0.9 s');
   tap('KeyQ');tick(28);
   ok(P.spirit().id==='sw'&&!$('valor').offsetWidth&&!$('lancerHud').offsetWidth&&
@@ -320,19 +309,26 @@ PRACTICE = """() => {
 
   reset(-115);run();cast('Digit3');tap('ShiftLeft');until(()=>!P.dash);
   ok(!ready().ratio&&ready().burst>0,'ram spends the half bar left by a charged rally');
-  hold('KeyA',54);speed(.5);
+  hold('KeyA',rally/2);speed(.5);
   // Turn to leave room for the next empowered cleave.
-  hold('KeyD',24);hold('KeyA',29);ok(!ready().full,'not full after 107 running frames post-ram');
+  hold('KeyD',24);hold('KeyA',rally/2-25);ok(!ready().full,'not full after 107 running frames post-ram');
   hold('KeyA',1);ok(ready().full&&!UI.slots[2].icon.endsWith('_ready'),'cooling ultimate stays dim at full valor');
   icons('_rally_ready','_rally_ready','_rally');
-  cast('Digit1');hold('KeyD',54);speed(1);
+  cast('Digit1');hold('KeyD',rally/2);speed(1);
   icons('_rally','_rally_ready','_rally');
 
   // Expiry changes the artwork even if the meter stays full.
-  reset(-115);cast('Digit3');tick(193);hold('KeyA',108);
+  reset(-115);cast('Digit3');tick(301-rally);hold('KeyA',rally);
   icons('_rally_ready','_rally_ready','_rally');flag(true);
   until(()=>!ready().burst);flag(false);
   ok(ready().full,'meter survives rally expiry');icons('_ready','_ready','');
+
+  // The last quarter-bar of rally and the first quarter at normal speed
+  // must use their respective rates on either side of the expiry frame.
+  reset(-115);tap('Digit3');tick(359-rally/4);
+  hold('KeyA',rally/4);speed(.25);
+  ok(!ready().burst,'rally ended during the run');
+  hold('KeyA',quarter);speed(.5);
 
   // Already cooling skills and casts made during the buff use the same clock.
   reset(-115);cast('Digit1');cast('Digit2');tap('Digit3');
@@ -389,7 +385,7 @@ PRACTICE = """() => {
     cast('Digit3');
     ok(b.guard===9&&b.on&&P.x<b.x,'one army stagger despite overlapping riders');
     // Turn back while charging, but stay out of contact range until the cleave.
-    hold('KeyA',38);hold('KeyD',16);ok(ready().full,'recharge before cleave');
+    hold('KeyA',38);hold('KeyD',rally/2-38);ok(ready().full,'recharge before cleave');
     P.dir=1;cast('Digit1');tick(40);
     ok(b.x===start&&b.on&&P.x<b.x,'boss stays on the ground in front');
     ok(dmg()===34+12+54&&b.guard===23,'single wave, charge, cleave and stagger '+stage);
@@ -407,7 +403,7 @@ CHAIN = """() => {
   Math.random=()=>.5;
   const demos=Back.demos('heroes').filter(d=>d.id==='lancer'&&d.part!=='practice');
   ok(demos.length===13,'all demo routes');
-  const {runSeconds,rallyRate}=SP('lancer').valor,runFrames=60*runSeconds;
+  const {runSeconds,rallyRunSeconds}=SP('lancer').valor;
   for(const d of demos){
     Studio.play(d);ST.crit=0;
     const actions=[];
@@ -430,7 +426,7 @@ CHAIN = """() => {
     ok(Studio.over>0,'demo timeout '+d.part);
     for(const [i,a] of actions.entries()){
       ok(a.dmg>0,'missed '+d.part+' '+a.anim);
-      if(a.charged)ok(a.ridden===Math.ceil(i?runFrames*.5/rallyRate:runFrames),'charge timing '+d.part+' '+a.anim)
+      if(a.charged)ok(a.ridden===Math.ceil(60*(i?rallyRunSeconds*.5:runSeconds)),'charge timing '+d.part+' '+a.anim)
     }
     if(d.part==='chain'){
       ok(actions.map(a=>a.anim).join()==='lancer_banner,lancer_cleave,lancer_charge','chain moves');
@@ -483,7 +479,7 @@ CAMPAIGN = """() => {
   ok(P.spirit().id==='lancer'&&UI.slots.length===3&&$('valor').offsetWidth&&
      $('lancerHud').offsetWidth&&$('dash').hidden,'mounted trial HUD');
   // Account for the longer strides on the way back to the rack.
-  hold('KeyA',62);hold('KeyD',50);hold('KeyA',50);hold('KeyD',54);
+  hold('KeyA',46);hold('KeyD',39);hold('KeyA',41);hold('KeyD',42);
   const tip=$('tip').getBoundingClientRect(),meter=$('valor').getBoundingClientRect();
   ok(Math.abs(P.x-178)<.1&&tip.height&&tip.bottom<meter.top&&meter.width===22*UI.zoom/UI.r,
      'rack prompt clears the meter');

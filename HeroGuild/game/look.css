@@ -15,27 +15,18 @@
 .touch #skills,.touch #pot{display:none!important}.touch #corner{right:26vmin!important;top:6u!important;bottom:auto!important}.touch #gear{top:auto!important;width:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:5u!important}
 /* who he is and what he can do on one plate, the map on another */
 #plate{left:8u;bottom:7u;width:226u;height:56u;border:8u solid;border-image:var(--ui_plate) 8 fill/8u}
-#valor{--dot:calc(var(--vw)/320);position:absolute;left:var(--vx);top:var(--vy);pointer-events:none}
-/* Reveal a fixed gradient as valor builds so the red end only appears near full. */
-.valorBar,#lancerHud{--low:#ffdf64;--mid:#ff922f;--high:#ff3d38;--heat:var(--low),var(--mid),var(--high)}
-.valorBar{--span:calc(var(--w)*var(--dot));display:flex;width:var(--span);height:calc(var(--h)*var(--dot));background:#403743}
-.valorBar.vertical{flex-direction:column-reverse;border:var(--dot) solid #110e1a}
-.valorBar.center{justify-content:center}
-.valorBar i,#lancerHud i{background:linear-gradient(to right,var(--heat)) left/var(--span) 100% no-repeat}
-.valorBar i{position:relative;overflow:hidden;flex:0 0 calc(100% * var(--charge))}
-.valorBar.vertical i{background:linear-gradient(to top,var(--heat)) bottom/100% calc((var(--h) - 2)*var(--dot)) no-repeat}
-.valorBar.center i{background-image:linear-gradient(to right,var(--high),var(--mid),var(--heat));background-position:center}
+/* Reveal the same fixed gradient above the rider and under the portrait. */
+#valor{--dot:calc(var(--vw)/320);--span:calc(22*var(--dot));position:absolute;left:var(--vx);top:var(--vy);width:var(--span);height:calc(2*var(--dot));background:#403743;pointer-events:none}
+#valor i,#lancerHud i{display:block;width:calc(100% * var(--charge));height:100%;background:linear-gradient(to right,#ffdf64,#ff922f,#ff3d38) left/var(--span) 100% no-repeat}
+#valor i{position:relative;overflow:hidden}
 /* A narrow highlight tracks the edge, then sweeps across the filled bar once. */
 #valor{--offset:0px;--glint:transparent,#fff5c34d 70%,#fff5c3ad}
-#valor i::before,#valor .center i::after{content:"";position:absolute;top:0;right:var(--offset);width:calc(4*var(--dot));height:100%;background:linear-gradient(to right,var(--glint))}
-#valor .center i::after{left:var(--offset);right:auto;transform:scaleX(-1)}
-#valor .vertical i::before{top:var(--offset);right:0;width:100%;height:calc(4*var(--dot));background:linear-gradient(to top,var(--glint))}
+#valor i::before{content:"";position:absolute;top:0;right:var(--offset);width:calc(4*var(--dot));height:100%;background:linear-gradient(to right,var(--glint))}
 #valor.full{--offset:calc(var(--sweep)*var(--dot));--glint:transparent,#ffe1a3 55%,#fffae8 75%}
 #valor.full i{filter:brightness(var(--pulse))}
-@media (prefers-reduced-motion:reduce){#valor.full i{filter:none}#valor.full i::before,#valor.full .center i::after{content:none}}
+@media (prefers-reduced-motion:reduce){#valor.full i{filter:none}#valor.full i::before{content:none}}
 #skills .sk.rally,#skills .sk.rallying{box-shadow:0 0 0 1u #ffd15d;color:#ffe1a3}
 #skills .sk.rallying b{color:#ffd15d;text-shadow:1u 1u #0e0a14,-1u 0 #0e0a14,0 -1u #0e0a14}
-#lancerHud i{display:block;width:calc(100% * var(--charge));height:100%}
 #hud.home #valor,#hud.entry #valor{display:none}
 #plate>*{margin:-8u}#who{left:7u;top:7u;width:42u;height:42u;box-shadow:0 0 0 1u #8a5c34}
 #skills{left:57u;top:7u;gap:3u}:is(.sk,#pot,#second){box-shadow:0 0 0 1u #5c5474}#pot{position:absolute;left:156u;top:7u}#second{left:191u;top:7u;width:28u;height:28u}#second img{left:3.5u;top:3u}:is(.sk,#pot,#second) kbd{right:1u;bottom:0}.sk kbd{right:0;padding:0 1u 0 2u;background:#0e0a14}

@@ -57,7 +57,7 @@
     {"name":"陨星降临","desc":"单独用会瞄准前方的敌人。场上有星核或幻影时，会消耗它们来强化陨石。","icon":"meteor","cd":13,"anim":"wizard_cast","freeFall":true,"frames":[0,1,2,3,4,5,6,7],"ms":[45,42,45,60,60,55,45,48],"fx":[{"at":0,"type":"callMeteor","reach":86,"dmg":40,"r":40,"brk":16,"collapse":14,"apocalypse":64,"shock":16}]}],
    "swap":{"name":"冰霜新星","desc":"释放冰环，冰冻周围小怪 1.5 秒。首领只受到伤害。","anim":"wizard_cast","frames":[0,1,2,3,4,5,6,7],"ms":[35,40,38,45,52,42,36,32],"freeFall":true,"fx":[{"at":2,"type":"frostNova","dmg":18,"r":50,"freeze":1.5,"brk":8}]}},
   "lancer": {"name":"长枪骑士","q":2,"style":"战意越高跑得越快，冲撞扣半条","speed":94,
-   "valor":{"runSeconds":3.6,"speedBonus":0.3,"rallyRate":2,"rallySeconds":6},
+   "valor":{"runSeconds":2.8,"speedBonus":0.3,"rallyRunSeconds":1.8,"rallySeconds":6},
    "combo":[
     {"anim":"lancer_attack01","frames":[0,1,2,3,4,5],"ms":[35,40,38,56,45,46],"fx":[{"at":3,"type":"hit","lance":"jab","box":[0,-21,40,1],"reach":39,"dmg":10,"brk":1.2,"kb":8}]},
     {"anim":"lancer_attack02","frames":[0,1,2,3,4,5],"ms":[42,44,41,55,51,47],"fx":[{"at":3,"type":"hit","lance":"sweep","box":[-5,-24,39,2],"reach":37,"dmg":12,"brk":1.4,"kb":12}]},
@@ -75,7 +75,7 @@
      "charged":{"anim":"lancer_upper","frames":[0,1,2,3,2,3,4,5,6],"ms":[55,55,55,55,50,80,95,68,60],"freeFall":true,
       "poses":[["lancer_charge",0],["lancer_charge",1],["lancer_charge",2],["lancer_charge",3],["lancer_upper",2],["lancer_upper",3],["lancer_upper",4],["lancer_upper",5],["lancer_upper",6]],
       "fx":[{"at":0,"type":"lanceHaste"},{"at":0,"type":"rideOut","speed":285,"end":4,"box":[-10,-27,41,1],"dmg":10,"kb":10,"brk":2,"stop":0.02},{"at":5,"type":"lanceLift","box":[-12,-52,60,3],"dmg":44,"brk":10,"liftSpeed":300,"shake":3}]}},
-    {"name":"万骑破阵","icon":"cavalry","desc":"率两骑冲锋。紫色图标持续 6 秒，蓄战意和一、二技能冷却恢复速度翻倍。满战意时带三骑，伤害和削韧更高。","cd":18,
+    {"name":"万骑破阵","icon":"cavalry","desc":"率两骑冲锋。号令持续 6 秒，跑动 1.8 秒蓄满战意，一、二技能冷却恢复速度翻倍。满战意时带三骑，伤害和削韧更高。","cd":18,
      "anim":"lancer_banner","frames":[0,1,2,0,1,2,3,4,5,6,7,5],"ms":[30,35,40,43,43,43,43,43,43,43,43,55],"freeFall":true,
      "poses":[["lancer_banner",0],["lancer_banner",1],["lancer_banner",2],["lancer_cavalry",0],["lancer_cavalry",1],["lancer_cavalry",2],["lancer_cavalry",3],["lancer_cavalry",4],["lancer_cavalry",5],["lancer_cavalry",6],["lancer_cavalry",7],["lancer_banner",5]],
      "fx":[{"at":0,"type":"rally"},{"at":3,"type":"cavalry","speed":270,"end":11,"box":[-5,-22,34,2],"dmg":26,"kb":120,"brk":6,"liftSpeed":155,"stop":0.025,"boost":{"dmg":34,"brk":9,"liftSpeed":190}}]}
